@@ -1,6 +1,6 @@
 import type { ApresentacaoDocumento } from '../../lib/apresentacaoProposta';
 import { useMemo, useState } from 'react';
-import { AlertCircle, ArrowRight, FileSignature, FileText, Printer, Send, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, Calculator, FileSignature, FileText, Printer, ScrollText, Send, Sparkles } from 'lucide-react';
 import {
   AjustePreco,
   Cliente,
@@ -121,7 +121,10 @@ export default function DetalheProposta({
 }: Props) {
   const [mostrarDocumento, setMostrarDocumento] = useState(false);
   const [novaRevisao, setNovaRevisao] = useState(false);
-  const [aba, setAba] = useState<'orcamento' | 'modalidade' | 'descritivo' | 'emissao'>('orcamento');
+  const [aba, setAba] = useState<'orcamento' | 'descritivo' | 'envio'>(
+    // Depois de enviada, o que se consulta é o documento e as revisões.
+    proposta.status === 'Elaboração' ? 'orcamento' : 'envio',
+  );
 
   const convertida = !!obra;
   const temItens = itens.length > 0;
@@ -288,126 +291,6 @@ export default function DetalheProposta({
         </Aviso>
       )}
 
-      <Abas
-        rotulo="Seções da proposta"
-        prefixo="proposta-secao"
-        secundaria
-        ativa={aba}
-        onTrocar={setAba}
-        abas={[
-          { id: 'orcamento', rotulo: 'Orçamento', contagem: itens.length },
-          { id: 'modalidade', rotulo: 'Modalidade' },
-          { id: 'descritivo', rotulo: 'Descritivo técnico', contagem: proposta.qtdSecoes },
-          { id: 'emissao', rotulo: 'Emissão e revisões', contagem: proposta.revisoes.length },
-        ]}
-      />
-      <PainelAba prefixo="proposta-secao" ativa={aba} className="space-y-4">
-        {aba === 'orcamento' && (
-          <>
-      {/* Quanto desta proposta é preço firme e quanto é estimativa. Fica junto
-          do orçamento porque é aqui que se decide o BDI: mandar rápido, sem
-          cotar, é legítimo — decidir a margem no escuro não. */}
-      {temItens && <ConfiancaPreco propostaId={proposta.id} recarregarEm={itens} />}
-
-      {/* Orçamento da proposta — itens vindos do catálogo + BDI */}
-      <PropostaItens
-        proposta={proposta}
-        itens={itens}
-        catalogo={catalogo}
-        fornecedores={fornecedores}
-        bloqueado={bloqueado}
-        carregando={carregando}
-        motivoBloqueio={motivoBloqueio}
-        aplicarFiltroCatalogo={aplicarFiltroCatalogo}
-        composicao={composicao}
-        onAddItem={onAddItem}
-        onAjustarItem={onAjustarItem}
-        onAjustarQuantidade={onAjustarQuantidade}
-        onRemoveItem={onRemoveItem}
-        onUpdateBdi={onUpdateBdi}
-        modalidade={proposta.modalidade}
-      />
-
-          </>
-        )}
-        {aba === 'modalidade' && (
-          <>
-      {/* Depois do orçamento e antes da emissão: é a ordem em que o documento
-          se monta — os números, o texto que os explica, e então o papel. */}
-      <ModalidadeContratacao
-        modalidade={proposta.modalidade}
-        bloqueado={bloqueado || carregando}
-        onSalvar={async modalidade => {
-          // Duas gravações: a coluna, que muda o valor gravado, e o texto do
-          // descritivo, que é o que o cliente lê e o que vira cláusula.
-          if (!await onUpdateModalidade(proposta.id, modalidade)) return false;
-          const existente = secoes.find(s => s.titulo === TITULO_MODALIDADE);
-          const corpo = MODALIDADES[modalidade].texto;
-          return existente
-            ? descritivo.onUpdate(existente.id, { corpo })
-            : !!await descritivo.onAdd(proposta.id, TITULO_MODALIDADE, 'antes', corpo);
-        }}
-      />
-
-          </>
-        )}
-        {aba === 'descritivo' && (
-          <>
-      <PainelDescritivo
-        propostaId={proposta.id}
-        secoes={secoes}
-        modelos={modelos}
-        carregando={carregando}
-        bloqueado={bloqueado}
-        motivoBloqueio={motivoBloqueio}
-        {...descritivo}
-      />
-
-          </>
-        )}
-        {aba === 'emissao' && (
-          <>
-      {/* A EMISSÃO do documento.
-          Era o único bloco `bg-slate-900` do app — uma faixa preta com sombra
-          `shadow-flutuante`, texto de apoio em `slate-500` sobre preto (3,4:1, reprova
-          para corpo) e um ícone `blue-400`. Nada nesta tela justifica um bloco
-          escuro: ele não flutua, não é status e não é o CTA (o CTA de conversão
-          está logo acima, e dois blocos gritando disputam a mesma decisão).
-          Como `<Card>` ele volta a ser o que é — a última parada da tela. */}
-      <Card className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-left">
-        <div className="flex items-start gap-3 min-w-0">
-          <span className="p-1.5 bg-blue-50 rounded-lg text-blue-600 shrink-0" aria-hidden="true">
-            <Printer size={14} />
-          </span>
-          <div className="min-w-0">
-            <Titulo papel="item" como="h3">Emissão da proposta técnica</Titulo>
-            <Typography type="body-xs" color="muted" className="mt-0.5 max-w-md leading-snug">
-              Monta o documento oficial para entrega ao cliente. Na janela de impressão, escolha
-              "Salvar como PDF" para gerar o arquivo.
-            </Typography>
-          </div>
-        </div>
-        <Button
-          id="generate-proposal-pdf-btn"
-          disabled={carregando}
-          onClick={() => setMostrarDocumento(true)} className="shrink-0"
-        >
-          <FileText size={14} />
-          <span>Visualizar proposta</span>
-        </Button>
-      </Card>
-
-      <PainelRevisoes
-        revisoes={proposta.revisoes}
-        bloqueado={bloqueado}
-        carregando={carregando}
-        onNovaRevisao={() => setNovaRevisao(true)}
-      />
-
-          </>
-        )}
-      </PainelAba>
-
       {/* Já convertida — o caminho acabou aqui; a RPC recusaria uma segunda obra. */}
       {obra && (
         <Aviso
@@ -498,6 +381,124 @@ export default function DetalheProposta({
           Esta proposta ainda não tem contrato. As cláusulas nascem do descritivo já negociado aqui.
         </Aviso>
       )}
+
+      {/* As etapas na ordem em que a proposta se monta: o que se fornece e
+          quanto custa, o texto que explica, e o documento que vai ao cliente.
+          A modalidade abre o orçamento porque muda o valor dele. */}
+      <Abas
+        abas={[
+          { id: 'orcamento', rotulo: 'Orçamento', icone: <Calculator size={14} />, contagem: itens.length },
+          { id: 'descritivo', rotulo: 'Descritivo técnico', icone: <ScrollText size={14} />, contagem: proposta.qtdSecoes },
+          { id: 'envio', rotulo: 'Documento e revisões', icone: <Printer size={14} />, contagem: proposta.revisoes.length },
+        ]}
+        ativa={aba}
+        onTrocar={setAba}
+        rotulo="Etapas da proposta"
+        prefixo="proposta"
+      />
+
+      <PainelAba prefixo="proposta" ativa={aba} className="space-y-6">
+        {aba === 'orcamento' && (
+          <>
+            <ModalidadeContratacao
+              modalidade={proposta.modalidade}
+              bloqueado={bloqueado || carregando}
+              onSalvar={async modalidade => {
+                // Duas gravações: a coluna, que muda o valor gravado, e o texto do
+                // descritivo, que é o que o cliente lê e o que vira cláusula.
+                if (!await onUpdateModalidade(proposta.id, modalidade)) return false;
+                const existente = secoes.find(s => s.titulo === TITULO_MODALIDADE);
+                const corpo = MODALIDADES[modalidade].texto;
+                return existente
+                  ? descritivo.onUpdate(existente.id, { corpo })
+                  : !!await descritivo.onAdd(proposta.id, TITULO_MODALIDADE, 'antes', corpo);
+              }}
+            />
+
+            {/* Quanto desta proposta é preço firme e quanto é estimativa. Fica junto
+                do orçamento porque é aqui que se decide o BDI: mandar rápido, sem
+                cotar, é legítimo — decidir a margem no escuro não. */}
+            {temItens && <ConfiancaPreco propostaId={proposta.id} recarregarEm={itens} />}
+
+            {/* Orçamento da proposta — itens vindos do catálogo + BDI */}
+            <PropostaItens
+              proposta={proposta}
+              itens={itens}
+              catalogo={catalogo}
+              fornecedores={fornecedores}
+              bloqueado={bloqueado}
+              carregando={carregando}
+              motivoBloqueio={motivoBloqueio}
+              aplicarFiltroCatalogo={aplicarFiltroCatalogo}
+              composicao={composicao}
+              onAddItem={onAddItem}
+              onAjustarItem={onAjustarItem}
+              onAjustarQuantidade={onAjustarQuantidade}
+              onRemoveItem={onRemoveItem}
+              onUpdateBdi={onUpdateBdi}
+              modalidade={proposta.modalidade}
+            />
+
+            <div className="flex justify-end">
+              <Button variante="secundario" onClick={() => setAba('descritivo')}>
+                Próximo: descritivo técnico <ArrowRight size={14} />
+              </Button>
+            </div>
+          </>
+        )}
+        {aba === 'descritivo' && (
+          <>
+            <PainelDescritivo
+              propostaId={proposta.id}
+              secoes={secoes}
+              modelos={modelos}
+              carregando={carregando}
+              bloqueado={bloqueado}
+              motivoBloqueio={motivoBloqueio}
+              {...descritivo}
+            />
+
+            <div className="flex justify-end">
+              <Button variante="secundario" onClick={() => setAba('envio')}>
+                Próximo: documento <ArrowRight size={14} />
+              </Button>
+            </div>
+          </>
+        )}
+        {aba === 'envio' && (
+          <>
+            <Card className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-left">
+              <div className="flex items-start gap-3 min-w-0">
+                <span className="p-1.5 bg-blue-50 rounded-lg text-blue-600 shrink-0" aria-hidden="true">
+                  <Printer size={14} />
+                </span>
+                <div className="min-w-0">
+                  <Titulo papel="item" como="h3">Emissão da proposta técnica</Titulo>
+                  <Typography type="body-xs" color="muted" className="mt-0.5 max-w-md leading-snug">
+                    Monta o documento oficial para entrega ao cliente. Na janela de impressão, escolha
+                    "Salvar como PDF" para gerar o arquivo.
+                  </Typography>
+                </div>
+              </div>
+              <Button
+                id="generate-proposal-pdf-btn"
+                disabled={carregando}
+                onClick={() => setMostrarDocumento(true)} className="shrink-0"
+              >
+                <FileText size={14} />
+                <span>Visualizar proposta</span>
+              </Button>
+            </Card>
+
+            <PainelRevisoes
+              revisoes={proposta.revisoes}
+              bloqueado={bloqueado}
+              carregando={carregando}
+              onNovaRevisao={() => setNovaRevisao(true)}
+            />
+          </>
+        )}
+      </PainelAba>
 
       <DocumentoProposta
         aberto={mostrarDocumento}
