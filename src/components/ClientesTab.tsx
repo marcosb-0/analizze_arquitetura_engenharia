@@ -207,15 +207,12 @@ function ClientesTab({
       return;
     }
 
-    // Simulate short network delay for modern user feedback (Task 5)
-    setTimeout(() => {
-      onAddCliente(cliente);
-      setSelectedCliente(cliente);
-      setIsSaving(false);
-      setShowAddModal(false);
-      toast.success("Cliente cadastrado com sucesso.", `O cliente ${cliente.nome} foi adicionado.`);
-      resetForm();
-    }, 600);
+    onAddCliente(cliente);
+    setSelectedCliente(cliente);
+    setIsSaving(false);
+    setShowAddModal(false);
+    toast.success("Cliente cadastrado com sucesso.", `O cliente ${cliente.nome} foi adicionado.`);
+    resetForm();
   };
 
   // Linked items

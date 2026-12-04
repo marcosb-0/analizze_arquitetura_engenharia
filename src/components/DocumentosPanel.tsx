@@ -262,7 +262,6 @@ function DocumentosPanel({
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [docAberto, setDocAberto] = useState<Documento | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [downloadingDocId, setDownloadingDocId] = useState<string | null>(null);
 
   const [formNome, setFormNome] = useState('');
   const [formTipo, setFormTipo] = useState('');
@@ -437,9 +436,7 @@ function DocumentosPanel({
   };
 
   const handleDownload = (doc: Documento, storagePath?: string) => {
-    setDownloadingDocId(doc.id);
     onDownloadDocumento(doc, storagePath);
-    setTimeout(() => setDownloadingDocId(null), 600);
   };
 
   const handleAddVersionSubmit = async (e: React.FormEvent) => {
@@ -778,9 +775,7 @@ function DocumentosPanel({
                 <IconButton
                   rotulo="Baixar versão atual"
                   tamanho="sm"
-                  carregando={downloadingDocId === doc.id}
                   id={`doc-download-btn-${doc.id}`}
-                  disabled={downloadingDocId === doc.id}
                   onClick={() => handleDownload(doc)}
                 >
                   <Download size={12} />
@@ -840,9 +835,7 @@ function DocumentosPanel({
                     <div className="flex items-center justify-end gap-1.5">
                       <IconButton
                         rotulo="Baixar versão atual"
-                        carregando={downloadingDocId === doc.id}
                         onClick={() => handleDownload(doc)}
-                        disabled={downloadingDocId === doc.id}
                       >
                         <Download size={12} />
                       </IconButton>
