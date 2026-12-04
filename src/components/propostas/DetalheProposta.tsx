@@ -28,7 +28,7 @@ import DocumentoProposta from './DocumentoProposta';
 import ModalidadeContratacao from './ModalidadeContratacao';
 import { MODALIDADES, TITULO_MODALIDADE, type ModalidadeProposta } from '../../lib/materiaisProposta';
 import ModalRevisao from './ModalRevisao';
-import { Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
+import { Abas, PainelAba, Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
 
 interface Props {
   proposta: Proposta;
@@ -121,6 +121,7 @@ export default function DetalheProposta({
 }: Props) {
   const [mostrarDocumento, setMostrarDocumento] = useState(false);
   const [novaRevisao, setNovaRevisao] = useState(false);
+  const [aba, setAba] = useState<'orcamento' | 'modalidade' | 'descritivo' | 'emissao'>('orcamento');
 
   const convertida = !!obra;
   const temItens = itens.length > 0;
@@ -234,9 +235,7 @@ export default function DetalheProposta({
                       onEditar();
                       return;
                     }
-                    document
-                      .getElementById('proposta-descritivo')
-                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    setAba('descritivo');
                   }}
                 >
                   {p.rotuloAcao}
@@ -289,6 +288,22 @@ export default function DetalheProposta({
         </Aviso>
       )}
 
+      <Abas
+        rotulo="Seções da proposta"
+        prefixo="proposta-secao"
+        secundaria
+        ativa={aba}
+        onTrocar={setAba}
+        abas={[
+          { id: 'orcamento', rotulo: 'Orçamento', contagem: itens.length },
+          { id: 'modalidade', rotulo: 'Modalidade' },
+          { id: 'descritivo', rotulo: 'Descritivo técnico', contagem: proposta.qtdSecoes },
+          { id: 'emissao', rotulo: 'Emissão e revisões', contagem: proposta.revisoes.length },
+        ]}
+      />
+      <PainelAba prefixo="proposta-secao" ativa={aba} className="space-y-4">
+        {aba === 'orcamento' && (
+          <>
       {/* Quanto desta proposta é preço firme e quanto é estimativa. Fica junto
           do orçamento porque é aqui que se decide o BDI: mandar rápido, sem
           cotar, é legítimo — decidir a margem no escuro não. */}
@@ -313,6 +328,10 @@ export default function DetalheProposta({
         modalidade={proposta.modalidade}
       />
 
+          </>
+        )}
+        {aba === 'modalidade' && (
+          <>
       {/* Depois do orçamento e antes da emissão: é a ordem em que o documento
           se monta — os números, o texto que os explica, e então o papel. */}
       <ModalidadeContratacao
@@ -330,6 +349,10 @@ export default function DetalheProposta({
         }}
       />
 
+          </>
+        )}
+        {aba === 'descritivo' && (
+          <>
       <PainelDescritivo
         propostaId={proposta.id}
         secoes={secoes}
@@ -339,6 +362,51 @@ export default function DetalheProposta({
         motivoBloqueio={motivoBloqueio}
         {...descritivo}
       />
+
+          </>
+        )}
+        {aba === 'emissao' && (
+          <>
+      {/* A EMISSÃO do documento.
+          Era o único bloco `bg-slate-900` do app — uma faixa preta com sombra
+          `shadow-flutuante`, texto de apoio em `slate-500` sobre preto (3,4:1, reprova
+          para corpo) e um ícone `blue-400`. Nada nesta tela justifica um bloco
+          escuro: ele não flutua, não é status e não é o CTA (o CTA de conversão
+          está logo acima, e dois blocos gritando disputam a mesma decisão).
+          Como `<Card>` ele volta a ser o que é — a última parada da tela. */}
+      <Card className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-left">
+        <div className="flex items-start gap-3 min-w-0">
+          <span className="p-1.5 bg-blue-50 rounded-lg text-blue-600 shrink-0" aria-hidden="true">
+            <Printer size={14} />
+          </span>
+          <div className="min-w-0">
+            <Titulo papel="item" como="h3">Emissão da proposta técnica</Titulo>
+            <Typography type="body-xs" color="muted" className="mt-0.5 max-w-md leading-snug">
+              Monta o documento oficial para entrega ao cliente. Na janela de impressão, escolha
+              "Salvar como PDF" para gerar o arquivo.
+            </Typography>
+          </div>
+        </div>
+        <Button
+          id="generate-proposal-pdf-btn"
+          disabled={carregando}
+          onClick={() => setMostrarDocumento(true)} className="shrink-0"
+        >
+          <FileText size={14} />
+          <span>Visualizar proposta</span>
+        </Button>
+      </Card>
+
+      <PainelRevisoes
+        revisoes={proposta.revisoes}
+        bloqueado={bloqueado}
+        carregando={carregando}
+        onNovaRevisao={() => setNovaRevisao(true)}
+      />
+
+          </>
+        )}
+      </PainelAba>
 
       {/* Já convertida — o caminho acabou aqui; a RPC recusaria uma segunda obra. */}
       {obra && (
@@ -430,43 +498,6 @@ export default function DetalheProposta({
           Esta proposta ainda não tem contrato. As cláusulas nascem do descritivo já negociado aqui.
         </Aviso>
       )}
-
-      {/* A EMISSÃO do documento.
-          Era o único bloco `bg-slate-900` do app — uma faixa preta com sombra
-          `shadow-flutuante`, texto de apoio em `slate-500` sobre preto (3,4:1, reprova
-          para corpo) e um ícone `blue-400`. Nada nesta tela justifica um bloco
-          escuro: ele não flutua, não é status e não é o CTA (o CTA de conversão
-          está logo acima, e dois blocos gritando disputam a mesma decisão).
-          Como `<Card>` ele volta a ser o que é — a última parada da tela. */}
-      <Card className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-left">
-        <div className="flex items-start gap-3 min-w-0">
-          <span className="p-1.5 bg-blue-50 rounded-lg text-blue-600 shrink-0" aria-hidden="true">
-            <Printer size={14} />
-          </span>
-          <div className="min-w-0">
-            <Titulo papel="item" como="h3">Emissão da proposta técnica</Titulo>
-            <Typography type="body-xs" color="muted" className="mt-0.5 max-w-md leading-snug">
-              Monta o documento oficial para entrega ao cliente. Na janela de impressão, escolha
-              "Salvar como PDF" para gerar o arquivo.
-            </Typography>
-          </div>
-        </div>
-        <Button
-          id="generate-proposal-pdf-btn"
-          disabled={carregando}
-          onClick={() => setMostrarDocumento(true)} className="shrink-0"
-        >
-          <FileText size={14} />
-          <span>Visualizar proposta</span>
-        </Button>
-      </Card>
-
-      <PainelRevisoes
-        revisoes={proposta.revisoes}
-        bloqueado={bloqueado}
-        carregando={carregando}
-        onNovaRevisao={() => setNovaRevisao(true)}
-      />
 
       <DocumentoProposta
         aberto={mostrarDocumento}
