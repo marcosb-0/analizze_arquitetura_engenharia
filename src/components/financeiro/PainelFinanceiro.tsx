@@ -9,7 +9,7 @@ import {
   MedicaoRecente,
   Projeto,
 } from '../../types';
-import { formatarDataBR } from '../../lib/data';
+import { formatarDataBR, formatarISO } from '../../lib/data';
 import ModalConta from './ModalConta';
 import ModalFaturarMedicao from './ModalFaturarMedicao';
 import ModalLancamento from './ModalLancamento';
@@ -25,8 +25,6 @@ import { dinheiro, dinheiroCurto, plural } from '../../lib/indicadores/formato';
 import type { Comparado } from '../../lib/indicadores/calculos';
 import { comparaPeriodo, formatarIntervalo, intervaloAnterior, intervaloDoPeriodo, primeiraData, ROTULO_ANTERIOR } from '../../lib/indicadores/periodo';
 import { fluxoDoPeriodo } from './fluxoDoPeriodo';
-
-const dataLocal = (data: Date) => `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
 
 interface PainelFinanceiroProps {
   lancamentos: LancamentoFinanceiro[];
@@ -115,12 +113,12 @@ export default function PainelFinanceiro({
    * é interpretado como UTC — em BRT vira o dia 30 e uma conta que vence hoje
    * apareceria como vencida.
    */
-  const hoje = dataLocal(new Date());
+  const hoje = formatarISO(new Date());
 
   const aging = useMemo(() => {
     const emSete = new Date();
     emSete.setDate(emSete.getDate() + 7);
-    const limite = dataLocal(emSete);
+    const limite = formatarISO(emSete);
 
     const bucket = () => ({ vencido: 0, proximo: 0, aVencer: 0 });
     const pagar = bucket();

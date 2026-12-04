@@ -4,6 +4,7 @@ import { FatiaConfiancaPreco } from '../types';
 import { confiancaService } from '../services/confiancaService';
 import Spinner from './Spinner';
 import { PREENCHIMENTO, Card, Titulo, Typography } from './ui';
+import { formatBRL } from '../lib/preco';
 
 /**
  * Composição do orçamento por firmeza de preço.
@@ -41,8 +42,6 @@ const ESTILO: Record<number, { rotulo: string; barra: string; texto: string }> =
   4: { rotulo: 'Referência', barra: PREENCHIMENTO.atencao,     texto: 'text-amber-700' },
   0: { rotulo: 'Sem procedência',   barra: PREENCHIMENTO.negativo,    texto: 'text-rose-700' },
 };
-
-const fmtBRL = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 interface Props {
   /** Um dos dois. A origem muda a view consultada, não a leitura. */
@@ -129,7 +128,7 @@ export default function ConfiancaPreco({ projetoId, propostaId, recarregarEm }: 
             key={f.nivel}
             className={ESTILO[f.nivel]?.barra ?? PREENCHIMENTO.neutro}
             style={{ width: `${(f.valor / resumo.total) * 100}%` }}
-            title={`${ESTILO[f.nivel]?.rotulo}: ${fmtBRL(f.valor)}`}
+            title={`${ESTILO[f.nivel]?.rotulo}: ${formatBRL(f.valor)}`}
           />
         ))}
       </div>
@@ -147,7 +146,7 @@ export default function ConfiancaPreco({ projetoId, propostaId, recarregarEm }: 
                 {f.nivel > 0 && f.nivel <= 2 && f.idadeMediaDias != null &&
                   ` · idade média ${Math.round(f.idadeMediaDias)}d`}
               </span>
-              <span className="ml-auto font-mono font-semibold text-slate-800">{fmtBRL(f.valor)}</span>
+              <span className="ml-auto font-mono font-semibold text-slate-800">{formatBRL(f.valor)}</span>
               <span className="font-mono text-slate-500 w-10 text-right">{pct.toFixed(0)}%</span>
             </div>
           );
@@ -160,7 +159,7 @@ export default function ConfiancaPreco({ projetoId, propostaId, recarregarEm }: 
             ? <AlertTriangle size={12} className="text-amber-700 shrink-0" />
             : <ShieldCheck size={12} className="text-emerald-700 shrink-0" />}
           <span className="text-slate-500">Exposição a preço não confirmado:</span>
-          <strong className="font-mono text-slate-800">{fmtBRL(resumo.exposto)}</strong>
+          <strong className="font-mono text-slate-800">{formatBRL(resumo.exposto)}</strong>
           <span className="font-mono text-slate-500">({resumo.pctExposto.toFixed(0)}%)</span>
         </div>
         <div className="text-xs text-slate-500">

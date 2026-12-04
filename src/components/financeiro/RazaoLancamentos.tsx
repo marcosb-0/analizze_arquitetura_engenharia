@@ -11,7 +11,7 @@ import {
 import { comDescendentes } from '../../lib/centroCusto';
 import { useFeedback } from '../FeedbackContext';
 import { formatBRL } from '../../lib/preco';
-import { formatarDataBR } from '../../lib/data';
+import { formatarDataBR, formatarISO } from '../../lib/data';
 import { Button, Card, CarregarMais, IconButton, Input, Select, Td, Th, Typography } from '../ui';
 import { CATEGORIAS_DESPESA, CATEGORIAS_RECEITA, FILTROS_RAZAO_PADRAO, FiltrosRazao } from './constantes';
 import EstadoDaLista from '../EstadoDaLista';
@@ -26,19 +26,15 @@ const LANCAMENTOS_POR_PAGINA = 50;
  * partir dos componentes locais — `toISOString()` converte para UTC e, em BRT,
  * o primeiro dia do mês vira o último do mês anterior.
  */
-function iso(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 function montarAtalhosPeriodo(): { rotulo: string; de: string; ate: string }[] {
   const hoje = new Date();
   const trintaDias = new Date(hoje);
   trintaDias.setDate(trintaDias.getDate() - 29); // inclusivo: hoje conta como um dos 30
 
   return [
-    { rotulo: 'Este mês', de: iso(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), ate: iso(hoje) },
-    { rotulo: 'Últimos 30 dias', de: iso(trintaDias), ate: iso(hoje) },
-    { rotulo: 'Este ano', de: iso(new Date(hoje.getFullYear(), 0, 1)), ate: iso(hoje) },
+    { rotulo: 'Este mês', de: formatarISO(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), ate: formatarISO(hoje) },
+    { rotulo: 'Últimos 30 dias', de: formatarISO(trintaDias), ate: formatarISO(hoje) },
+    { rotulo: 'Este ano', de: formatarISO(new Date(hoje.getFullYear(), 0, 1)), ate: formatarISO(hoje) },
     { rotulo: 'Tudo', de: '', ate: '' },
   ];
 }
@@ -94,7 +90,7 @@ export default function RazaoLancamentos({
    * é interpretado como UTC — em BRT vira o dia 30 e uma conta que vence hoje
    * apareceria como vencida.
    */
-  const hoje = iso(new Date());
+  const hoje = formatarISO(new Date());
 
   /**
    * `null` = sem recorte por centro. Calculado fora do `filter` porque varrer a

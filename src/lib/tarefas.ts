@@ -1,5 +1,5 @@
 import type { PrioridadeTarefa, StatusTarefa, Tarefa } from '../types';
-import { hojeISO } from './data';
+import { formatarISO, hojeISO } from './data';
 
 /**
  * As regras da tela de tarefas, fora dela.
@@ -67,14 +67,7 @@ export function concluidaRecente(t: Tarefa, hoje = hojeISO(), dias = DIAS_NA_COL
   if (!t.concluidaEm) return true;
   const limite = new Date(`${hoje}T00:00:00`);
   limite.setDate(limite.getDate() - dias);
-  return t.concluidaEm.slice(0, 10) >= isoLocal(limite);
-}
-
-/** `YYYY-MM-DD` de um Date local — `toISOString()` daria o dia UTC. */
-function isoLocal(d: Date): string {
-  const mes = String(d.getMonth() + 1).padStart(2, '0');
-  const dia = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${mes}-${dia}`;
+  return t.concluidaEm.slice(0, 10) >= formatarISO(limite);
 }
 
 /** As colunas do quadro já montadas, ordenadas e com o corte da coluna "Feito". */

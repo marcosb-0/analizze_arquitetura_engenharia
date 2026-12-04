@@ -28,6 +28,8 @@ import { useValidacao } from '../hooks/useValidacao';
 import { Checagem, fimAntesDoInicio, vazio } from '../lib/validacao';
 import { CATEGORIAS_CUSTO, rotuloCategoriaCusto } from '../constants/categorias';
 import { valorContratadoDaLinha } from '../lib/divisaoNatureza';
+import { formatarISO, hojeISO } from '../lib/data';
+import { formatBRL } from '../lib/preco';
 
 interface ConverterObraWizardProps {
   proposta: Proposta;
@@ -43,12 +45,10 @@ interface ConverterObraWizardProps {
 const STAGE_NAMES = ['Fundação / Terraplanagem', 'Estrutura / Alvenaria', 'Instalações', 'Acabamentos', 'Entrega'];
 const STAGE_FRACS = [0, 0.15, 0.45, 0.7, 0.9, 1];
 
-const fmtBRL = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const toISO = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (iso: string, days: number) => {
   const d = new Date(iso + 'T00:00:00');
   d.setDate(d.getDate() + days);
-  return toISO(d);
+  return formatarISO(d);
 };
 
 // Staggered stage boundaries across [inicio, fim]. Só a conversão sugere etapas:
@@ -171,7 +171,7 @@ const PASSO_DO_CAMPO = (campo: string): 1 | 2 =>
   campo === 'nome' || campo === 'dataInicio' || campo === 'dataFim' ? 1 : 2;
 
 export default function ConverterObraWizard({ proposta, itensProposta, cliente, funcionarios, onCancel, onConfirm }: ConverterObraWizardProps) {
-  const today = toISO(new Date());
+  const today = hojeISO();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [saving, setSaving] = useState(false);
@@ -282,7 +282,7 @@ export default function ConverterObraWizard({ proposta, itensProposta, cliente, 
       open
       onClose={onCancel}
       title="Iniciar Obra a partir da Proposta"
-      description={`${proposta.numero} · ${cliente?.nome ?? 'Cliente'} · ${fmtBRL(proposta.valorEstimado)}`}
+      description={`${proposta.numero} · ${cliente?.nome ?? 'Cliente'} · ${formatBRL(proposta.valorEstimado)}`}
       size="full"
       bloqueado={saving}
     >
@@ -467,9 +467,9 @@ export default function ConverterObraWizard({ proposta, itensProposta, cliente, 
               <div className="flex items-center justify-between">
                 <button onClick={addItem} className="flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-700 transition"><Plus size={14} /> Adicionar linha</button>
                 <div className="text-right">
-                  <div className="text-sm font-semibold text-slate-800 font-mono">Total: {fmtBRL(totalOrcado)}</div>
+                  <div className="text-sm font-semibold text-slate-800 font-mono">Total: {formatBRL(totalOrcado)}</div>
                   <div className={`text-xs font-mono ${Math.abs(diffProposta) < 0.01 ? 'text-emerald-700' : 'text-amber-700'}`}>
-                    {Math.abs(diffProposta) < 0.01 ? 'Igual ao valor da proposta' : `${diffProposta > 0 ? '+' : ''}${fmtBRL(diffProposta)} vs. proposta`}
+                    {Math.abs(diffProposta) < 0.01 ? 'Igual ao valor da proposta' : `${diffProposta > 0 ? '+' : ''}${formatBRL(diffProposta)} vs. proposta`}
                   </div>
                 </div>
               </div>
@@ -524,7 +524,7 @@ export default function ConverterObraWizard({ proposta, itensProposta, cliente, 
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                 <div><div className="text-xs text-slate-500 font-semibold">Itens</div><div className="text-base font-semibold text-slate-800">{itens.length}</div></div>
                 <div><div className="text-xs text-slate-500 font-semibold">Etapas</div><div className="text-base font-semibold text-slate-800">{etapas.length}</div></div>
-                <div><div className="text-xs text-slate-500 font-semibold">Total orçado</div><div className="text-base font-semibold text-slate-800 font-mono">{fmtBRL(totalOrcado)}</div></div>
+                <div><div className="text-xs text-slate-500 font-semibold">Total orçado</div><div className="text-base font-semibold text-slate-800 font-mono">{formatBRL(totalOrcado)}</div></div>
                 <div><div className="text-xs text-slate-500 font-semibold">Vinculados</div><div className="text-base font-semibold text-slate-800">{itens.filter((it) => it.etapaRef !== null).length}/{itens.length}</div></div>
               </div>
             </div>

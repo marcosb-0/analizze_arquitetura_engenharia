@@ -14,11 +14,7 @@ import { useValidacao } from '../../hooks/useValidacao';
 import { naoEhNumero, naoEhPositivo, naoEscolhido, vazio } from '../../lib/validacao';
 import { formatBRL } from '../../lib/preco';
 import { CATEGORIAS_DESPESA, CATEGORIAS_RECEITA } from './constantes';
-
-const hojeIso = () => {
-  const hoje = new Date();
-  return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
-};
+import { hojeISO } from '../../lib/data';
 
 /** Categoria que o atalho de criação já deixa escolhida. */
 const categoriaPadrao = (tipo: 'Receita' | 'Despesa') => (tipo === 'Receita' ? 'Faturamento Obra' : 'Outros');
@@ -73,8 +69,8 @@ function FormularioLancamento({
   const [tipo, setTipo] = useState<'Receita' | 'Despesa'>(lancamento?.tipo ?? tipoInicial);
   const [descricao, setDescricao] = useState(lancamento?.descricao ?? '');
   const [valor, setValor] = useState(lancamento ? String(lancamento.valor) : '');
-  const [data, setData] = useState(lancamento?.data ?? hojeIso());
-  const [vencimento, setVencimento] = useState(lancamento?.dataVencimento ?? hojeIso());
+  const [data, setData] = useState(lancamento?.data ?? hojeISO());
+  const [vencimento, setVencimento] = useState(lancamento?.dataVencimento ?? hojeISO());
   const [categoria, setCategoria] = useState<string>(lancamento?.categoria ?? categoriaPadrao(tipoInicial));
   /** Contas chegam por fetch; cair na primeira ativa evita o campo em branco. */
   const [contaId, setContaId] = useState(lancamento?.contaId ?? contasAtivas[0]?.id ?? '');

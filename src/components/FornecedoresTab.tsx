@@ -35,7 +35,7 @@ import { naoEhNumero, naoEhPositivo, naoEscolhido, vazio } from '../lib/validaca
 import { useListaOrdenada, compararTexto, type OpcaoOrdenacao } from '../hooks/useListaOrdenada';
 import Spinner from './Spinner';
 import { maskDocumento, maskTelefone, onlyDigits } from '../utils/format';
-import { formatarDataBR } from '../lib/data';
+import { formatarDataBR, hojeISO } from '../lib/data';
 import { formatBRL } from '../lib/preco';
 
 const CATEGORIAS: CategoriaFornecedor[] = ['Material', 'Mão de Obra', 'Equipamentos', 'Serviços Terceirizados'];
@@ -344,7 +344,7 @@ function FornecedoresTab({
 
     const newCompra: CompraFornecedor = {
       id: crypto.randomUUID(),
-      data: new Date().toISOString().split('T')[0],
+      data: hojeISO(),
       item: purchaseItem,
       valor: parseFloat(purchaseValor),
       pago: purchasePago,

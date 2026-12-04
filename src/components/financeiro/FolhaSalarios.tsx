@@ -5,7 +5,7 @@ import SeletorCentroCusto from './SeletorCentroCusto';
 import { useFeedback } from '../FeedbackContext';
 import { custoColaborador, parametrosDaEmpresa } from '../../lib/custoHora';
 import { formatBRL } from '../../lib/preco';
-import { formatarDataBR } from '../../lib/data';
+import { formatarDataBR, hojeISO } from '../../lib/data';
 import { Button, Card, Chip, Select, Td, Th, Titulo, Typography } from '../ui';
 
 const MESES_PT_COMPLETO = [
@@ -58,7 +58,7 @@ export default function FolhaSalarios({
   const { toast } = useFeedback();
 
   const payrollMonthOptions = useMemo(() => generatePayrollMonthOptions(), []);
-  const [payrollMonth, setPayrollMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [payrollMonth, setPayrollMonth] = useState(() => hojeISO().slice(0, 7));
   /**
    * `''` significa "o usuário ainda não escolheu", e não "nenhuma conta".
    * Inicializar o estado com `contas[0]?.id` não funcionava: `contas` chega
@@ -123,7 +123,7 @@ export default function FolhaSalarios({
       return;
     }
 
-    const hoje = new Date().toISOString().split('T')[0];
+    const hoje = hojeISO();
     const novo: LancamentoFinanceiro = {
       id: crypto.randomUUID(),
       tipo: 'Despesa',

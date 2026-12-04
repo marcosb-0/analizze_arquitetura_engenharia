@@ -12,6 +12,7 @@ import { useValidacao } from '../../hooks/useValidacao';
 import { Checagem, vazio } from '../../lib/validacao';
 import { Aviso, Button, Field, Input, ModalForm, Select, Textarea, Checkbox, GrupoRadio, Radio, Titulo, Typography } from '../ui';
 import { parseDinheiro, parseOpcional } from './regras';
+import { hojeISO } from '../../lib/data';
 
 /** Mesmas opções dos checks de funcionarios.pix_tipo e tipo_conta. */
 const TIPOS_CHAVE_PIX: TipoChavePix[] = ['CPF', 'CNPJ', 'E-mail', 'Telefone', 'Aleatória'];
@@ -286,7 +287,7 @@ export default function FormularioColaborador({
       cpf: cpf.trim(),
       telefone: telefone.trim(),
       email: email.trim(),
-      dataAdmissao: admissao || new Date().toISOString().split('T')[0],
+      dataAdmissao: admissao || hojeISO(),
       status: f?.status ?? 'Ativo',
       observacoes: obs,
       // `?? undefined` só troca de nome o que a validação já barrou: `null` é o
