@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowDown, ArrowUp, BookOpen, FileText, Lock, Plus, Trash2 } from 'lucide-react';
 import { ModeloTexto, PosicaoSecao, SecaoProposta } from '../../types';
 import { useCampoAutoSalvo } from '../../hooks/useCampoAutoSalvo';
-import { Button, Card, CardHeader, IconButton, Input, Select, Textarea, Typography } from '../ui';
+import { Button, Card, Chip, Field, IconButton, Input, Secao, Select, Textarea, Typography } from '../ui';
 import DrawerModelos from './DrawerModelos';
 
 interface Props {
@@ -66,16 +66,18 @@ export default function PainelDescritivo({
   };
 
   return (
-    <Card id="proposta-descritivo" className="space-y-3">
-      <CardHeader
-        icon={<FileText size={14} />}
-        title="Descritivo Técnico"
-        description={
+    // Seção aberta, como na Gestão financeira: o título agrupa e cada seção do
+    // texto é um `Card` — antes era um card cinza dentro de outro card.
+    <Secao
+      id="proposta-descritivo"
+      icone={<FileText size={16} />}
+      titulo="Descritivo técnico"
+      descricao={
           bloqueado
             ? motivoBloqueio
             : 'O que o documento diz sobre ESTA obra: escopo, premissas, exclusões, garantia.'
         }
-        actions={
+      acoes={
           !bloqueado && (
             <Button variante="secundario" onClick={() => setBiblioteca(true)}>
               <BookOpen size={14} />
@@ -83,12 +85,11 @@ export default function PainelDescritivo({
             </Button>
           )
         }
-      />
-
+    >
       {carregando ? (
         <Typography type="body-xs" color="muted" className="py-3">Carregando o descritivo…</Typography>
       ) : (
-        <>
+        <div className="space-y-3">
           {ordenadas.length === 0 ? (
             /* Não usa EstadoDaLista: não há filtro nesta tela, então os três
                estados dele viram um só — e o caminho de saída é o formulário
@@ -108,10 +109,7 @@ export default function PainelDescritivo({
                 const bloco = ordenadas.filter((s) => s.posicao === secao.posicao);
                 const iNoBloco = bloco.findIndex((s) => s.id === secao.id);
                 return (
-                  <div
-                    key={secao.id}
-                    className="border border-slate-200 rounded-xl p-3 space-y-2 bg-slate-50"
-                  >
+                  <Card key={secao.id} className="space-y-3">
                     <div className="flex items-start gap-2">
                       <CampoTitulo
                         secao={secao}
@@ -153,8 +151,8 @@ export default function PainelDescritivo({
                     <CampoCorpo secao={secao} bloqueado={bloqueado} onUpdate={onUpdate} />
 
                     <div className="flex items-center justify-between gap-2">
-                      <label className="flex items-center gap-1.5 text-xs text-slate-500">
-                        <span>Imprimir</span>
+                      <label className="flex items-center gap-2">
+                        <Typography type="body-xs" color="muted" render={(props) => <span {...props} />}>Imprimir</Typography>
                         <Select
                           value={secao.posicao}
                           disabled={bloqueado}
@@ -169,12 +167,10 @@ export default function PainelDescritivo({
                         </Select>
                       </label>
                       {secao.corpo.trim() === '' && (
-                        <span className="text-xs text-amber-700">
-                          Sem texto — não sai no documento.
-                        </span>
+                        <Chip tom="atencao">Sem texto — não sai no documento</Chip>
                       )}
                     </div>
-                  </div>
+                  </Card>
                 );
               })}
             </div>
@@ -186,16 +182,10 @@ export default function PainelDescritivo({
               <span>{motivoBloqueio}</span>
             </Typography>
           ) : (
-            <div className="flex items-end gap-2 pt-1 border-t border-slate-100">
-              <div className="flex-1 space-y-1 pt-3">
-                <label
-                  htmlFor="nova-secao-titulo"
-                  className="text-xs font-semibold text-slate-500 block"
-                >
-                  Nova seção
-                </label>
-                <Input
-                  id="nova-secao-titulo"
+            <Card className="flex items-end gap-2">
+              <Field label="Nova seção" id="nova-secao-titulo" className="flex-1">
+                {(campo) => <Input
+                  {...campo}
                   value={tituloNovo}
                   placeholder="Ex: Premissas, Exclusões, Metodologia executiva"
                   onChange={(e) => setTituloNovo(e.target.value)}
@@ -205,8 +195,8 @@ export default function PainelDescritivo({
                       void adicionar();
                     }
                   }}
-                />
-              </div>
+                />}
+              </Field>
               <Select
                 value={posicaoNova}
                 aria-label="Onde a nova seção entra no documento"
@@ -220,7 +210,7 @@ export default function PainelDescritivo({
                 <Plus size={14} />
                 <span>Adicionar</span>
               </Button>
-            </div>
+            </Card>
           )}
 
           {semTexto > 0 && !bloqueado && (
@@ -230,7 +220,7 @@ export default function PainelDescritivo({
                 : `${semTexto} seções estão sem texto e não serão impressas.`}
             </Typography>
           )}
-        </>
+        </div>
       )}
 
       <DrawerModelos
@@ -242,7 +232,7 @@ export default function PainelDescritivo({
         onUpdateModelo={onUpdateModelo}
         onAposentarModelo={onAposentarModelo}
       />
-    </Card>
+    </Secao>
   );
 }
 
