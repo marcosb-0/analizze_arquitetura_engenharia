@@ -332,6 +332,8 @@ type ItemPropostaRow = {
   fornecedor_id: string | null;
   observacoes: string | null;
   ordem: number;
+  /** Grupo do orçamento (20261205120000). FK composta: tem de ser da mesma proposta. */
+  grupo_id: string | null;
   /**
    * Custo de cada natureza na composição (20261027233700). GRAVADOS por
    * trigger (`fn_pesos_natureza_item`) — nunca enviar do cliente.
@@ -477,7 +479,18 @@ type ItemRevisaoPropostaRow = {
   preco_unitario: number;
   total: number;
   ordem: number;
+  /** Nome do grupo congelado na revisão (20261205120000). */
+  grupo_nome: string | null;
   created_at: string;
+}
+
+type PropostaGrupoRow = {
+  id: string;
+  proposta_id: string;
+  nome: string;
+  ordem: number;
+  created_at: string;
+  updated_at: string;
 }
 
 type ContaFinanceiraRow = {
@@ -1218,6 +1231,11 @@ export type Database = {
           'corpo' | 'posicao' | 'ordem'
         >,
         Partial<Omit<PropostaSecaoRow, 'id' | 'proposta_id' | 'created_at' | 'updated_at'>>
+      >;
+      proposta_grupos: Table<
+        PropostaGrupoRow,
+        ComDefaultDoBanco<WithOptionalId<PropostaGrupoRow, 'id' | 'created_at' | 'updated_at'>, 'ordem'>,
+        Partial<Pick<PropostaGrupoRow, 'nome' | 'ordem'>>
       >;
       // preco_unitario é GENERATED — fora do Insert/Update por construção.
       itens_proposta: Table<

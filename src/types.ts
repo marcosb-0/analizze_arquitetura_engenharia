@@ -343,6 +343,16 @@ export interface ItemProposta {
    * não há composição, e aí vale a categoria do item. Ver `lib/divisaoNatureza.ts`.
    */
   pesos: { maoDeObra: number; material: number; terceirizado: number; outros: number };
+  /** Grupo do orçamento (Fundação, Alvenaria…). undefined = "Sem grupo". */
+  grupoId?: string;
+}
+
+/** Grupo do orçamento da proposta — um nível só. Vira etapa na conversão em obra. */
+export interface GrupoProposta {
+  id: string;
+  propostaId: string;
+  nome: string;
+  ordem: number;
 }
 
 /**

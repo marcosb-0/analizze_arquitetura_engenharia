@@ -8,6 +8,7 @@ import {
   Projeto,
   ConversaoObraPayload,
   ItemProposta,
+  GrupoProposta,
   InsumoCatalogo,
   Fornecedor,
   AjustePreco,
@@ -18,7 +19,7 @@ import {
 } from '../types';
 import { NovoItemProposta } from '../services/itensPropostaService';
 import { FiltroCatalogo } from '../services/catalogoService';
-import type { AcoesComposicaoProposta } from './PropostaItens';
+import type { AcoesComposicaoProposta, AcoesGruposProposta } from './PropostaItens';
 import { EMPRESA_FALLBACK } from '../constants/empresa';
 import { useFeedback } from './FeedbackContext';
 import ConverterObraWizard from './ConverterObraWizard';
@@ -37,6 +38,7 @@ export type { EdicaoProposta };
 interface PropostasTabProps {
   propostas: Proposta[];
   itensProposta: ItemProposta[];
+  gruposProposta: GrupoProposta[];
   /** Descritivo das propostas já abertas; recortado por proposta na seleção. */
   secoesProposta: SecaoProposta[];
   /** A biblioteca de textos da empresa, compartilhada por todas as propostas. */
@@ -64,6 +66,7 @@ interface PropostasTabProps {
   aplicarFiltroCatalogo: (patch: Partial<FiltroCatalogo>) => void;
   /** Os sete handlers de composição, agrupados como o `descritivo`. */
   composicao: AcoesComposicaoProposta;
+  grupos: AcoesGruposProposta;
   onAddProposta: (prop: NovaProposta) => Promise<Proposta | null>;
   onUpdateProposta: (id: string, patch: EdicaoProposta) => Promise<boolean>;
   onDuplicarProposta: (id: string, descricao?: string) => Promise<Proposta | null>;
@@ -114,6 +117,7 @@ interface PropostasTabProps {
 function PropostasTab({
   propostas,
   itensProposta,
+  gruposProposta,
   secoesProposta,
   modelos,
   contratos,
@@ -132,6 +136,7 @@ function PropostasTab({
   empresa,
   aplicarFiltroCatalogo,
   composicao,
+  grupos,
   onAddProposta,
   onUpdateProposta,
   onDuplicarProposta,
@@ -318,6 +323,7 @@ function PropostasTab({
             proposta={selecionada}
             onVoltar={onVoltarParaCarteira}
             itens={itensDaProposta}
+            gruposOrcamento={selecionada ? gruposProposta.filter((g) => g.propostaId === selecionada.id) : []}
             secoes={secoesDaProposta}
             modelos={modelos}
             cliente={clientes.find((c) => c.id === selecionada.clienteId)}
@@ -329,6 +335,7 @@ function PropostasTab({
             duplicando={duplicando}
             aplicarFiltroCatalogo={aplicarFiltroCatalogo}
             composicao={composicao}
+            grupos={grupos}
             onMudarStatus={mudarStatus}
             onEditar={() => setPropostaEmEdicao(selecionada)}
             onDuplicar={duplicar}
@@ -400,6 +407,7 @@ function PropostasTab({
         <ConverterObraWizard
           proposta={propostaParaConverter}
           itensProposta={itensProposta.filter((i) => i.propostaId === propostaParaConverter.id)}
+          gruposProposta={gruposProposta.filter((g) => g.propostaId === propostaParaConverter.id)}
           cliente={clientes.find((c) => c.id === propostaParaConverter.clienteId)}
           funcionarios={funcionarios.filter((f) => f.status === 'Ativo')}
           onCancel={() => setPropostaParaConverter(null)}

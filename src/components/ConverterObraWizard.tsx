@@ -21,7 +21,8 @@ import {
   ConversaoObraPayload,
   ConversaoEtapaInput,
   ConversaoItemInput,
-  ItemProposta
+  ItemProposta,
+  GrupoProposta
 } from '../types';
 import { Button, Field, IconButton, Input, Modal, Select, Td, Th, Typography } from './ui';
 import { useValidacao } from '../hooks/useValidacao';
@@ -35,6 +36,8 @@ interface ConverterObraWizardProps {
   proposta: Proposta;
   /** Itens orçados da proposta. Quando existem, substituem o rateio por percentuais. */
   itensProposta: ItemProposta[];
+  /** Grupos do orçamento: quando existem, viram as etapas no lugar das 5 sugeridas. */
+  gruposProposta: GrupoProposta[];
   cliente?: Cliente;
   funcionarios: Funcionario[];
   onCancel: () => void;
@@ -55,16 +58,20 @@ const addDays = (iso: string, days: number) => {
 // a criação manual passou a nascer com o cronograma vazio (20260920011201), e
 // aqui elas sobrevivem porque a tela as mostra para revisão E porque cada item
 // do orçamento é vinculado a uma delas no passo anterior.
-function buildStages(inicio: string, fim: string, responsavelId: string): ConversaoEtapaInput[] {
+// Com grupos no orçamento, as etapas são os grupos (na ordem deles) e o prazo
+// é dividido em partes iguais; sem grupos, as 5 sugeridas.
+export function buildStages(inicio: string, fim: string, responsavelId: string, nomes?: string[]): ConversaoEtapaInput[] {
   const start = new Date(inicio + 'T00:00:00');
   const end = new Date(fim + 'T00:00:00');
   const totalDays = Math.max(0, Math.round((end.getTime() - start.getTime()) / 86400000));
   const dateAt = (frac: number) => addDays(inicio, Math.floor(totalDays * frac));
-  return STAGE_NAMES.map((nome, i) => ({
+  const lista = nomes && nomes.length > 0 ? nomes : STAGE_NAMES;
+  const frac = (i: number) => (lista === STAGE_NAMES ? STAGE_FRACS[i] : i / lista.length);
+  return lista.map((nome, i) => ({
     ref: i,
     nome,
-    dataInicio: dateAt(STAGE_FRACS[i]),
-    dataFim: dateAt(STAGE_FRACS[i + 1]),
+    dataInicio: dateAt(frac(i)),
+    dataFim: dateAt(frac(i + 1)),
     responsavelId: responsavelId || undefined,
   }));
 }
@@ -98,11 +105,19 @@ function buildDefaultItens(valor: number): ConversaoItemInput[] {
  * sai (`valorContratadoDaLinha`, a mesma conta do valor gravado), e a linha que
  * era só material — o cliente compra — não vira item de obra.
  */
-function itensDaProposta(
+export function itensDaProposta(
   itens: ItemProposta[],
   bdiPercentual: number,
-  modalidade: Proposta['modalidade']
+  modalidade: Proposta['modalidade'],
+  grupos: GrupoProposta[] = []
 ): ConversaoItemInput[] {
+  // Item de grupo vai para a etapa do grupo; sem grupo, "Sem vínculo". Sem
+  // grupo nenhum no orçamento, mantém a sugestão antiga (2 primeiros na etapa 1).
+  const refDoItem = (item: ItemProposta, i: number) => {
+    if (grupos.length === 0) return i < 2 ? 1 : null;
+    const idx = grupos.findIndex((g) => g.id === item.grupoId);
+    return idx >= 0 ? idx : null;
+  };
   const fatorBdi = 1 + bdiPercentual / 100;
   const vendidos = itens.flatMap((item) => {
     const completo = Math.round(item.quantidade * item.precoUnitario * 100) / 100;
@@ -121,7 +136,7 @@ function itensDaProposta(
       valorOrcado: Math.round(item.quantidade * precoComBdi * 100) / 100,
       // Contratação segue sendo decisão explícita — nunca igualada ao orçado.
       valorContratado: 0,
-      etapaRef: i < 2 ? 1 : null,
+      etapaRef: refDoItem(item, i),
       catalogoInsumoId: item.catalogoInsumoId,
       quantidade: item.quantidade,
       // A base carregada para a obra já inclui o BDI: é o preço efetivamente
@@ -170,7 +185,7 @@ type CampoWizard =
 const PASSO_DO_CAMPO = (campo: string): 1 | 2 =>
   campo === 'nome' || campo === 'dataInicio' || campo === 'dataFim' ? 1 : 2;
 
-export default function ConverterObraWizard({ proposta, itensProposta, cliente, funcionarios, onCancel, onConfirm }: ConverterObraWizardProps) {
+export default function ConverterObraWizard({ proposta, itensProposta, gruposProposta, cliente, funcionarios, onCancel, onConfirm }: ConverterObraWizardProps) {
   const today = hojeISO();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -188,14 +203,17 @@ export default function ConverterObraWizard({ proposta, itensProposta, cliente, 
   // valor digitado) continua caindo no rateio por percentuais.
   const herdouItens = itensProposta.length > 0;
   const [itens, setItens] = useState<ConversaoItemInput[]>(() =>
-    herdouItens ? itensDaProposta(itensProposta, proposta.bdiPercentual, proposta.modalidade) : buildDefaultItens(proposta.valorEstimado)
+    herdouItens ? itensDaProposta(itensProposta, proposta.bdiPercentual, proposta.modalidade, gruposProposta) : buildDefaultItens(proposta.valorEstimado)
   );
-  const [etapas, setEtapas] = useState<ConversaoEtapaInput[]>(() => buildStages(today, addDays(today, 180), funcionarios[0]?.id ?? ''));
+  // Os grupos só mandam nas etapas quando os itens foram herdados — são eles
+  // que estão vinculados aos grupos.
+  const nomesEtapas = herdouItens ? gruposProposta.map((g) => g.nome) : [];
+  const [etapas, setEtapas] = useState<ConversaoEtapaInput[]>(() => buildStages(today, addDays(today, 180), funcionarios[0]?.id ?? '', nomesEtapas));
 
   const totalOrcado = useMemo(() => itens.reduce((s, it) => s + (it.valorOrcado || 0), 0), [itens]);
   const diffProposta = totalOrcado - proposta.valorEstimado;
 
-  const redistribuirDatas = () => setEtapas(buildStages(dataInicio, dataFim, responsavelId));
+  const redistribuirDatas = () => setEtapas(buildStages(dataInicio, dataFim, responsavelId, nomesEtapas));
 
   const updateItem = (idx: number, patch: Partial<ConversaoItemInput>) =>
     setItens((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));

@@ -8,6 +8,7 @@ import {
   Fornecedor,
   InsumoCatalogo,
   ItemProposta,
+  GrupoProposta,
   ModeloTexto,
   Proposta,
   Projeto,
@@ -19,7 +20,7 @@ import { FiltroCatalogo } from '../../services/catalogoService';
 import { diasAte, formatarDataBR } from '../../lib/data';
 import { situacaoValidade } from '../../lib/validadeProposta';
 import ConfiancaPreco from '../ConfiancaPreco';
-import PropostaItens, { AcoesComposicaoProposta } from '../PropostaItens';
+import PropostaItens, { AcoesComposicaoProposta, AcoesGruposProposta } from '../PropostaItens';
 import CabecalhoProposta from './CabecalhoProposta';
 import IndicadoresProposta from './IndicadoresProposta';
 import PainelDescritivo from './PainelDescritivo';
@@ -33,6 +34,7 @@ import { Abas, PainelAba, Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography
 interface Props {
   proposta: Proposta;
   itens: ItemProposta[];
+  gruposOrcamento: GrupoProposta[];
   /** O descritivo desta proposta — o texto que o documento imprime. */
   secoes: SecaoProposta[];
   /** A biblioteca da empresa, de onde saem os textos reutilizáveis. */
@@ -51,6 +53,7 @@ interface Props {
   aplicarFiltroCatalogo: (patch: Partial<FiltroCatalogo>) => void;
   /** Os seis handlers da composição, agrupados como o `descritivo`. */
   composicao: AcoesComposicaoProposta;
+  grupos: AcoesGruposProposta;
   onMudarStatus: (status: Proposta['status']) => void;
   /** Fecha a proposta e devolve a carteira — com os filtros de antes. */
   onVoltar: () => void;
@@ -99,6 +102,8 @@ export default function DetalheProposta({
   duplicando,
   aplicarFiltroCatalogo,
   composicao,
+  grupos,
+  gruposOrcamento,
   onMudarStatus,
   onVoltar,
   onEditar,
@@ -424,6 +429,8 @@ export default function DetalheProposta({
             <PropostaItens
               proposta={proposta}
               itens={itens}
+              gruposOrcamento={gruposOrcamento}
+              grupos={grupos}
               catalogo={catalogo}
               fornecedores={fornecedores}
               bloqueado={bloqueado}

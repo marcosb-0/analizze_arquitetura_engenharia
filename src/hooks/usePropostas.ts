@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  NovaProposta, Proposta, ItemProposta, AjustePreco, ModeloTexto, PosicaoSecao, SecaoProposta,
+  NovaProposta, Proposta, ItemProposta, GrupoProposta, AjustePreco, ModeloTexto, PosicaoSecao, SecaoProposta,
 } from '../types';
 import { propostasService } from '../services/propostasService';
 import { formatBRL } from '../lib/preco';
@@ -13,6 +13,7 @@ import {
 import { propostaSecoesService } from '../services/propostaSecoesService';
 import { useFeedback } from '../components/FeedbackContext';
 import { useCarregamento } from './useCarregamento';
+import { mensagemDeErro } from '../lib/erros';
 import { comRollback } from './comRollback';
 import type { ApresentacaoDocumento } from '../lib/apresentacaoProposta';
 
@@ -21,6 +22,7 @@ export function usePropostas(ativo = true) {
   const { toast } = useFeedback();
   const [propostas, setPropostas] = useState<Proposta[]>([]);
   const [itensProposta, setItensProposta] = useState<ItemProposta[]>([]);
+  const [gruposProposta, setGruposProposta] = useState<GrupoProposta[]>([]);
   const [secoesProposta, setSecoesProposta] = useState<SecaoProposta[]>([]);
 
   /**
@@ -45,6 +47,7 @@ export function usePropostas(ativo = true) {
     aoLimpar: () => {
       setPropostas([]);
       setItensProposta([]);
+      setGruposProposta([]);
       setSecoesProposta([]);
       detalhesCarregados.current.clear();
     },
@@ -57,12 +60,14 @@ export function usePropostas(ativo = true) {
     detalhesCarregados.current.add(propostaId);
     setCarregandoDetalhe(propostaId);
     try {
-      const [itens, revisoes, secoes] = await Promise.all([
+      const [itens, revisoes, secoes, grupos] = await Promise.all([
         itensPropostaService.list(propostaId),
         propostasService.listRevisoes(propostaId),
         propostaSecoesService.list(propostaId),
+        itensPropostaService.listarGrupos(propostaId),
       ]);
       setItensProposta((prev) => [...prev.filter((i) => i.propostaId !== propostaId), ...itens]);
+      setGruposProposta((prev) => [...prev.filter((g) => g.propostaId !== propostaId), ...grupos]);
       setSecoesProposta((prev) => [...prev.filter((s) => s.propostaId !== propostaId), ...secoes]);
       setPropostas((prev) => prev.map((p) => (p.id === propostaId ? { ...p, revisoes } : p)));
     } catch (err: any) {
@@ -346,6 +351,51 @@ export function usePropostas(ativo = true) {
     }
   }, [itensProposta, sincronizarTotais, toast]);
 
+  // --- GRUPOS DO ORÇAMENTO ---
+
+  const handleCriarGrupo = useCallback(async (propostaId: string, nome: string) => {
+    const ordem = gruposProposta.filter((g) => g.propostaId === propostaId).length;
+    try {
+      const criado = await itensPropostaService.criarGrupo(propostaId, nome, ordem);
+      setGruposProposta((prev) => [...prev, criado]);
+      return criado;
+    } catch (err) {
+      toast.error('Falha ao criar o grupo.', mensagemDeErro(err));
+      return null;
+    }
+  }, [gruposProposta, toast]);
+
+  const handleRenomearGrupo = useCallback(async (id: string, nome: string) => {
+    try {
+      const atualizado = await itensPropostaService.renomearGrupo(id, nome);
+      setGruposProposta((prev) => prev.map((g) => (g.id === id ? atualizado : g)));
+      return true;
+    } catch (err) {
+      toast.error('Falha ao renomear o grupo.', mensagemDeErro(err));
+      return false;
+    }
+  }, [toast]);
+
+  const handleExcluirGrupo = useCallback(async (id: string) => {
+    try {
+      await itensPropostaService.excluirGrupo(id);
+      setGruposProposta((prev) => prev.filter((g) => g.id !== id));
+      // O banco já soltou os itens (on delete set null); o espelho local acompanha.
+      setItensProposta((prev) => prev.map((i) => (i.grupoId === id ? { ...i, grupoId: undefined } : i)));
+    } catch (err) {
+      toast.error('Falha ao excluir o grupo.', mensagemDeErro(err));
+    }
+  }, [toast]);
+
+  const handleMoverItemParaGrupo = useCallback(async (itemId: string, grupoId: string | null) => {
+    try {
+      const atualizado = await itensPropostaService.moverParaGrupo(itemId, grupoId);
+      setItensProposta((prev) => prev.map((i) => (i.id === itemId ? atualizado : i)));
+    } catch (err) {
+      toast.error('Falha ao mudar o grupo do item.', mensagemDeErro(err));
+    }
+  }, [toast]);
+
   /**
    * Toda mexida em composição devolve o ESTADO inteiro (item + componentes) e
    * ele entra de uma vez no state: o gatilho do banco recalcula
@@ -586,6 +636,7 @@ export function usePropostas(ativo = true) {
   return useMemo(() => ({
     propostas,
     itensProposta,
+    gruposProposta,
     secoesProposta,
     loading,
     carregandoDetalhe,
@@ -616,5 +667,9 @@ export function usePropostas(ativo = true) {
     handleUpdateSecao,
     handleRemoveSecao,
     handleReordenarSecao,
-  }), [propostas, itensProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao]);
+    handleCriarGrupo,
+    handleRenomearGrupo,
+    handleExcluirGrupo,
+    handleMoverItemParaGrupo,
+  }), [propostas, itensProposta, gruposProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleExcluirGrupo, handleMoverItemParaGrupo]);
 }

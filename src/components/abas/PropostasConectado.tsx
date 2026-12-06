@@ -19,6 +19,7 @@ export default function PropostasConectado() {
   const {
     propostas,
     itensProposta,
+    gruposProposta,
     secoesProposta,
     loading,
     carregandoDetalhe,
@@ -49,6 +50,10 @@ export default function PropostasConectado() {
     handleUpdateSecao,
     handleRemoveSecao,
     handleReordenarSecao,
+    handleCriarGrupo,
+    handleRenomearGrupo,
+    handleExcluirGrupo,
+    handleMoverItemParaGrupo,
   } = usePropostasDados();
   const {
     modelos,
@@ -136,10 +141,21 @@ export default function PropostasConectado() {
      handleSalvarNoCatalogo]
   );
 
+  const grupos = useMemo(
+    () => ({
+      onCriar: handleCriarGrupo,
+      onRenomear: handleRenomearGrupo,
+      onExcluir: handleExcluirGrupo,
+      onMoverItem: handleMoverItemParaGrupo,
+    }),
+    [handleCriarGrupo, handleRenomearGrupo, handleExcluirGrupo, handleMoverItemParaGrupo]
+  );
+
   return (
     <PropostasTab
       propostas={propostas}
       itensProposta={itensProposta}
+      gruposProposta={gruposProposta}
       secoesProposta={secoesProposta}
       modelos={modelos}
       contratos={contratos}
@@ -158,6 +174,7 @@ export default function PropostasConectado() {
       empresa={empresa}
       aplicarFiltroCatalogo={aplicarFiltro}
       composicao={composicao}
+      grupos={grupos}
       onAddProposta={handleAddProposta}
       onUpdateProposta={handleUpdateProposta}
       onDuplicarProposta={handleDuplicarProposta}

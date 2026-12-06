@@ -3,6 +3,7 @@ import { buscarTudo } from './paginacao';
 import { garantirEscrita, semPermissao } from './escrita';
 import {
   ItemProposta,
+  GrupoProposta,
   AjustePreco,
   CategoriaCusto,
   ComponenteItemProposta,
@@ -28,6 +29,7 @@ type LinhaItemProposta = {
   unidade: string; categoria: CategoriaCusto; quantidade: number; preco_unitario_base: number;
   ajuste_tipo: AjustePreco['tipo']; ajuste_valor: number; ajuste_motivo: string | null;
   preco_unitario: number; fornecedor_id: string | null; observacoes: string | null; ordem: number;
+  grupo_id: string | null;
   // Agregados da composição. Opcionais porque o retorno de um `insert`/`update`
   // traz só as colunas da TABELA — a view é quem calcula os três. Sem o
   // opcional, um insert devolveria `undefined` num campo declarado obrigatório
@@ -58,6 +60,7 @@ function fromRow(row: LinhaItemProposta): ItemProposta {
     fornecedorId: row.fornecedor_id ?? undefined,
     observacoes: row.observacoes ?? undefined,
     ordem: row.ordem,
+    grupoId: row.grupo_id ?? undefined,
     qtdComponentes: row.qtd_componentes ?? 0,
     custoComposicao: row.custo_composicao ?? undefined,
     linhasAjustadas: row.linhas_ajustadas ?? 0,
@@ -124,7 +127,14 @@ export type NovoItemProposta = {
   fornecedorId?: string;
   observacoes?: string;
   ordem?: number;
+  grupoId?: string;
 };
+
+type LinhaGrupo = { id: string; proposta_id: string; nome: string; ordem: number };
+
+const grupoFromRow = (r: LinhaGrupo): GrupoProposta => ({
+  id: r.id, propostaId: r.proposta_id, nome: r.nome, ordem: r.ordem,
+});
 
 export const itensPropostaService = {
   /**
@@ -186,6 +196,7 @@ export const itensPropostaService = {
         fornecedor_id: novo.fornecedorId,
         observacoes: novo.observacoes,
         ordem: novo.ordem ?? 0,
+        grupo_id: novo.grupoId ?? null,
       })
       .select('id')
       .single();
@@ -222,6 +233,59 @@ export const itensPropostaService = {
     if (error) throw error;
     garantirEscrita(data, semPermissao('alterar a quantidade desta proposta'));
     return this.recarregar(id);
+  },
+
+  /** `null` devolve o item a "Sem grupo". */
+  async moverParaGrupo(id: string, grupoId: string | null): Promise<ItemProposta> {
+    const { data, error } = await supabase
+      .from('itens_proposta')
+      .update({ grupo_id: grupoId })
+      .eq('id', id)
+      .select('id');
+    if (error) throw error;
+    garantirEscrita(data, semPermissao('mudar o grupo deste item'));
+    return this.recarregar(id);
+  },
+
+  // --- Grupos do orçamento ---
+
+  async listarGrupos(propostaId: string): Promise<GrupoProposta[]> {
+    const { data, error } = await supabase
+      .from('proposta_grupos')
+      .select('id, proposta_id, nome, ordem')
+      .eq('proposta_id', propostaId)
+      .order('ordem', { ascending: true })
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    return (data ?? []).map(grupoFromRow);
+  },
+
+  async criarGrupo(propostaId: string, nome: string, ordem: number): Promise<GrupoProposta> {
+    const { data, error } = await supabase
+      .from('proposta_grupos')
+      .insert({ proposta_id: propostaId, nome, ordem })
+      .select('id, proposta_id, nome, ordem')
+      .single();
+    if (error) throw error;
+    return grupoFromRow(data);
+  },
+
+  async renomearGrupo(id: string, nome: string): Promise<GrupoProposta> {
+    const { data, error } = await supabase
+      .from('proposta_grupos')
+      .update({ nome })
+      .eq('id', id)
+      .select('id, proposta_id, nome, ordem')
+      .single();
+    if (error) throw error;
+    return grupoFromRow(data);
+  },
+
+  /** Os itens do grupo voltam a "Sem grupo" (FK `on delete set null`). */
+  async excluirGrupo(id: string): Promise<void> {
+    const { data, error } = await supabase.from('proposta_grupos').delete().eq('id', id).select('id');
+    if (error) throw error;
+    garantirEscrita(data, semPermissao('excluir grupos do orçamento'));
   },
 
   async remove(id: string): Promise<void> {

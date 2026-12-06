@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   Calculator, Plus, Trash2, Search, Percent, Package, Lock,
-  ChevronDown, ChevronRight, Layers,
+  ChevronDown, ChevronRight, Layers, FolderPlus, Pencil,
 } from 'lucide-react';
 import {
   Proposta,
   ItemProposta,
+  GrupoProposta,
   ComponenteItemProposta,
   FolhaComposicao,
   InsumoCatalogo,
@@ -29,7 +30,7 @@ import { useFeedback } from './FeedbackContext';
 import Spinner from './Spinner';
 import {
   Button, CAMPO_LARGURA, Chip, ALVO,
-  Field, IconButton, Input, Modal, Select, Td, Th,
+  Field, IconButton, Input, Modal, ModalForm, Select, Td, Th,
   Titulo, Typography,
 } from './ui';
 import SelectUnidade from './SelectUnidade';
@@ -70,6 +71,14 @@ export interface AcoesComposicaoProposta {
   onSalvarNoCatalogo: (itemId: string) => Promise<unknown>;
 }
 
+/** Grupos do orçamento (Fundação, Alvenaria…) — um nível só; viram etapas na conversão. */
+export interface AcoesGruposProposta {
+  onCriar: (propostaId: string, nome: string) => Promise<GrupoProposta | null>;
+  onRenomear: (id: string, nome: string) => Promise<boolean>;
+  onExcluir: (id: string) => Promise<void>;
+  onMoverItem: (itemId: string, grupoId: string | null) => Promise<void>;
+}
+
 /**
  * Orçamento da PROPOSTA — montado item a item a partir do catálogo, somado de
  * baixo para cima e acrescido de BDI. É o caminho que faltava para orçar antes
@@ -84,6 +93,8 @@ export interface AcoesComposicaoProposta {
 interface PropostaItensProps {
   proposta: Proposta;
   itens: ItemProposta[];
+  gruposOrcamento: GrupoProposta[];
+  grupos: AcoesGruposProposta;
   catalogo: InsumoCatalogo[];
   fornecedores: Fornecedor[];
   /** Somente leitura quando a proposta já virou obra, foi aprovada ou rejeitada. */
@@ -106,6 +117,8 @@ interface PropostaItensProps {
 export default function PropostaItens({
   proposta,
   itens,
+  gruposOrcamento,
+  grupos,
   catalogo,
   fornecedores,
   bloqueado,
@@ -129,6 +142,10 @@ export default function PropostaItens({
   const [buscaCatalogo, setBuscaCatalogo] = useState('');
   const [grupoCatalogo, setGrupoCatalogo] = useState<string | undefined>();
   const [bdiLocal, setBdiLocal] = useState(String(proposta.bdiPercentual));
+  /** Grupo em edição no diálogo: `null` = fechado, `'novo'` = criando. */
+  const [grupoEditado, setGrupoEditado] = useState<GrupoProposta | 'novo' | null>(null);
+  /** Para onde vão os itens adicionados pelo seletor. '' = "Sem grupo". */
+  const [grupoAlvo, setGrupoAlvo] = useState('');
 
   /** Item cuja composição está aberta na tabela. Um por vez. */
   const [itemAberto, setItemAberto] = useState<string | null>(null);
@@ -220,6 +237,21 @@ export default function PropostaItens({
   const subtotalDaModalidade = Math.round((somaItens - custoFora) * 100) / 100;
   const totalDaModalidade = Math.round(subtotalDaModalidade * (1 + proposta.bdiPercentual / 100) * 100) / 100;
 
+  // Sem grupos a tabela fica como sempre foi, sem cabeçalhos. Com grupos, os
+  // itens soltos (ou de um grupo que não está na lista) caem em "Sem grupo".
+  const secoes = useMemo(() => {
+    if (gruposOrcamento.length === 0) return [{ grupo: undefined, itens }];
+    const ids = new Set(gruposOrcamento.map((g) => g.id));
+    const lista: { grupo?: GrupoProposta; itens: ItemProposta[] }[] =
+      gruposOrcamento.map((g) => ({ grupo: g, itens: itens.filter((i) => i.grupoId === g.id) }));
+    const soltos = itens.filter((i) => !i.grupoId || !ids.has(i.grupoId));
+    return soltos.length > 0 ? [...lista, { grupo: undefined, itens: soltos }] : lista;
+  }, [gruposOrcamento, itens]);
+
+  /** A linha deste insumo no grupo escolhido no seletor, se já existir. */
+  const noGrupoAlvo = (insumoId: string) =>
+    itens.find((i) => i.catalogoInsumoId === insumoId && (i.grupoId ?? '') === grupoAlvo);
+
   const nomeFornecedor = (id?: string) => fornecedores.find((f) => f.id === id)?.empresa;
 
   const adicionarDoCatalogo = async (insumo: InsumoCatalogo) => {
@@ -227,7 +259,9 @@ export default function PropostaItens({
     // criando duas linhas do mesmo insumo. Quem clica duas vezes quer mais
     // quantidade, não uma linha duplicada — e duas linhas com ajustes
     // diferentes tornariam o orçamento impossível de conferir.
-    const existente = itens.find((i) => i.catalogoInsumoId === insumo.id);
+    // Só no MESMO grupo: concreto na Fundação e concreto nos Pilares são duas
+    // linhas, cada uma na sua etapa da obra.
+    const existente = noGrupoAlvo(insumo.id);
     if (existente) {
       const atualizado = await onAjustarQuantidade(existente.id, existente.quantidade + 1);
       if (atualizado) {
@@ -251,6 +285,7 @@ export default function PropostaItens({
       ajuste: { tipo: 'Nenhum', valor: 0 },
       fornecedorId: melhor.fornecedorId,
       ordem: itens.length,
+      grupoId: grupoAlvo || undefined,
     });
     if (criado) {
       toast.success('Item adicionado à proposta.', 'Ajuste a quantidade e, se precisar, o preço desta proposta.');
@@ -282,6 +317,7 @@ export default function PropostaItens({
       precoUnitarioBase: preco,
       ajuste: { tipo: 'Nenhum', valor: 0 },
       ordem: itens.length,
+      grupoId: grupoAlvo || undefined,
     });
     if (criado) {
       setAvulsoDesc('');
@@ -318,9 +354,14 @@ export default function PropostaItens({
           </span>
         </Titulo>
         {carregando ? null : !bloqueado ? (
-          <Button variante="secundario" tamanho="sm" onClick={() => setShowSeletor(true)}>
-            <Plus size={12} /> Adicionar item
-          </Button>
+          <div className="flex gap-2">
+            <Button variante="secundario" tamanho="sm" onClick={() => setGrupoEditado('novo')}>
+              <FolderPlus size={12} /> Novo grupo
+            </Button>
+            <Button variante="secundario" tamanho="sm" onClick={() => setShowSeletor(true)}>
+              <Plus size={12} /> Adicionar item
+            </Button>
+          </div>
         ) : (
           <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
             <Lock size={12} /> Somente leitura
@@ -339,7 +380,7 @@ export default function PropostaItens({
           <Spinner size={16} />
           <Typography type="body-xs">Carregando o orçamento...</Typography>
         </div>
-      ) : itens.length === 0 ? (
+      ) : itens.length === 0 && gruposOrcamento.length === 0 ? (
         <div className="p-4 border border-dashed border-slate-200 rounded-xl text-center space-y-1.5">
           <Package size={20} className="text-slate-300 mx-auto" aria-hidden />
           <Typography type="body-xs" weight="semibold" color="muted">
@@ -367,7 +408,47 @@ export default function PropostaItens({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {itens.map((item) => {
+                  {secoes.map((secao) => (
+                  <Fragment key={secao.grupo?.id ?? 'sem-grupo'}>
+                  {gruposOrcamento.length > 0 && (
+                    <tr className="bg-slate-50">
+                      <Td colSpan={5}>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-slate-800">{secao.grupo?.nome ?? 'Sem grupo'}</span>
+                          <span className="text-slate-500">
+                            {secao.itens.length === 0 ? 'nenhum item' : `${secao.itens.length} ${secao.itens.length === 1 ? 'item' : 'itens'}`}
+                          </span>
+                          {secao.grupo && !bloqueado && (
+                            <>
+                              <IconButton rotulo={`Renomear o grupo ${secao.grupo.nome}`} tamanho="sm" onClick={() => setGrupoEditado(secao.grupo!)}>
+                                <Pencil size={12} />
+                              </IconButton>
+                              <IconButton
+                                rotulo={`Excluir o grupo ${secao.grupo.nome}`}
+                                tom="perigo"
+                                tamanho="sm"
+                                onClick={() => {
+                                  const g = secao.grupo!;
+                                  confirm({
+                                    title: 'Excluir grupo',
+                                    message: `Excluir o grupo "${g.nome}"? Os itens dele não são apagados: voltam para "Sem grupo".`,
+                                    onConfirm: () => grupos.onExcluir(g.id),
+                                  });
+                                }}
+                              >
+                                <Trash2 size={12} />
+                              </IconButton>
+                            </>
+                          )}
+                        </div>
+                      </Td>
+                      <Td align="right" className="font-mono font-semibold text-slate-800" title="Subtotal do grupo, sem BDI">
+                        {formatBRL(secao.itens.reduce((s, i) => s + linha(i.quantidade, i.precoUnitario), 0))}
+                      </Td>
+                      <Td />
+                    </tr>
+                  )}
+                  {secao.itens.map((item) => {
                     const delta = deltaAjuste(item.precoUnitarioBase, item.ajuste);
                     const aberto = itemAberto === item.id;
                     // Tem composição, ou pode ganhar uma copiando a do catálogo.
@@ -408,6 +489,18 @@ export default function PropostaItens({
                                   {rotuloCategoriaCusto(item.categoria)} · {item.unidade} · {origem}
                                   {nomeFornecedor(item.fornecedorId) ? ` · ${nomeFornecedor(item.fornecedorId)}` : ''}
                                 </span>
+                                {gruposOrcamento.length > 0 && !bloqueado && (
+                                  <Select
+                                    aria-label={`Grupo de ${item.descricao}`}
+                                    tamanho="sm"
+                                    largura="automatica"
+                                    value={item.grupoId ?? ''}
+                                    onChange={(e) => grupos.onMoverItem(item.id, e.target.value || null)}
+                                  >
+                                    <option value="">Sem grupo</option>
+                                    {gruposOrcamento.map((g) => <option key={g.id} value={g.id}>{g.nome}</option>)}
+                                  </Select>
+                                )}
                                 {temComposicao && (
                                   <Chip tom="informativo" className="px-1.5 py-0">
                                     <Layers size={12} /> {item.qtdComponentes}
@@ -584,12 +677,15 @@ export default function PropostaItens({
                     </Fragment>
                     );
                   })}
+                  </Fragment>
+                  ))}
                 </tbody>
               </table>
             </div>
           </div>
 
           {/* Totais */}
+          {itens.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
               <span className="text-xs font-semibold text-slate-500 block">Por categoria</span>
@@ -698,6 +794,7 @@ export default function PropostaItens({
                 )}
             </div>
           </div>
+          )}
         </>
       )}
 
@@ -709,6 +806,16 @@ export default function PropostaItens({
         size="xl"
       >
               <div className="p-4 space-y-4 overflow-y-auto">
+                {gruposOrcamento.length > 0 && (
+                  <Field label="Adicionar ao grupo">
+                    {(props) => (
+                      <Select {...props} value={grupoAlvo} onChange={(e) => setGrupoAlvo(e.target.value)}>
+                        <option value="">Sem grupo</option>
+                        {gruposOrcamento.map((g) => <option key={g.id} value={g.id}>{g.nome}</option>)}
+                      </Select>
+                    )}
+                  </Field>
+                )}
                 <div className="space-y-2">
                   <div className="flex gap-2">
                     <div className="relative flex-1 min-w-0">
@@ -731,7 +838,7 @@ export default function PropostaItens({
                     ) : (
                       catalogo.map((insumo) => {
                         const melhor = melhorPreco(insumo);
-                        const jaNaProposta = itens.find((i) => i.catalogoInsumoId === insumo.id);
+                        const jaNaProposta = noGrupoAlvo(insumo.id);
                         return (
                           <button
                             key={insumo.id}
@@ -809,7 +916,78 @@ export default function PropostaItens({
                 </div>
               </div>
       </Modal>
+
+      <Modal
+        open={grupoEditado !== null}
+        onClose={() => setGrupoEditado(null)}
+        title={grupoEditado === 'novo' ? 'Novo grupo do orçamento' : 'Renomear grupo'}
+        size="sm"
+      >
+        {grupoEditado !== null && (
+          <FormularioGrupo
+            nomeAtual={grupoEditado === 'novo' ? '' : grupoEditado.nome}
+            onCancelar={() => setGrupoEditado(null)}
+            onSalvar={async (nome) => {
+              const ok = grupoEditado === 'novo'
+                ? !!(await grupos.onCriar(proposta.id, nome))
+                : await grupos.onRenomear(grupoEditado.id, nome);
+              if (ok) setGrupoEditado(null);
+            }}
+          />
+        )}
+      </Modal>
     </div>
+  );
+}
+
+/** Nome do grupo. Componente próprio para o estado nascer limpo a cada abertura. */
+function FormularioGrupo({
+  nomeAtual,
+  onCancelar,
+  onSalvar,
+}: {
+  nomeAtual: string;
+  onCancelar: () => void;
+  onSalvar: (nome: string) => Promise<void>;
+}) {
+  const [nome, setNome] = useState(nomeAtual);
+  const [salvando, setSalvando] = useState(false);
+  const { erros, validar, limparErro, areaRef } = useValidacao<'nome'>();
+
+  const enviar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validar([{ campo: 'nome', invalido: vazio(nome), erro: 'Dê um nome ao grupo.' }])) return;
+    setSalvando(true);
+    await onSalvar(nome.trim());
+    setSalvando(false);
+  };
+
+  return (
+    <ModalForm
+      ref={areaRef as React.RefObject<HTMLFormElement>}
+      onSubmit={enviar}
+      footer={
+        <>
+          <Button variante="secundario" onClick={onCancelar}>Cancelar</Button>
+          <Button type="submit" disabled={salvando}>Salvar</Button>
+        </>
+      }
+    >
+      <Field label="Nome do grupo" erro={erros.nome} required>
+        {(props) => (
+          <Input
+            {...props}
+            autoFocus
+            placeholder="Ex.: Fundação, Alvenaria, Elétrica"
+            value={nome}
+            onChange={(e) => { setNome(e.target.value); limparErro('nome'); }}
+          />
+        )}
+      </Field>
+      <Typography type="body-xs" color="muted" className="mt-2">
+        Na conversão em obra, cada grupo vira uma etapa do cronograma.
+      </Typography>
+    </ModalForm>
   );
 }
 
