@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Pencil } from 'lucide-react';
-import { Cliente, EdicaoObra, Funcionario, Projeto } from '../../types';
+import { Cliente, EdicaoObra, Funcionario, Projeto, TIPOS_OBRA, TipoObra } from '../../types';
 import { useFeedback } from '../FeedbackContext';
 import Spinner from '../Spinner';
 import { Button, Field, Input, Modal, Select, Typography } from '../ui';
 import { useValidacao } from '../../hooks/useValidacao';
-import { fimAntesDoInicio, naoEscolhido, vazio } from '../../lib/validacao';
+import { fimAntesDoInicio, lerDecimal, naoEscolhido, vazio } from '../../lib/validacao';
 
 interface Props {
   aberto: boolean;
@@ -48,13 +48,17 @@ function Formulario({
   setSalvando: (v: boolean) => void;
 }) {
   const { toast } = useFeedback();
-  const { erros, validar, limparErro, areaRef } = useValidacao<'nome' | 'cliente' | 'inicio' | 'fim'>();
+  const { erros, validar, limparErro, areaRef } = useValidacao<'nome' | 'cliente' | 'inicio' | 'fim' | 'area' | 'fimReal'>();
   const [nome, setNome] = useState(projeto.nome);
   const [clienteId, setClienteId] = useState(projeto.clienteId);
   const [responsavelId, setResponsavelId] = useState(projeto.responsavelInternoId ?? '');
   const [endereco, setEndereco] = useState(projeto.enderecoObra);
   const [inicio, setInicio] = useState(projeto.dataInicio);
   const [fim, setFim] = useState(projeto.dataFim);
+  const [tipo, setTipo] = useState<TipoObra | ''>(projeto.tipoObra ?? '');
+  const [area, setArea] = useState(projeto.areaM2 != null ? String(projeto.areaM2).replace('.', ',') : '');
+  const [inicioReal, setInicioReal] = useState(projeto.dataInicioReal ?? '');
+  const [fimReal, setFimReal] = useState(projeto.dataFimReal ?? '');
 
   const submeter = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,6 +69,8 @@ function Formulario({
         { campo: 'inicio', invalido: vazio(inicio), erro: 'Informe a data de início.' },
         { campo: 'fim', invalido: vazio(fim), erro: 'Informe a previsão de entrega.' },
         { campo: 'fim', invalido: fimAntesDoInicio(inicio, fim), erro: 'A entrega não pode ser anterior ao início.' },
+        { campo: 'area', invalido: !vazio(area) && !(lerDecimal(area) > 0), erro: 'Informe a área em m², maior que zero.' },
+        { campo: 'fimReal', invalido: fimAntesDoInicio(inicioReal, fimReal), erro: 'A entrega real não pode ser anterior ao início real.' },
       ])
     ) return;
     setSalvando(true);
@@ -75,6 +81,10 @@ function Formulario({
       enderecoObra: endereco.trim(),
       dataInicio: inicio,
       dataFim: fim,
+      tipoObra: tipo,
+      areaM2: vazio(area) ? null : lerDecimal(area),
+      dataInicioReal: inicioReal,
+      dataFimReal: fimReal,
     });
     setSalvando(false);
     if (!ok) return;
@@ -163,6 +173,54 @@ function Formulario({
               disabled={salvando}
               value={fim}
               onChange={(e) => { setFim(e.target.value); limparErro('fim'); }}
+            />
+          )}
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field id="edit-obra-tipo" label="Tipo de obra">
+          {(props) => (
+            <Select {...props} disabled={salvando} value={tipo} onChange={(e) => setTipo(e.target.value as TipoObra | '')}>
+              <option value="">Não informado</option>
+              {TIPOS_OBRA.map((t) => <option key={t} value={t}>{t}</option>)}
+            </Select>
+          )}
+        </Field>
+        <Field id="edit-obra-area" label="Área construída (m²)" erro={erros.area}>
+          {(props) => (
+            <Input
+              {...props}
+              inputMode="decimal"
+              disabled={salvando}
+              value={area}
+              onChange={(e) => { setArea(e.target.value); limparErro('area'); }}
+              mono
+            />
+          )}
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field id="edit-obra-inicio-real" label="Início real">
+          {(props) => (
+            <Input
+              {...props}
+              type="date"
+              disabled={salvando}
+              value={inicioReal}
+              onChange={(e) => { setInicioReal(e.target.value); limparErro('fimReal'); }}
+            />
+          )}
+        </Field>
+        <Field id="edit-obra-fim-real" label="Entrega real" erro={erros.fimReal}>
+          {(props) => (
+            <Input
+              {...props}
+              type="date"
+              disabled={salvando}
+              value={fimReal}
+              onChange={(e) => { setFimReal(e.target.value); limparErro('fimReal'); }}
             />
           )}
         </Field>

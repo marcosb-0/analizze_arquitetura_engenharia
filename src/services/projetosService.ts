@@ -6,6 +6,8 @@ function fromRow(
   row: {
     id: string; nome: string; cliente_id: string; proposta_id: string | null; responsavel_interno_id: string | null;
     endereco_obra: string | null; data_inicio: string | null; data_fim: string | null; situacao: Projeto['situacao'];
+    codigo: string; tipo_obra: Projeto['tipoObra'] | null; area_m2: number | string | null;
+    data_inicio_real: string | null; data_fim_real: string | null;
   },
   responsavelNome: string
 ): Projeto {
@@ -20,6 +22,12 @@ function fromRow(
     dataInicio: row.data_inicio ?? '',
     dataFim: row.data_fim ?? '',
     situacao: row.situacao,
+    codigo: row.codigo,
+    tipoObra: row.tipo_obra ?? undefined,
+    // numeric volta como texto do PostgREST.
+    areaM2: row.area_m2 == null ? undefined : Number(row.area_m2),
+    dataInicioReal: row.data_inicio_real ?? undefined,
+    dataFimReal: row.data_fim_real ?? undefined,
   };
 }
 
@@ -59,6 +67,10 @@ export const projetosService = {
       endereco_obra?: string | null;
       data_inicio?: string | null;
       data_fim?: string | null;
+      tipo_obra?: NonNullable<Projeto['tipoObra']> | null;
+      area_m2?: number | null;
+      data_inicio_real?: string | null;
+      data_fim_real?: string | null;
     } = {};
     if (patch.nome !== undefined) payload.nome = patch.nome;
     if (patch.clienteId !== undefined) payload.cliente_id = patch.clienteId;
@@ -66,6 +78,10 @@ export const projetosService = {
     if (patch.enderecoObra !== undefined) payload.endereco_obra = patch.enderecoObra || null;
     if (patch.dataInicio !== undefined) payload.data_inicio = patch.dataInicio || null;
     if (patch.dataFim !== undefined) payload.data_fim = patch.dataFim || null;
+    if (patch.tipoObra !== undefined) payload.tipo_obra = patch.tipoObra || null;
+    if (patch.areaM2 !== undefined) payload.area_m2 = patch.areaM2;
+    if (patch.dataInicioReal !== undefined) payload.data_inicio_real = patch.dataInicioReal || null;
+    if (patch.dataFimReal !== undefined) payload.data_fim_real = patch.dataFimReal || null;
 
     const { data, error } = await supabase.from('projetos').update(payload).eq('id', id).select('id');
     if (error) throw error;

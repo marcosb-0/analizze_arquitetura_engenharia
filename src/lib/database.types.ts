@@ -839,6 +839,11 @@ type ProjetoRow = {
   data_inicio: string | null;
   data_fim: string | null;
   situacao: 'Planejamento' | 'Em Execução' | 'Pausado' | 'Finalizado';
+  codigo: string;
+  tipo_obra: 'Residencial' | 'Comercial' | 'Industrial' | 'Reforma' | 'Infraestrutura' | 'Outro' | null;
+  area_m2: number | null;
+  data_inicio_real: string | null;
+  data_fim_real: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -1319,7 +1324,7 @@ export type Database = {
         ComDefaultDoBanco<WithOptionalId<CotacaoFornecedorRow, 'id' | 'created_at'>, 'ativa'>
       >;
       composicao_itens: Table<ComposicaoItemRow, WithOptionalId<ComposicaoItemRow, 'id' | 'created_at' | 'updated_at'>>;
-      projetos: Table<ProjetoRow, WithOptionalId<ProjetoRow, 'id' | 'created_at' | 'updated_at'>>;
+      projetos: Table<ProjetoRow, WithOptionalId<ProjetoRow, 'id' | 'codigo' | 'created_at' | 'updated_at'>>;
       projeto_equipe: Table<ProjetoEquipeRow, WithOptionalId<ProjetoEquipeRow, 'id' | 'created_at'>>;
       itens_orcamento: Table<ItemOrcamentoRow, WithOptionalId<ItemOrcamentoRow, 'id' | 'created_at' | 'updated_at'>>;
       alteracoes_orcamento: Table<AlteracaoOrcamentoRow, WithOptionalId<AlteracaoOrcamentoRow, 'id' | 'created_at'>>;

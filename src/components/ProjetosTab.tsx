@@ -112,6 +112,7 @@ function ProjetosTab({
     const cli = clientes.find(c => c.id === p.clienteId);
     const matchesSearch = 
       p.nome.toLowerCase().includes(search.toLowerCase()) ||
+      (p.codigo ?? '').toLowerCase().includes(search.toLowerCase()) ||
       p.responsavelInterno.toLowerCase().includes(search.toLowerCase()) ||
       (cli && cli.nome.toLowerCase().includes(search.toLowerCase()));
     
@@ -246,7 +247,7 @@ function ProjetosTab({
         <Input
           id="proj-search-text-input"
           type="text"
-          placeholder="Buscar por nome da obra, gerente responsável ou cliente..."
+          placeholder="Buscar por nome, código, gerente responsável ou cliente..."
           value={search}
           onChange={(e) => setSearch(e.target.value)} className="pl-9 pr-4"
         />
@@ -332,7 +333,7 @@ function ProjetosTab({
                       {proj.nome}
                     </Titulo>
                     <Typography type="body-xs" color="muted" className="mt-0.5 truncate">
-                      {getClientName(proj.clienteId)}
+                      {proj.codigo && <span className="font-mono">{proj.codigo} · </span>}{getClientName(proj.clienteId)}
                     </Typography>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">

@@ -460,8 +460,13 @@ export interface Fornecedor {
 
 export type SituacaoProjeto = 'Planejamento' | 'Em Execução' | 'Pausado' | 'Finalizado';
 
+export const TIPOS_OBRA = ['Residencial', 'Comercial', 'Industrial', 'Reforma', 'Infraestrutura', 'Outro'] as const;
+export type TipoObra = (typeof TIPOS_OBRA)[number];
+
 export interface Projeto {
   id: string;
+  /** OB-0001, gerado pelo banco; ausente só antes do insert. */
+  codigo?: string;
   nome: string;
   clienteId: string;
   propostaId?: string;
@@ -471,6 +476,10 @@ export interface Projeto {
   dataInicio: string;
   dataFim: string;
   situacao: SituacaoProjeto;
+  tipoObra?: TipoObra;
+  areaM2?: number;
+  dataInicioReal?: string;
+  dataFimReal?: string;
 }
 
 /**
@@ -484,6 +493,11 @@ export interface EdicaoObra {
   enderecoObra?: string;
   dataInicio?: string;
   dataFim?: string;
+  /** '' / null limpa o campo. */
+  tipoObra?: TipoObra | '';
+  areaM2?: number | null;
+  dataInicioReal?: string;
+  dataFimReal?: string;
 }
 
 /** Grupo de serviço do catálogo (`catalogo_grupos`). */

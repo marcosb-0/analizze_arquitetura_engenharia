@@ -43,9 +43,9 @@ export default function ConsoleHeader({
               <Building2 size={14} className="text-slate-500" aria-hidden="true" />
               <strong className="font-semibold text-slate-800">{nomeCliente || 'Cliente não informado'}</strong>
             </span>
-            <span className="font-mono text-xs font-semibold text-slate-500 cursor-help" title={`Código completo: ${projeto.id}`}>
-              Nº {projeto.id.slice(0, 8).toUpperCase()}
-            </span>
+            {projeto.codigo && <span className="font-mono text-xs font-semibold text-slate-500">{projeto.codigo}</span>}
+            {projeto.tipoObra && <span>{projeto.tipoObra}</span>}
+            {projeto.areaM2 != null && <span>{projeto.areaM2.toLocaleString('pt-BR')} m²</span>}
           </div>
         </div>
       </div>

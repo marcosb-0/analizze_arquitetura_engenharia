@@ -89,6 +89,11 @@ Isso libera custo por m² e atraso real.
 Ficam fora por ora: endereço estruturado (CEP/UF), foto de capa, dados legais, meta de margem (`v_margem_obra` já dá a margem).
 Checklist: migration + renomear local, `database.types.ts`, service, formulário de obra e wizard, recriar views com `p.*` (ver memória).
 
+**Status (07/dez): feita.**
+- Migração `20261207221320_obra_dados_cadastrais` aplicada em produção; a obra existente virou OB-0001.
+- Tipo, área e datas reais são editados em "Editar Obra". Os assistentes de criação não pedem esses campos, para não mexer na assinatura das duas RPCs.
+- As datas reais não são preenchidas sozinhas quando a situação muda.
+
 ## 5. Fase 4: medição por item do orçamento (precisa de plano detalhado próprio)
 
 Pré-requisito: a Fase 3 (o item nasce com unidade, quantidade e preço unitário como campos).
