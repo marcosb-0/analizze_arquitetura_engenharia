@@ -29,14 +29,14 @@ import {
 import { useFeedback } from './FeedbackContext';
 import Spinner from './Spinner';
 import {
-  Button, CAMPO_LARGURA, Chip, ALVO,
+  Button, CAMPO_LARGURA, Checkbox, Chip, ALVO,
   Field, IconButton, Input, Modal, ModalForm, Select, Td, Th,
   Titulo, Typography,
 } from './ui';
 import SelectUnidade from './SelectUnidade';
 import { UNIDADE_PADRAO } from '../constants/unidades';
 import { useValidacao } from '../hooks/useValidacao';
-import { vazio } from '../lib/validacao';
+import { lerDecimal, vazio } from '../lib/validacao';
 import SelectGrupo from './catalogo/SelectGrupo';
 import { dividirPorNatureza, materialDaLinha, naturezasForaDaModalidade } from '../lib/divisaoNatureza';
 import { MODALIDADES, type ModalidadeProposta } from '../lib/materiaisProposta';
@@ -254,41 +254,61 @@ export default function PropostaItens({
 
   const nomeFornecedor = (id?: string) => fornecedores.find((f) => f.id === id)?.empresa;
 
-  const adicionarDoCatalogo = async (insumo: InsumoCatalogo) => {
-    // O seletor já avisava "já na proposta" mas deixava incluir de novo,
-    // criando duas linhas do mesmo insumo. Quem clica duas vezes quer mais
-    // quantidade, não uma linha duplicada — e duas linhas com ajustes
-    // diferentes tornariam o orçamento impossível de conferir.
-    // Só no MESMO grupo: concreto na Fundação e concreto nos Pilares são duas
-    // linhas, cada uma na sua etapa da obra.
-    const existente = noGrupoAlvo(insumo.id);
-    if (existente) {
-      const atualizado = await onAjustarQuantidade(existente.id, existente.quantidade + 1);
-      if (atualizado) {
-        toast.success(
-          'Quantidade somada ao item existente.',
-          `${insumo.descricao}: ${existente.quantidade} → ${atualizado.quantidade} ${existente.unidade}.`
-        );
-      }
+  /**
+   * Insumos marcados no seletor, com a quantidade digitada. A chave é o id, então a
+   * marcação sobrevive a uma nova busca. Antes cada clique gravava direto, sem
+   * confirmação, e clicar de novo somava +1 escondido.
+   */
+  const [marcados, setMarcados] = useState<Record<string, { insumo: InsumoCatalogo; quantidade: string }>>({});
+  const [adicionando, setAdicionando] = useState(false);
+  // Insumo que já está no grupo alvo não entra de novo: a quantidade é ajustada no orçamento.
+  // Concreto na Fundação e concreto nos Pilares são duas linhas, por isso o teste é por grupo.
+  const aAdicionar = Object.values(marcados).filter(({ insumo }) => !noGrupoAlvo(insumo.id));
+  const nomeGrupoAlvo = gruposOrcamento.find((g) => g.id === grupoAlvo)?.nome;
+
+  const alternarMarcado = (insumo: InsumoCatalogo) =>
+    setMarcados((prev) => {
+      const { [insumo.id]: atual, ...resto } = prev;
+      return atual ? resto : { ...prev, [insumo.id]: { insumo, quantidade: '1' } };
+    });
+
+  const adicionarMarcados = async () => {
+    const invalido = aAdicionar.find(({ quantidade }) => !(lerDecimal(quantidade) > 0));
+    if (invalido) {
+      toast.error('Quantidade inválida.', `${invalido.insumo.descricao}: informe um número maior que zero.`);
       return;
     }
-
-    const melhor = melhorPreco(insumo);
-    const criado = await onAddItem({
-      propostaId: proposta.id,
-      catalogoInsumoId: insumo.id,
-      descricao: insumo.descricao,
-      unidade: insumo.unidade,
-      categoria: categoriaCustoDoInsumo(insumo.categoria),
-      quantidade: 1,
-      precoUnitarioBase: melhor.preco,
-      ajuste: { tipo: 'Nenhum', valor: 0 },
-      fornecedorId: melhor.fornecedorId,
-      ordem: itens.length,
-      grupoId: grupoAlvo || undefined,
-    });
-    if (criado) {
-      toast.success('Item adicionado à proposta.', 'Ajuste a quantidade e, se precisar, o preço desta proposta.');
+    setAdicionando(true);
+    let feitos = 0;
+    for (const [k, { insumo, quantidade }] of aAdicionar.entries()) {
+      const melhor = melhorPreco(insumo);
+      const criado = await onAddItem({
+        propostaId: proposta.id,
+        catalogoInsumoId: insumo.id,
+        descricao: insumo.descricao,
+        unidade: insumo.unidade,
+        categoria: categoriaCustoDoInsumo(insumo.categoria),
+        quantidade: lerDecimal(quantidade),
+        precoUnitarioBase: melhor.preco,
+        ajuste: { tipo: 'Nenhum', valor: 0 },
+        fornecedorId: melhor.fornecedorId,
+        ordem: itens.length + k,
+        grupoId: grupoAlvo || undefined,
+      });
+      // Falhou: o hook já avisou o motivo; o que não entrou continua marcado.
+      if (!criado) break;
+      feitos++;
+      setMarcados((prev) => {
+        const { [insumo.id]: _feito, ...resto } = prev;
+        return resto;
+      });
+    }
+    setAdicionando(false);
+    if (feitos > 0) {
+      toast.success(
+        `${feitos} ${feitos === 1 ? 'item adicionado' : 'itens adicionados'} à proposta.`,
+        'Ajuste quantidade e preço no orçamento, se precisar.'
+      );
     }
   };
 
@@ -801,7 +821,7 @@ export default function PropostaItens({
       {/* SELETOR DE ITENS */}
       <Modal
         open={showSeletor}
-        onClose={() => setShowSeletor(false)}
+        onClose={() => { setShowSeletor(false); setMarcados({}); }}
         title="Adicionar item à proposta"
         size="xl"
       >
@@ -832,41 +852,64 @@ export default function PropostaItens({
                     <SelectGrupo value={grupoCatalogo} onChange={setGrupoCatalogo} largura="automatica" className="shrink-0" />
                   </div>
 
-                  <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-64 overflow-y-auto">
+                  <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-96 overflow-y-auto">
                     {catalogo.length === 0 ? (
                       <Typography type="body-xs" color="muted" className="p-4 text-center">Nenhum insumo encontrado.</Typography>
                     ) : (
                       catalogo.map((insumo) => {
                         const melhor = melhorPreco(insumo);
                         const jaNaProposta = noGrupoAlvo(insumo.id);
+                        const marcado = marcados[insumo.id];
                         return (
-                          <button
-                            key={insumo.id}
-                            type="button"
-                            onClick={() => adicionarDoCatalogo(insumo)}
-                            title={jaNaProposta ? 'Clicar soma 1 à quantidade já lançada' : undefined}
-                            className="w-full text-left p-3 hover:bg-blue-50 transition flex items-center justify-between gap-3"
-                          >
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold text-slate-800 truncate">
-                                {insumo.descricao}
-                                {jaNaProposta && (
-                                  <span className="ml-1.5 text-xs text-blue-600 font-semibold">
-                                    na proposta · {jaNaProposta.quantidade} {jaNaProposta.unidade} (+1)
-                                  </span>
-                                )}
+                          <div key={insumo.id} className="p-3 hover:bg-blue-50 transition flex items-center justify-between gap-3">
+                            <Checkbox
+                              checked={!!marcado || !!jaNaProposta}
+                              disabled={!!jaNaProposta || adicionando}
+                              onChange={() => alternarMarcado(insumo)}
+                              className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-slate-800 truncate">
+                                  {insumo.descricao}
+                                  {jaNaProposta && (
+                                    <span className="ml-1.5 text-xs text-blue-600 font-semibold">
+                                      na proposta · {jaNaProposta.quantidade} {jaNaProposta.unidade}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-xs text-slate-500">
+                                  {rotuloCategoriaInsumo(insumo.categoria)}{insumo.grupoNome ? ` · ${insumo.grupoNome}` : ''} · {insumo.unidade}
+                                  {melhor.origem === 'Cotação' && melhor.cotacao ? ` · cotação de ${nomeFornecedor(melhor.fornecedorId) ?? 'fornecedor'}` : ' · preço de referência'}
+                                  {melhor.cotacao && cotacaoVencida(melhor.cotacao) ? ' (vencida)' : ''}
+                                </div>
                               </div>
-                              <div className="text-xs text-slate-500">
-                                {rotuloCategoriaInsumo(insumo.categoria)}{insumo.grupoNome ? ` · ${insumo.grupoNome}` : ''} · {insumo.unidade}
-                                {melhor.origem === 'Cotação' && melhor.cotacao ? ` · cotação de ${nomeFornecedor(melhor.fornecedorId) ?? 'fornecedor'}` : ' · preço de referência'}
-                                {melhor.cotacao && cotacaoVencida(melhor.cotacao) ? ' (vencida)' : ''}
+                            </Checkbox>
+                            {marcado && !jaNaProposta && (
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <Input
+                                  aria-label={`Quantidade de ${insumo.descricao}`}
+                                  inputMode="decimal"
+                                  value={marcado.quantidade}
+                                  onChange={(e) => setMarcados((prev) => ({ ...prev, [insumo.id]: { insumo, quantidade: e.target.value } }))}
+                                  mono
+                                  tamanho="sm"
+                                  largura="quantidade"
+                                  className="text-right"
+                                />
+                                <span className="text-xs text-slate-500">{insumo.unidade}</span>
                               </div>
-                            </div>
+                            )}
                             <span className="font-mono font-semibold text-xs text-slate-900 shrink-0">{formatBRL(melhor.preco)}</span>
-                          </button>
+                          </div>
                         );
                       })
                     )}
+                  </div>
+                  <div className="flex justify-end">
+                    <Button onClick={adicionarMarcados} disabled={aAdicionar.length === 0} carregando={adicionando}>
+                      <Plus size={12} /> Adicionar {aAdicionar.length} {aAdicionar.length === 1 ? 'item' : 'itens'}
+                      {nomeGrupoAlvo ? ` a ${nomeGrupoAlvo}` : ''}
+                    </Button>
                   </div>
                 </div>
 

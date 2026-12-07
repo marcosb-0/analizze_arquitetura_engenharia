@@ -79,6 +79,9 @@ Cada um pede o seu próprio plano quando chegar a vez.
 
 Antes de mexer, conferir se o orçamento da obra tem um seletor parecido e corrigir os dois juntos.
 
+**Status (07/dez): feita.** O "Desfazer" ficou de fora porque o toast não aceita ação.
+O orçamento da obra não tem um seletor equivalente: o vínculo de insumo à obra sai do Catálogo, por outro fluxo.
+
 ## 4. Fase 3: dados da obra (migration pequena)
 
 Colunas em `projetos`: `codigo` (sequencial, único), `tipo_obra`, `area_m2`, `data_inicio_real`, `data_fim_real`.
