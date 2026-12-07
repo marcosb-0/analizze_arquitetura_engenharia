@@ -16,7 +16,6 @@ import {
   useOrcamentoDados,
   useProjetoEquipeDados,
   useProjetosDados,
-  usePropostasDados,
   useResumoObrasDados,
 } from '../../contexts/DadosContext';
 
@@ -67,7 +66,6 @@ function ListaConectada() {
   const { criarObra, excluirObra } = useAcoes();
   const { projetos, loading } = useProjetosDados();
   const { clientes } = useClientesDados();
-  const { propostas } = usePropostasDados();
   const { funcionarios } = useFuncionariosDados();
   /**
    * A lista assina o resumo agregado, não os três domínios de linha (§4.2, item
@@ -82,7 +80,6 @@ function ListaConectada() {
     <ProjetosTab
       projetos={projetos}
       clientes={clientes}
-      propostas={propostas}
       funcionarios={funcionarios}
       resumos={resumos}
       documentos={documentos}

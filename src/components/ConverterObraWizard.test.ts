@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildStages, itensDaProposta } from './ConverterObraWizard';
+import { buildStages, itensDaProposta, realinharEtapas } from './ConverterObraWizard';
 import type { GrupoProposta, ItemProposta } from '../types';
 
 const item = (id: string, grupoId?: string): ItemProposta => ({
@@ -29,5 +29,20 @@ describe('grupos do orçamento viram etapas na conversão', () => {
   it('cada item vai para a etapa do seu grupo; sem grupo fica sem vínculo', () => {
     const r = itensDaProposta([item('a', 'g2'), item('b'), item('c', 'g1')], 0, undefined, grupos);
     expect(r.map((i) => i.etapaRef)).toEqual([1, null, 0]);
+  });
+});
+
+describe('etapas acompanham a janela da obra', () => {
+  it('realinhar move as datas e mantém nome e responsável editados', () => {
+    const editadas = buildStages('2026-01-01', '2026-01-11', '', ['Fundação', 'Alvenaria'])
+      .map((e, i) => ({ ...e, nome: i === 0 ? 'Fundação rasa' : e.nome, responsavelId: i === 1 ? 'f1' : undefined }));
+    const r = realinharEtapas(editadas, '2026-02-01', '2026-02-21', ['Fundação', 'Alvenaria']);
+    expect(r[0]).toMatchObject({ nome: 'Fundação rasa', dataInicio: '2026-02-01', dataFim: '2026-02-11' });
+    expect(r[1]).toMatchObject({ nome: 'Alvenaria', responsavelId: 'f1', dataInicio: '2026-02-11', dataFim: '2026-02-21' });
+  });
+
+  it('sem grupos, realinhar mantém a escada das 5 etapas sugeridas', () => {
+    const r = realinharEtapas(buildStages('2026-01-01', '2026-01-02', '', []), '2026-01-01', '2026-07-01', []);
+    expect(r).toEqual(buildStages('2026-01-01', '2026-07-01', '', []));
   });
 });

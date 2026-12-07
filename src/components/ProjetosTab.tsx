@@ -14,9 +14,8 @@ import {
   CalendarX,
   Layers
 } from 'lucide-react';
-import { Projeto, Cliente, Proposta, ResumoObra, Documento, Funcionario } from '../types';
+import { Projeto, Cliente, ResumoObra, Documento, Funcionario } from '../types';
 import type { Role } from '../lib/database.types';
-import { formatarPrazo } from '../lib/prazo';
 import { formatarDataBR } from '../lib/data';
 import { avaliarRiscoObra } from '../lib/avanco';
 import { podeGerenciarObra } from '../constants/tabAccess';
@@ -46,12 +45,11 @@ const SITUACOES_FILTRO = ['Todas', 'Planejamento', 'Em Execução', 'Pausado', '
  * `abas/ProjetosConectado`, e cada um assina os contextos de que precisa.
  */
 /** Campos do assistente de nova obra, na ordem em que aparecem. */
-type CampoObra = 'nome' | 'responsavel' | 'endereco' | 'inicio' | 'fim' | 'cliente';
+type CampoObra = 'nome' | 'responsavel' | 'inicio' | 'fim' | 'cliente';
 
 interface ProjetosTabProps {
   projetos: Projeto[];
   clientes: Cliente[];
-  propostas: Proposta[];
   funcionarios: Funcionario[];
   /**
    * O agregado por obra (§4.2, item 23). Substituiu `orcamentos`, `cronograma`,
@@ -72,7 +70,6 @@ interface ProjetosTabProps {
 function ProjetosTab({
   projetos,
   clientes,
-  propostas,
   funcionarios,
   resumos,
   documentos,
@@ -94,7 +91,6 @@ function ProjetosTab({
   // New Project Form State
   const [formNome, setFormNome] = useState('');
   const [formClienteId, setFormClienteId] = useState(clientes[0]?.id || '');
-  const [formPropostaId, setFormPropostaId] = useState('');
   const [formResponsavel, setFormResponsavel] = useState('');
   const [formEndereco, setFormEndereco] = useState('');
   const [formInicio, setFormInicio] = useState('');
@@ -142,9 +138,6 @@ function ProjetosTab({
     return clientes.find(c => c.id === clientId)?.nome || 'Cliente não encontrado';
   };
 
-  const getApprovedProposalsForClient = (clientId: string) => {
-    return propostas.filter(p => p.clienteId === clientId && p.status === 'Aprovada');
-  };
 
 
   // Fechar o assistente volta para o passo 1 — antes o passo sobrevivia ao
@@ -160,7 +153,6 @@ function ProjetosTab({
   const checagensPasso1 = (): Checagem<CampoObra>[] => [
     { campo: 'nome', invalido: vazio(formNome), erro: 'Informe o título da obra.' },
     { campo: 'responsavel', invalido: naoEscolhido(formResponsavel), erro: 'Escolha o gerente responsável.' },
-    { campo: 'endereco', invalido: vazio(formEndereco), erro: 'Informe o endereço do canteiro.' },
     { campo: 'inicio', invalido: vazio(formInicio), erro: 'Informe a data de início.' },
     { campo: 'fim', invalido: vazio(formFim), erro: 'Informe a data de entrega.' },
     {
@@ -197,10 +189,10 @@ function ProjetosTab({
       id: crypto.randomUUID(),
       nome: formNome,
       clienteId: formClienteId,
-      propostaId: formPropostaId || undefined,
       responsavelInterno: responsavel?.nome || formResponsavel,
       responsavelInternoId: formResponsavel,
-      enderecoObra: formEndereco || 'Não informado',
+      // Vazio vai como null e o banco grava o mesmo texto padrão da conversão.
+      enderecoObra: formEndereco.trim(),
       dataInicio: formInicio,
       dataFim: formFim,
       situacao: 'Planejamento'
@@ -217,7 +209,6 @@ function ProjetosTab({
 
     // Reset Form + wizard
     setFormNome('');
-    setFormPropostaId('');
     setFormResponsavel('');
     setFormEndereco('');
     setFormInicio('');
@@ -513,14 +504,14 @@ function ProjetosTab({
                       )}
                     </Field>
 
-                    <Field id="add-proj-endereco" label="Endereço do Canteiro" erro={erros.endereco} required>
+                    <Field id="add-proj-endereco" label="Endereço do Canteiro">
                       {(props) => (
                         <Input
                           {...props}
                           type="text"
                           placeholder="Rua, Número, Bairro, Cidade - UF"
                           value={formEndereco}
-                          onChange={(e) => { setFormEndereco(e.target.value); limparErro('endereco'); }}
+                          onChange={(e) => setFormEndereco(e.target.value)}
                         />
                       )}
                     </Field>
@@ -556,7 +547,7 @@ function ProjetosTab({
                         type="button"
                         onClick={() => { if (validarAssistente(checagensPasso1())) setWizardStep(2); }}
                       >
-                        Próximo: Proposta →
+                        Próximo: Cliente →
                       </Button>
                     </div>
                   </div>
@@ -564,7 +555,7 @@ function ProjetosTab({
 
                 {wizardStep === 2 && (
                   <div className="space-y-4">
-                    <Titulo papel="item" como="h3" className="border-b border-slate-100 pb-1">Passo 2: Vinculação de Proposta</Titulo>
+                    <Titulo papel="item" como="h3" className="border-b border-slate-100 pb-1">Passo 2: Cliente</Titulo>
                     <div className="grid grid-cols-1 gap-3">
                       <Field id="add-proj-cliente" label="Cliente Vinculado" erro={erros.cliente} required>
                         {(props) => (
@@ -573,7 +564,6 @@ function ProjetosTab({
                             value={formClienteId}
                             onChange={(e) => {
                               setFormClienteId(e.target.value);
-                              setFormPropostaId('');
                               limparErro('cliente');
                             }} className="font-medium"
                           >
@@ -585,30 +575,10 @@ function ProjetosTab({
                         )}
                       </Field>
 
-                      <Field id="add-proj-proposta" label="Proposta Aprovada (Opcional)">
-                        {(props) => (
-                          <Select
-                            {...props}
-                            value={formPropostaId}
-                            onChange={(e) => setFormPropostaId(e.target.value)}
-                            disabled={!formClienteId}
-                          >
-                            <option value="">Nenhuma proposta vinculada</option>
-                            {getApprovedProposalsForClient(formClienteId).map(p => (
-                              <option key={p.id} value={p.id}>{p.numero} - {p.descricao}</option>
-                            ))}
-                          </Select>
-                        )}
-                      </Field>
-
-                      {formPropostaId && (
-                        <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-sm text-blue-700 space-y-1">
-                          <span className="font-semibold block text-xs text-blue-600">Resumo da Proposta Comercial</span>
-                          <p><strong>Descrição:</strong> {propostas.find(p => p.id === formPropostaId)?.descricao}</p>
-                          <p><strong>Investimento:</strong> {propostas.find(p => p.id === formPropostaId)?.valorEstimado.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
-                          <p><strong>Prazo:</strong> {formatarPrazo(propostas.find(p => p.id === formPropostaId)?.prazoExecucaoDias)}</p>
-                        </div>
-                      )}
+                      {/* Vincular a proposta aqui bloqueava a conversão, e a obra ficava sem orçamento nem cronograma. */}
+                      <Typography type="body-xs" color="muted">
+                        Obra de proposta aprovada? Use "Iniciar obra" na própria proposta: ela traz o orçamento e o cronograma.
+                      </Typography>
                     </div>
 
                     <div className="pt-4 border-t border-slate-200 flex justify-end gap-2 shrink-0">

@@ -26,7 +26,7 @@ import {
 } from '../types';
 import { Button, Field, IconButton, Input, Modal, Select, Td, Th, Typography } from './ui';
 import { useValidacao } from '../hooks/useValidacao';
-import { Checagem, fimAntesDoInicio, vazio } from '../lib/validacao';
+import { Checagem, fimAntesDoInicio, naoEscolhido, vazio } from '../lib/validacao';
 import { CATEGORIAS_CUSTO, rotuloCategoriaCusto } from '../constants/categorias';
 import { valorContratadoDaLinha } from '../lib/divisaoNatureza';
 import { formatarISO, hojeISO } from '../lib/data';
@@ -74,6 +74,12 @@ export function buildStages(inicio: string, fim: string, responsavelId: string, 
     dataFim: dateAt(frac(i + 1)),
     responsavelId: responsavelId || undefined,
   }));
+}
+
+/** Reposiciona as datas na janela da obra mantendo nome e responsável de cada etapa. */
+export function realinharEtapas(etapas: ConversaoEtapaInput[], inicio: string, fim: string, nomesPadrao: string[]): ConversaoEtapaInput[] {
+  const novas = buildStages(inicio, fim, '', nomesPadrao);
+  return etapas.map((e, i) => ({ ...e, dataInicio: novas[i].dataInicio, dataFim: novas[i].dataFim }));
 }
 
 // Default budget template — same category split as the old fixed conversion,
@@ -177,13 +183,16 @@ type CampoWizard =
   | 'nome'
   | 'dataInicio'
   | 'dataFim'
+  | 'responsavel'
   | 'itens'
   | `item.${number}.descricao`
-  | `item.${number}.valor`;
+  | `item.${number}.valor`
+  | `etapa.${number}.nome`
+  | `etapa.${number}.fim`;
 
 /** O passo onde cada campo mora — o assistente precisa voltar até ele para o foco existir. */
-const PASSO_DO_CAMPO = (campo: string): 1 | 2 =>
-  campo === 'nome' || campo === 'dataInicio' || campo === 'dataFim' ? 1 : 2;
+const PASSO_DO_CAMPO = (campo: string): 1 | 2 | 3 =>
+  campo.startsWith('etapa.') ? 3 : campo.startsWith('item') ? 2 : 1;
 
 export default function ConverterObraWizard({ proposta, itensProposta, gruposProposta, cliente, funcionarios, onCancel, onConfirm }: ConverterObraWizardProps) {
   const today = hojeISO();
@@ -196,8 +205,10 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
   const [nome, setNome] = useState(`Obra: ${proposta.descricao}`);
   const [endereco, setEndereco] = useState(cliente?.endereco ?? '');
   const [dataInicio, setDataInicio] = useState(today);
-  const [dataFim, setDataFim] = useState(addDays(today, 180));
-  const [responsavelId, setResponsavelId] = useState(funcionarios[0]?.id ?? '');
+  // O prazo vendido manda na entrega; 180 dias só quando a proposta não tem prazo.
+  const fimPadrao = addDays(today, proposta.prazoExecucaoDias || 180);
+  const [dataFim, setDataFim] = useState(fimPadrao);
+  const [responsavelId, setResponsavelId] = useState('');
 
   // Proposta orçada por item herda o quantitativo real; proposta legada (só um
   // valor digitado) continua caindo no rateio por percentuais.
@@ -208,12 +219,14 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
   // Os grupos só mandam nas etapas quando os itens foram herdados — são eles
   // que estão vinculados aos grupos.
   const nomesEtapas = herdouItens ? gruposProposta.map((g) => g.nome) : [];
-  const [etapas, setEtapas] = useState<ConversaoEtapaInput[]>(() => buildStages(today, addDays(today, 180), funcionarios[0]?.id ?? '', nomesEtapas));
+  const [etapas, setEtapas] = useState<ConversaoEtapaInput[]>(() => buildStages(today, fimPadrao, '', nomesEtapas));
+  // Janela para a qual as datas das etapas foram calculadas: mudou no passo 1, realinha.
+  const [janelaEtapas, setJanelaEtapas] = useState(`${today}|${fimPadrao}`);
 
   const totalOrcado = useMemo(() => itens.reduce((s, it) => s + (it.valorOrcado || 0), 0), [itens]);
   const diffProposta = totalOrcado - proposta.valorEstimado;
 
-  const redistribuirDatas = () => setEtapas(buildStages(dataInicio, dataFim, responsavelId, nomesEtapas));
+  const redistribuirDatas = () => setEtapas((prev) => realinharEtapas(prev, dataInicio, dataFim, nomesEtapas));
 
   const updateItem = (idx: number, patch: Partial<ConversaoItemInput>) =>
     setItens((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
@@ -234,6 +247,7 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
       invalido: fimAntesDoInicio(dataInicio, dataFim),
       erro: 'A entrega não pode ser anterior ao início.',
     },
+    { campo: 'responsavel', invalido: naoEscolhido(responsavelId), erro: 'Escolha o responsável pela obra.' },
   ];
 
   /**
@@ -248,6 +262,18 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
       { campo: `item.${i}.valor`, invalido: it.valorOrcado < 0, erro: 'O valor não pode ser negativo.' },
     ]),
   ];
+
+  const checagensPasso3 = (): Checagem<CampoWizard>[] =>
+    etapas.flatMap((et, i): Checagem<CampoWizard>[] => [
+      { campo: `etapa.${i}.nome`, invalido: vazio(et.nome), erro: 'Dê um nome à etapa.' },
+      { campo: `etapa.${i}.fim`, invalido: vazio(et.dataInicio) || vazio(et.dataFim), erro: 'Informe as datas da etapa.' },
+      { campo: `etapa.${i}.fim`, invalido: fimAntesDoInicio(et.dataInicio, et.dataFim), erro: 'O fim não pode ser anterior ao início.' },
+      {
+        campo: `etapa.${i}.fim`,
+        invalido: et.dataInicio < dataInicio || et.dataFim > dataFim,
+        erro: 'A etapa precisa caber entre o início e a entrega da obra.',
+      },
+    ]);
 
   /**
    * Valida e, quando falha, **vai ao passo onde está o primeiro problema** — sem
@@ -264,13 +290,18 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
   const goToStep2 = () => {
     if (!validarAssistente(checagensPasso1())) return;
     setError(null);
-    // Keep stage dates aligned with the obra window the user just set.
-    setEtapas((prev) => (prev.length ? prev : buildStages(dataInicio, dataFim, responsavelId)));
+    // As etapas acompanham a janela do passo 1 e herdam o responsável da obra quando não têm um.
+    const janela = `${dataInicio}|${dataFim}`;
+    setEtapas((prev) =>
+      (janela !== janelaEtapas ? realinharEtapas(prev, dataInicio, dataFim, nomesEtapas) : prev)
+        .map((e) => (e.responsavelId ? e : { ...e, responsavelId: responsavelId || undefined }))
+    );
+    setJanelaEtapas(janela);
     setStep(2);
   };
 
   const handleConfirm = async () => {
-    if (!validarAssistente([...checagensPasso1(), ...checagensPasso2()])) return;
+    if (!validarAssistente([...checagensPasso1(), ...checagensPasso2(), ...checagensPasso3()])) return;
     setError(null);
     setSaving(true);
     const ok = await onConfirm({
@@ -377,10 +408,10 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
                   )}
                 </Field>
               </div>
-              <Field label={<span className="flex items-center gap-1.5"><UserCog size={14} /> Responsável interno</span>}>
+              <Field label={<span className="flex items-center gap-1.5"><UserCog size={14} /> Responsável interno</span>} erro={erros.responsavel} required>
                 {(props) => (
-                  <Select {...props} value={responsavelId} onChange={(e) => setResponsavelId(e.target.value)}>
-                    <option value="">A definir</option>
+                  <Select {...props} value={responsavelId} onChange={(e) => { setResponsavelId(e.target.value); limparErro('responsavel'); }}>
+                    <option value="">Selecione um responsável...</option>
                     {funcionarios.map((f) => <option key={f.id} value={f.id}>{f.nome} — {f.cargo}</option>)}
                   </Select>
                 )}
@@ -397,7 +428,8 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
                     <strong>{itensProposta.length} itens herdados da proposta</strong>
                     {proposta.bdiPercentual !== 0 && <> (com BDI de {proposta.bdiPercentual}% aplicado)</>}.
                     A quantidade e o preço de cada insumo atravessam a conversão — a obra nasce com o quantitativo,
-                    não só com totais. Você ainda pode editar tudo aqui.
+                    não só com totais. Você ainda pode editar tudo aqui. O valor contratado de cada item nasce
+                    zerado: a contratação é registrada depois, na obra.
                   </Typography>
                 </div>
               ) : (
@@ -483,7 +515,7 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
                 <Typography type="body-xs" weight="semibold" role="alert" className="text-rose-700">{erros.itens}</Typography>
               )}
               <div className="flex items-center justify-between">
-                <button onClick={addItem} className="flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-700 transition"><Plus size={14} /> Adicionar linha</button>
+                <Button variante="fantasma" tamanho="sm" onClick={addItem}><Plus size={14} /> Adicionar linha</Button>
                 <div className="text-right">
                   <div className="text-sm font-semibold text-slate-800 font-mono">Total: {formatBRL(totalOrcado)}</div>
                   <div className={`text-xs font-mono ${Math.abs(diffProposta) < 0.01 ? 'text-emerald-700' : 'text-amber-700'}`}>
@@ -501,7 +533,7 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Typography type="body-sm" color="muted">Revise as etapas do cronograma. Datas e responsáveis são editáveis.</Typography>
-                <button onClick={redistribuirDatas} className="flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-700 transition"><RefreshCw size={14} /> Redistribuir datas</button>
+                <Button variante="fantasma" tamanho="sm" onClick={redistribuirDatas}><RefreshCw size={14} /> Redistribuir datas</Button>
               </div>
               <div className="border border-slate-200 rounded-lg overflow-hidden">
                 <div className="w-full overflow-x-auto">
@@ -518,13 +550,21 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
                       {etapas.map((et, idx) => (
                         <tr key={et.ref} className="hover:bg-slate-50">
                           <Td>
-                            <Input value={et.nome} onChange={(e) => updateEtapa(idx, { nome: e.target.value })} tamanho="sm" />
+                            <Field label={`Nome da etapa ${idx + 1}`} labelOculto erro={erros[`etapa.${idx}.nome`]} required>
+                              {(props) => (
+                                <Input {...props} value={et.nome} onChange={(e) => { updateEtapa(idx, { nome: e.target.value }); limparErro(`etapa.${idx}.nome`); }} tamanho="sm" />
+                              )}
+                            </Field>
                           </Td>
                           <Td>
-                            <Input type="date" value={et.dataInicio} onChange={(e) => updateEtapa(idx, { dataInicio: e.target.value })} mono tamanho="sm" />
+                            <Input type="date" aria-label={`Início da etapa ${idx + 1}`} value={et.dataInicio} onChange={(e) => { updateEtapa(idx, { dataInicio: e.target.value }); limparErro(`etapa.${idx}.fim`); }} mono tamanho="sm" />
                           </Td>
                           <Td>
-                            <Input type="date" value={et.dataFim} onChange={(e) => updateEtapa(idx, { dataFim: e.target.value })} mono tamanho="sm" />
+                            <Field label={`Fim da etapa ${idx + 1}`} labelOculto erro={erros[`etapa.${idx}.fim`]} required>
+                              {(props) => (
+                                <Input {...props} type="date" value={et.dataFim} onChange={(e) => { updateEtapa(idx, { dataFim: e.target.value }); limparErro(`etapa.${idx}.fim`); }} mono tamanho="sm" />
+                              )}
+                            </Field>
                           </Td>
                           <Td>
                             <Select value={et.responsavelId ?? ''} onChange={(e) => updateEtapa(idx, { responsavelId: e.target.value || undefined })} tamanho="sm">

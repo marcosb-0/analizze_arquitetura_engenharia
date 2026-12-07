@@ -1,0 +1,116 @@
+# Plano: abertura de obra (07/dez/2026)
+
+Avaliação da análise "Analizze Pro: análise e melhorias na abertura de obra" (Claude Doc, 07/dez/2026),
+conferida contra o código (`main` @ ababc03) e o banco de produção (somente leitura).
+
+Regras de execução de todas as fases:
+- UI só pelos primitivos de `src/components/ui` (HeroUI por dentro); nada de `<button>` cru nem cor `slate-*` nova.
+- Ponytail: menor mudança completa; cada correção leva um teste em `ConverterObraWizard.test.ts` (ou vizinho).
+- Portão: `npm run verify` verde antes de cada commit.
+- Fase que mexer no banco: renomear a migration local após `apply_migration` do MCP; `database.types.ts` é à mão;
+  teste de RLS com `set local role authenticated`; escrita por `garantirEscrita`.
+
+## 1. Avaliação da análise
+
+### Confirmado no código
+
+| Achado | Onde | Observação |
+|---|---|---|
+| Etapas não acompanham as datas do passo 1 | `ConverterObraWizard.tsx:268` | Só recria se a lista estiver vazia, e ela nunca está |
+| (novo, a análise não viu) O mesmo fallback perde os nomes dos grupos | `ConverterObraWizard.tsx:268` | Chama `buildStages` sem `nomesEtapas`; voltaria às 5 etapas-padrão |
+| Prazo da proposta ignorado, 180 dias fixos | `:199`, `:211` | `proposta.prazoExecucaoDias` existe e não é lido |
+| Responsável pré-selecionado sem aviso | `:200`, `:211` | `funcionarios[0]` |
+| Proposta vinculada na criação manual queima a conversão | `ProjetosTab.tsx:97,200,592` + `fn_criar_projeto_from_proposta` | Produção: ainda não afetou nenhuma obra (há 1 obra só) |
+| Unidade/quantidade viram texto na descrição | `:136` | `quantidade` já vai como campo; só a descrição duplica |
+| Seletor do catálogo grava com 1 clique, +1 silencioso, lista de 256 px | `PropostaItens.tsx:283,835-855` | |
+| Botão cru fora do padrão | `ConverterObraWizard.tsx:504` | "Redistribuir datas" |
+
+### Errado ou desatualizado
+
+| Afirmação da análise | Realidade |
+|---|---|
+| `contratos.proposta_id` aceita vazio | Produção: `NOT NULL`, 0 contratos sem proposta |
+| Dois textos de fallback de endereço ("Não informado" e "Endereço a cadastrar canteiro") | As duas funções em produção usam só "Endereço a cadastrar canteiro". Ainda assim vale igualar a obrigatoriedade |
+| A medição é só percentual | Medição por quantidade existe desde 15/ago (`medicao_por_unidade`): meta na ETAPA, percentual derivado |
+| Itens herdados nascem com contratado 0 "sem aviso" (como bug) | É de propósito (`:137`, "contratação é decisão explícita"). Cabe só um aviso na tela |
+| Contrato precisa virar passo da trilha | Já é: `fn_gerar_contrato_from_proposta`, contrato avulso removido em 09/ago |
+
+### Decisões revistas em 07/dez/2026
+
+- **Medição passa a ser por item do orçamento**: substitui a decisão de 10/ago (meta na etapa). É um redesenho, tratado na Fase 4.
+- **Configurações serão centralizadas**: substitui a decisão de 25/set (Configurações só com o timbre). Tratado na Fase 5.
+- **Bug 2**: o campo de proposta sai da criação manual (1.9).
+
+### Módulos novos (backlog; não entram no plano agora)
+
+RDO, compras/estoque, mapa de fornecimento, ponto virtual/holerite/férias (exige validar Portaria MTP 671/2021 e LGPD
+com contador antes), BDI por camadas e rateio de indiretos, aditivos, físico-financeiro/curva S, dados legais da obra.
+Cada um pede o seu próprio plano quando chegar a vez.
+
+## 2. Fase 1: correções do fluxo de abertura (sem banco)
+
+| # | Mudança | Arquivo | Teste |
+|---|---|---|---|
+| 1.1 | Fim padrão = início + `prazoExecucaoDias` (180 só se a proposta não tiver prazo) | `ConverterObraWizard.tsx:199,211` | proposta com prazo 90 → fim = hoje+90 |
+| 1.2 | Ao sair do passo 1 com datas alteradas, recalcular as etapas mantendo nomes (`nomesEtapas`) e responsáveis | `:268` | mudar o fim → etapas cobrem a nova janela; grupos mantidos |
+| 1.3 | Responsável começa vazio e é obrigatório (`useValidacao`), igual ao manual | `:200,211` | confirmar sem responsável → erro no campo |
+| 1.4 | Validar etapas: nome, fim ≥ início, dentro da janela da obra (`fimAntesDoInicio` já existe em `lib/validacao`) | checagens do passo 2 | etapa com fim antes do início → bloqueia |
+| 1.5 | Descrição herdada sem "(120 m²)" (a quantidade já vai como campo) | `:136` | descrição = descrição do item |
+| 1.6 | Aviso no passo de orçamento: "valor contratado nasce zerado; contrate na obra" | passo 2 | — |
+| 1.7 | Erro real do banco na tela via `mensagemDeErro()`, não só no toast | `handleConfirm` | — |
+| 1.8 | "Redistribuir datas" com `Button variante="secundario"` | `:504` | `estilo.test.ts` |
+| 1.9 | **Criação manual sem campo de proposta** (proposta aprovada → botão converter) | `ProjetosTab.tsx:97,200,592-609` | — |
+| 1.10 | Endereço: mesma regra nos dois caminhos | wizard e `ProjetosTab` | — |
+
+
+**Status (07/dez): feita, exceto 1.5 e 1.7.**
+- 1.5 foi adiada para a Fase 4: em item avulso, sem catálogo, a quantidade só sobrevive no texto da descrição.
+- 1.7 foi pulada: o aviso já mostra o motivo real, e levá-lo até o assistente mudaria o retorno em 3 camadas.
+- A 1.10 deixou o endereço opcional nos dois caminhos.
+
+## 3. Fase 2: seletor do catálogo na proposta
+
+`PropostaItens.tsx` (seletor em ~835):
+- Seleção múltipla com checkbox e um botão "Adicionar N itens" que grava em lote.
+- Item já na proposta aparece desabilitado como "na proposta" (sem +1 escondido).
+- Quantidade informada antes de adicionar (padrão 1).
+- Lista ocupando a altura do modal, em vez de 256 px.
+- "Desfazer" no toast: entra só se o toast já aceitar ação; senão fica fora.
+
+Antes de mexer, conferir se o orçamento da obra tem um seletor parecido e corrigir os dois juntos.
+
+## 4. Fase 3: dados da obra (migration pequena)
+
+Colunas em `projetos`: `codigo` (sequencial, único), `tipo_obra`, `area_m2`, `data_inicio_real`, `data_fim_real`.
+Isso libera custo por m² e atraso real.
+Ficam fora por ora: endereço estruturado (CEP/UF), foto de capa, dados legais, meta de margem (`v_margem_obra` já dá a margem).
+Checklist: migration + renomear local, `database.types.ts`, service, formulário de obra e wizard, recriar views com `p.*` (ver memória).
+
+## 5. Fase 4: medição por item do orçamento (precisa de plano detalhado próprio)
+
+Pré-requisito: a Fase 3 (o item nasce com unidade, quantidade e preço unitário como campos).
+- `itens_orcamento` ganha `unidade`, `quantidade_contratada`, `preco_unitario` e `modo_quantitativo` (fechado/aberto).
+- `medicoes_obra` passa a apontar para o item, reaproveitando `quantidade_medida`. O avanço da etapa vira agregado dos itens.
+- O guarda do fechado (teto, aditivo) e o alerta do aberto (80/100%) ficam em trigger, com prefixo `trg_z_` (ver memória).
+- Itens globais (administração, contingência) são medidos por percentual.
+- Migração das obras existentes: produção tem 1 obra. Converter a meta da etapa num item por etapa.
+- A Fase 4 começa por um inventário de quem lê `medicoes_obra` e o percentual derivado: views, faturamento por medição, aprovação, campo e indicadores.
+
+## 6. Fase 5: Configurações centralizadas
+
+Navegação por seções dentro da aba (`ui/Abas`): Empresa, Preço (encargos), Estrutura (centros de custo, contas,
+grupos do catálogo, categorias de documento), Modelos, Acessos.
+É mudança de lugar, não de lógica: os componentes existentes são movidos, sem reescrita.
+O "criar rápido" continua onde se trabalha (centro de custo no lançamento, grupo no orçamento).
+Acesso: admin e gestão.
+
+## 7. Depois (cada um com plano próprio)
+
+Por ordem de dependência:
+1. Cronograma na proposta, em dias relativos, convertido em datas na obra (substitui o rateio igual).
+2. Aceite digital pelo link público.
+3. Aditivos sobre `revisoes_plano_obra`.
+4. BDI por camadas, com a seção Preço da Fase 5.
+5. Físico-financeiro.
+6. Compras.
+7. Ponto.
