@@ -215,3 +215,23 @@ Desenho:
 - **Conversão:** quando todos os grupos têm duração, a etapa vai de início + (dia − 1) a início + (dia − 1) + (duração − 1). Mudar a data de início da obra desloca as etapas, sem ratear de novo.
   - Se algum grupo fica sem duração, a conversão volta ao rateio igual, com aviso.
 
+
+### 7.2 Aceite digital pelo link público (07/dez)
+
+**Status: feito em 08/dez/2026** (migração 20261208031731). Testado de ponta a ponta no navegador como anônimo: gerar, abrir, validar, aceitar; IP e navegador gravados. O papel congelado não leva custo; com o BDI embutido, nem o percentual. A emissão também fica congelada.
+
+Decisões:
+- O aceite já põe a proposta em **Aprovada**. Contrato e obra seguem o fluxo de hoje.
+- O cliente informa nome e CPF/CNPJ e marca "li e aceito". O servidor grava data, IP e navegador.
+- O link também permite **recusar com motivo**, gravado em `motivo_rejeicao`.
+- Proposta revisada depois do envio: o link antigo mostra "versão substituída" e para de aceitar. É preciso gerar um novo.
+
+Desenho:
+- O link nasce **na prévia do documento** ("Gerar link para o cliente"). Ela já tem o papel montado (itens, descritivo, composições e opções de apresentação), e esse papel é congelado em `proposta_links.documento` (jsonb). O cliente vê exatamente o que a prévia mostrava. O servidor recusa o congelamento se o valor do papel não bater com `valor_estimado`.
+- `proposta_links` guarda token aleatório, validade (`data_validade`, ou 30 dias), revogação, e a resposta (aceita/recusada, nome, documento, motivo, IP, navegador). Admin/gestão leem. Ninguém escreve direto.
+- Três RPCs:
+  - `proposta_link_criar`: admin/gestão. Revoga o link anterior e põe a proposta em Enviada.
+  - `proposta_link_ler` e `proposta_link_responder`: anon, só pelo token.
+  - O link deixa de valer quando: foi revogado, venceu, já foi respondido, há revisão posterior ao link, o valor da proposta mudou, ou a proposta saiu de Enviada.
+- A folha do documento sai do modal como componente próprio (`FolhaProposta`). A prévia interna e a página pública usam a mesma folha.
+- A página `/aceite/<token>` é resolvida antes do login, fora dos provedores de dados.

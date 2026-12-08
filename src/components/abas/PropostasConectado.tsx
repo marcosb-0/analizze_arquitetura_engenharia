@@ -29,6 +29,8 @@ export default function PropostasConectado() {
     handleDuplicarProposta,
     handleUpdateBdiVisivelPdf,
     handleUpdateApresentacao,
+    handleGerarLinkAceite,
+    sincronizarRespostaDoCliente,
     handleUpdateStatusProposta,
     handleUpdateBdi,
     handleUpdateModalidade,
@@ -180,6 +182,8 @@ export default function PropostasConectado() {
       onUpdateModalidade={handleUpdateModalidade}
       onUpdateBdiVisivelPdf={handleUpdateBdiVisivelPdf}
       onUpdateApresentacao={handleUpdateApresentacao}
+      onGerarLinkAceite={handleGerarLinkAceite}
+      onRespostaDoCliente={sincronizarRespostaDoCliente}
       onAddRevision={handleAddRevision}
       onConvertToProject={converterPropostaEmObra}
       onDeleteProposta={handleDeleteProposta}

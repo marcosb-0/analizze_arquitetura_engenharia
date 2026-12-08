@@ -807,7 +807,7 @@ function comoMigrar(achados: Ocorrencia[], primitivo: string, dica: string): str
  * é geometria do dado e não de superfície.
  */
 describe('padrão único de UI (DESIGN.md)', () => {
-  const PAPEL = /Documento(Proposta|Contrato)\.tsx$/;
+  const PAPEL = /(Documento(Proposta|Contrato)|FolhaProposta)\.tsx$/;
   const GRAFICO = /(dashboard\/|indicadores\/graficos|gantt\/)/;
   const nasTelas = (padrao: RegExp, fora: RegExp = PAPEL) =>
     procurarNasTelas(padrao).filter((o) => !PAPEL.test(o.arquivo) && !fora.test(o.arquivo));

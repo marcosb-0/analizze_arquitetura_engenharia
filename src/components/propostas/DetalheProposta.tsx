@@ -1,3 +1,4 @@
+import type { DocumentoCongelado } from '../../lib/documentoCongelado';
 import type { ApresentacaoDocumento } from '../../lib/apresentacaoProposta';
 import { useMemo, useState } from 'react';
 import { AlertCircle, ArrowRight, Calculator, FileSignature, FileText, Printer, ScrollText, Send, Sparkles } from 'lucide-react';
@@ -30,6 +31,7 @@ import ModalidadeContratacao from './ModalidadeContratacao';
 import { MODALIDADES, TITULO_MODALIDADE, type ModalidadeProposta } from '../../lib/materiaisProposta';
 import ModalRevisao from './ModalRevisao';
 import CronogramaProposta from './CronogramaProposta';
+import LinkAceite from './LinkAceite';
 import { Abas, PainelAba, Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
 
 interface Props {
@@ -70,6 +72,8 @@ interface Props {
   onUpdateModalidade: (id: string, modalidade: ModalidadeProposta) => Promise<boolean>;
   onUpdateBdiVisivelPdf: (id: string, visivel: boolean) => Promise<void>;
   onUpdateApresentacao: (id: string, apresentacao: ApresentacaoDocumento) => Promise<void>;
+  onGerarLinkAceite: (id: string, documento: DocumentoCongelado) => Promise<string | null>;
+  onRespostaDoCliente: (id: string, status: 'Aprovada' | 'Rejeitada', motivoRejeicao?: string) => void;
   onAddItem: (novo: NovoItemProposta) => Promise<ItemProposta | null>;
   onAjustarItem: (id: string, ajuste: AjustePreco) => Promise<ItemProposta | null>;
   onAjustarQuantidade: (id: string, quantidade: number) => Promise<ItemProposta | null>;
@@ -119,6 +123,8 @@ export default function DetalheProposta({
   onUpdateModalidade,
   onUpdateBdiVisivelPdf,
   onUpdateApresentacao,
+  onGerarLinkAceite,
+  onRespostaDoCliente,
   onAddItem,
   onAjustarItem,
   onAjustarQuantidade,
@@ -215,6 +221,8 @@ export default function DetalheProposta({
         bloqueado={bloqueado}
         onEditar={onEditar}
       />
+
+      <LinkAceite proposta={proposta} onRespostaDoCliente={onRespostaDoCliente} />
 
       {/* O que falta antes de enviar. Com valor, prazo e validade saindo do
           cadastro, o risco novo é a proposta chegar ao cliente pela metade. Em
@@ -532,6 +540,7 @@ export default function DetalheProposta({
         timbre={timbre}
         onAlternarBdiVisivel={onUpdateBdiVisivelPdf}
         onAlterarApresentacao={onUpdateApresentacao}
+        onGerarLink={['Elaboração', 'Enviada'].includes(proposta.status) ? onGerarLinkAceite : undefined}
       />
 
       <ModalRevisao

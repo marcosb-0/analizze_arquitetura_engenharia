@@ -1,3 +1,4 @@
+import type { DocumentoCongelado } from '../lib/documentoCongelado';
 import type { ApresentacaoDocumento } from '../lib/apresentacaoProposta';
 import { memo, useEffect, useMemo, useState } from 'react';
 import {
@@ -77,6 +78,8 @@ interface PropostasTabProps {
   onUpdateModalidade: (id: string, modalidade: ModalidadeProposta) => Promise<boolean>;
   onUpdateBdiVisivelPdf: (id: string, visivel: boolean) => Promise<void>;
   onUpdateApresentacao: (id: string, apresentacao: ApresentacaoDocumento) => Promise<void>;
+  onGerarLinkAceite: (id: string, documento: DocumentoCongelado) => Promise<string | null>;
+  onRespostaDoCliente: (id: string, status: 'Aprovada' | 'Rejeitada', motivoRejeicao?: string) => void;
   onAddRevision: (id: string, alteracoes: string, valor?: number) => Promise<boolean>;
   onConvertToProject: (prop: Proposta, payload: ConversaoObraPayload) => Promise<string | null>;
   onDeleteProposta: (id: string) => Promise<boolean>;
@@ -146,6 +149,8 @@ function PropostasTab({
   onUpdateModalidade,
   onUpdateBdiVisivelPdf,
   onUpdateApresentacao,
+  onGerarLinkAceite,
+  onRespostaDoCliente,
   onAddRevision,
   onConvertToProject,
   onDeleteProposta,
@@ -347,6 +352,8 @@ function PropostasTab({
             onUpdateModalidade={onUpdateModalidade}
             onUpdateBdiVisivelPdf={onUpdateBdiVisivelPdf}
             onUpdateApresentacao={onUpdateApresentacao}
+            onGerarLinkAceite={onGerarLinkAceite}
+            onRespostaDoCliente={onRespostaDoCliente}
             onAddItem={onAddItemProposta}
             onAjustarItem={onAjustarItemProposta}
             onAjustarQuantidade={onAjustarQuantidadeItemProposta}

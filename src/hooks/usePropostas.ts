@@ -16,6 +16,9 @@ import { useCarregamento } from './useCarregamento';
 import { mensagemDeErro } from '../lib/erros';
 import { comRollback } from './comRollback';
 import type { ApresentacaoDocumento } from '../lib/apresentacaoProposta';
+import type { DocumentoCongelado } from '../lib/documentoCongelado';
+import { propostaLinksService } from '../services/propostaLinksService';
+import { hojeISO } from '../lib/data';
 
 /** `ativo`: ver `useCarregamento`, que é dono do ciclo de carregamento. */
 export function usePropostas(ativo = true) {
@@ -200,6 +203,25 @@ export function usePropostas(ativo = true) {
       toast.error('Falha ao alterar a exibição do BDI.', err.message);
     }
   }, [toast]);
+
+  /** Link público de aceite (§7.2). O banco põe a proposta em Enviada; o espelho local acompanha. */
+  const handleGerarLinkAceite = useCallback(async (id: string, documento: DocumentoCongelado) => {
+    try {
+      const token = await propostaLinksService.criar(id, documento);
+      setPropostas((prev) =>
+        prev.map((p) => (p.id === id && p.status === 'Elaboração' ? { ...p, status: 'Enviada', dataEnvio: p.dataEnvio ?? hojeISO() } : p))
+      );
+      return token;
+    } catch (err) {
+      toast.error('Falha ao gerar o link.', mensagemDeErro(err));
+      return null;
+    }
+  }, [toast]);
+
+  /** O cliente respondeu pelo link: o banco já gravou; aqui só o espelho local alcança, sem escrita. */
+  const sincronizarRespostaDoCliente = useCallback((id: string, status: 'Aprovada' | 'Rejeitada', motivoRejeicao?: string) => {
+    setPropostas((prev) => prev.map((p) => (p.id === id && p.status !== status ? { ...p, status, motivoRejeicao: motivoRejeicao ?? p.motivoRejeicao } : p)));
+  }, []);
 
   const handleUpdateApresentacao = useCallback(async (id: string, apresentacao: ApresentacaoDocumento) => {
     const { aplicar, desfazer } = comRollback(setPropostas);
@@ -657,6 +679,8 @@ export function usePropostas(ativo = true) {
     handleDuplicarProposta,
     handleUpdateBdiVisivelPdf,
     handleUpdateApresentacao,
+    handleGerarLinkAceite,
+    sincronizarRespostaDoCliente,
     handleUpdateStatusProposta,
     handleUpdateBdi,
     handleUpdateModalidade,
@@ -683,5 +707,5 @@ export function usePropostas(ativo = true) {
     handleCronogramaGrupo,
     handleExcluirGrupo,
     handleMoverItemParaGrupo,
-  }), [propostas, itensProposta, gruposProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleCronogramaGrupo, handleExcluirGrupo, handleMoverItemParaGrupo]);
+  }), [propostas, itensProposta, gruposProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleGerarLinkAceite, sincronizarRespostaDoCliente, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleCronogramaGrupo, handleExcluirGrupo, handleMoverItemParaGrupo]);
 }

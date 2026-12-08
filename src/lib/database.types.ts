@@ -484,6 +484,26 @@ type ItemRevisaoPropostaRow = {
   created_at: string;
 }
 
+// Link público de aceite (§7.2). Escrita só pelas RPCs proposta_link_*.
+type PropostaLinkRow = {
+  id: string;
+  proposta_id: string;
+  token: string;
+  documento: unknown;
+  valor: number;
+  expira_em: string;
+  criado_por: string | null;
+  created_at: string;
+  revogado_em: string | null;
+  resposta: 'aceita' | 'recusada' | null;
+  respondido_em: string | null;
+  aceite_nome: string | null;
+  aceite_documento: string | null;
+  motivo: string | null;
+  ip: string | null;
+  navegador: string | null;
+}
+
 type PropostaGrupoRow = {
   id: string;
   proposta_id: string;
@@ -1244,6 +1264,7 @@ export type Database = {
         >,
         Partial<Omit<PropostaSecaoRow, 'id' | 'proposta_id' | 'created_at' | 'updated_at'>>
       >;
+      proposta_links: Table<PropostaLinkRow, never, never>;
       proposta_grupos: Table<
         PropostaGrupoRow,
         ComDefaultDoBanco<WithOptionalId<PropostaGrupoRow, 'id' | 'created_at' | 'updated_at'>, 'ordem' | 'equipe' | 'duracao_dias' | 'inicio_dia'>,
@@ -1912,6 +1933,19 @@ export type Database = {
       etapa_hh: {
         Args: { p_etapa_id: string };
         Returns: EtapaHH[];
+      };
+      // Link público de aceite (§7.2): criar é admin/gestão; ler e responder, anon pelo token.
+      proposta_link_criar: {
+        Args: { p_proposta_id: string; p_documento: unknown };
+        Returns: string;
+      };
+      proposta_link_ler: {
+        Args: { p_token: string };
+        Returns: unknown;
+      };
+      proposta_link_responder: {
+        Args: { p_token: string; p_aceitar: boolean; p_nome: string; p_documento?: string; p_motivo?: string };
+        Returns: string;
       };
       // HH de mão de obra por grupo da proposta (cronograma_proposta, §7.1).
       proposta_hh_por_grupo: {
