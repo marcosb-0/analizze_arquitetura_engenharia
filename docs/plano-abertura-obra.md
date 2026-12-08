@@ -422,3 +422,26 @@ Saiu do "fora desta fase" do §7.5, agora que existem pedidos de compra.
 2. Em que data o pedido cai: previsão de entrega, ou data do pedido?
 3. O realizado: custo lançado pela `data` (como hoje), ou pelo vencimento?
 4. Quem vê: admin, gestão e financeiro (o custo orçado a gestão já lê), ou só quem lê o caixa?
+
+### 7.8 RDO: diário de obra (08/dez)
+
+Um relatório por obra por dia: clima, efetivo, equipamentos, atividades, ocorrências e fotos.
+Hoje nada disso existe; a chamada diária (`presencas`) é por funcionário e **não tem obra**, então não dá o efetivo da obra sozinha.
+
+**Desenho proposto:**
+- `rdos`: obra, data (única por obra), clima manhã e tarde (Bom, Nublado, Chuvoso, Impraticável), situação (Rascunho, Fechado), ocorrências, quem preencheu, quem fechou.
+- `rdo_efetivo`: função ou empresa e quantidade (própria ou terceirizada).
+- `rdo_atividades`: texto, ligado ou não a uma etapa do cronograma. Não mexe no avanço: medir continua sendo a medição.
+- `rdo_equipamentos` só se for decidido abaixo; fotos num bucket próprio, como as da medição.
+- Fechado não muda mais (trigger), como o boletim aprovado.
+
+**Decisões (08/dez):**
+1. Campo (na equipe da obra), admin e gestão escrevem o rascunho; só admin e gestão fecham. Fechado não muda mais.
+2. Efetivo digitado no RDO: função ou empresa, quantidade, própria ou terceirizada. A chamada não muda.
+3. Atividade é texto, com etapa do cronograma opcional; não mexe no avanço.
+4. Seção "Diário" no console da obra, com equipamentos, fotos e clima por turno (Ensolarado, Nublado, Chuvoso, Impraticável). Sem link para o cliente nesta fase.
+
+#### Fora desta fase (proposta)
+- PDF do RDO e envio ao cliente.
+- Assinatura do cliente ou da fiscalização.
+- Uso offline no celular.
