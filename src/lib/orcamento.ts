@@ -1,4 +1,4 @@
-import { CategoriaCusto, ItemOrcamento } from '../types';
+import { CategoriaCusto, ItemOrcamento, ModoQuantitativo } from '../types';
 
 /**
  * Fonte única para criar um item de orçamento — usada tanto pelo modal manual
@@ -16,7 +16,12 @@ export function buildOrcamentoItem(input: {
   valorContratado?: number;
   fornecedorId?: string;
   catalogoInsumoId?: string;
+  unidade?: string;
+  quantidade?: number;
+  modoQuantitativo?: ModoQuantitativo;
 }): ItemOrcamento {
+  // Mesma regra da conversão no banco: sem quantidade e unidade, não há o que medir por unidade.
+  const temQuantidade = !!input.unidade && !!input.quantidade && input.quantidade > 0;
   return {
     id: crypto.randomUUID(),
     projetoId: input.projetoId,
@@ -27,5 +32,8 @@ export function buildOrcamentoItem(input: {
     valorExecutado: 0,
     fornecedorId: input.fornecedorId,
     catalogoInsumoId: input.catalogoInsumoId,
+    unidade: temQuantidade ? input.unidade : undefined,
+    quantidade: temQuantidade ? input.quantidade : undefined,
+    modoQuantitativo: temQuantidade ? (input.modoQuantitativo === 'global' ? 'fechado' : input.modoQuantitativo ?? 'fechado') : 'global',
   };
 }

@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { DollarSign } from 'lucide-react';
-import { CategoriaCusto, Fornecedor, ItemOrcamento } from '../../types';
+import { CategoriaCusto, Fornecedor, ItemOrcamento, ModoQuantitativo } from '../../types';
 import { buildOrcamentoItem } from '../../lib/orcamento';
 import { useFeedback } from '../FeedbackContext';
 import Spinner from '../Spinner';
 import { Button, Field, Input, Modal, Select } from '../ui';
 import { useValidacao } from '../../hooks/useValidacao';
-import { naoEhNumero, naoEhPositivo, vazio } from '../../lib/validacao';
+import { lerDecimal, naoEhNumero, naoEhPositivo, vazio } from '../../lib/validacao';
+import SelectUnidade from '../SelectUnidade';
+import { UNIDADE_PADRAO } from '../../constants/unidades';
 
 interface Props {
   aberto: boolean;
@@ -44,12 +46,16 @@ function Formulario({
   setSalvando: (v: boolean) => void;
 }) {
   const { toast } = useFeedback();
-  const { erros, validar, limparErro, areaRef } = useValidacao<'descricao' | 'orcado'>();
+  const { erros, validar, limparErro, areaRef } = useValidacao<'descricao' | 'orcado' | 'quantidade'>();
   const [categoria, setCategoria] = useState<CategoriaCusto>('Materiais');
   const [descricao, setDescricao] = useState('');
   const [orcado, setOrcado] = useState('');
   const [contratado, setContratado] = useState('');
   const [fornecedorId, setFornecedorId] = useState('');
+  // Fechado é o padrão (decisão de 07/dez/2026); global é o item sem quantidade, medido em %.
+  const [modo, setModo] = useState<ModoQuantitativo>('fechado');
+  const [unidade, setUnidade] = useState(UNIDADE_PADRAO);
+  const [quantidade, setQuantidade] = useState('');
 
   const submeter = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,6 +65,7 @@ function Formulario({
         { campo: 'orcado', invalido: vazio(orcado), erro: 'Informe o valor orçado.' },
         { campo: 'orcado', invalido: naoEhNumero(orcado), erro: 'O valor precisa ser um número (use ponto decimal).' },
         { campo: 'orcado', invalido: naoEhPositivo(orcado), erro: 'O valor orçado deve ser maior que zero.' },
+        { campo: 'quantidade', invalido: modo !== 'global' && !(lerDecimal(quantidade) > 0), erro: 'Informe a quantidade, maior que zero (ou escolha "Global").' },
       ])
     ) return;
 
@@ -72,6 +79,7 @@ function Formulario({
       valorOrcado: parseFloat(orcado),
       valorContratado: contratado ? parseFloat(contratado) : 0,
       fornecedorId: fornecedorId || undefined,
+      ...(modo !== 'global' && { unidade, quantidade: lerDecimal(quantidade), modoQuantitativo: modo }),
     });
 
     // O aditivo é registrado no servidor por trg_log_item_orcamento_insert, na
@@ -149,6 +157,37 @@ function Formulario({
           )}
         </Field>
       </div>
+
+      <Field id="add-bud-modo" label="Como é medido">
+        {(props) => (
+          <Select {...props} disabled={salvando} value={modo} onChange={(e) => { setModo(e.target.value as ModoQuantitativo); limparErro('quantidade'); }}>
+            <option value="fechado">Quantidade fechada (contratada)</option>
+            <option value="aberto">Quantidade aberta (estimada, paga o medido)</option>
+            <option value="global">Global (sem quantidade, em %)</option>
+          </Select>
+        )}
+      </Field>
+
+      {modo !== 'global' && (
+        <div className="grid grid-cols-2 gap-3">
+          <Field id="add-bud-quantidade" label={modo === 'fechado' ? 'Quantidade contratada' : 'Quantidade estimada'} erro={erros.quantidade} required>
+            {(props) => (
+              <Input
+                {...props}
+                inputMode="decimal"
+                disabled={salvando}
+                placeholder="Ex: 120"
+                value={quantidade}
+                onChange={(e) => { setQuantidade(e.target.value); limparErro('quantidade'); }}
+                mono
+              />
+            )}
+          </Field>
+          <Field id="add-bud-unidade" label="Unidade">
+            {(props) => <SelectUnidade {...props} disabled={salvando} value={unidade} onChange={setUnidade} />}
+          </Field>
+        </div>
+      )}
 
       <Field id="add-bud-fornecedor" label="Fornecedor Vinculado">
         {(props) => (

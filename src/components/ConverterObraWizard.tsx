@@ -138,7 +138,9 @@ export function itensDaProposta(
     const precoComBdi = Math.round(precoUnitario * fatorBdi * 100) / 100;
     return {
       categoria: item.categoria,
-      descricao: `${item.descricao} (${item.quantidade} ${item.unidade})`,
+      // Unidade e quantidade são campos do item desde a medição por item.
+      descricao: item.descricao,
+      unidade: item.unidade,
       valorOrcado: Math.round(item.quantidade * precoComBdi * 100) / 100,
       // Contratação segue sendo decisão explícita — nunca igualada ao orçado.
       valorContratado: 0,

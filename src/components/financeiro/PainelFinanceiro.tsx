@@ -25,6 +25,7 @@ import { dinheiro, dinheiroCurto, plural } from '../../lib/indicadores/formato';
 import type { Comparado } from '../../lib/indicadores/calculos';
 import { comparaPeriodo, formatarIntervalo, intervaloAnterior, intervaloDoPeriodo, primeiraData, ROTULO_ANTERIOR } from '../../lib/indicadores/periodo';
 import { fluxoDoPeriodo } from './fluxoDoPeriodo';
+import { descreverMedicao } from '../../lib/medicaoQuantidade';
 
 interface PainelFinanceiroProps {
   lancamentos: LancamentoFinanceiro[];
@@ -160,7 +161,8 @@ export default function PainelFinanceiro({
   const colunasMedicao: ColunaBI<MedicaoRecente>[] = [
     { id: 'obra', titulo: 'Obra', render: (m) => getProjetoNome(m.projetoId), ordenar: (m) => getProjetoNome(m.projetoId), csv: (m) => getProjetoNome(m.projetoId) },
     { id: 'data', titulo: 'Data', render: (m) => formatarDataBR(m.dataMedicao), ordenar: (m) => m.dataMedicao, csv: (m) => m.dataMedicao },
-    { id: 'percentual', titulo: 'Avanço medido', align: 'right', render: (m) => `+${m.percentualMedido}%`, ordenar: (m) => m.percentualMedido, csv: (m) => m.percentualMedido },
+    { id: 'item', titulo: 'Item', render: (m) => m.itemNome, ordenar: (m) => m.itemNome, csv: (m) => m.itemNome },
+    { id: 'medido', titulo: 'Medido', align: 'right', render: (m) => descreverMedicao(m, m.unidade), csv: (m) => descreverMedicao(m, m.unidade) },
     { id: 'valor', titulo: 'Valor', align: 'right', render: (m) => dinheiro(m.valorMedido), ordenar: (m) => m.valorMedido, csv: (m) => m.valorMedido },
     { id: 'acao', titulo: '', align: 'right', render: (m) => <Button tamanho="sm" onClick={() => setFaturarMedicao(m)}>Faturar</Button> },
   ];

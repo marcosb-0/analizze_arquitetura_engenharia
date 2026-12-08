@@ -14,13 +14,17 @@ import type { Intervalo, PresetPeriodo } from './periodo';
 export interface MedicaoBI {
   id: string;
   projetoId: string;
-  etapaId: string;
-  etapaNome?: string;
+  /** O boletim é de UM item do orçamento (medição por item, 07/dez/2026). */
+  itemOrcamentoId: string;
+  itemNome?: string;
   data: string;
-  /** Avanço DESTE boletim, não o acumulado da etapa. */
+  /**
+   * Avanço DO ITEM neste boletim: o percentual do item `global`, ou
+   * quantidade ÷ quantidade do item nos demais.
+   */
   percentual: number;
   quantidade?: number;
-  /** Unidade da META da etapa — vem da etapa, não do boletim. */
+  /** Unidade do item. */
   unidade?: string;
   status: 'Pendente' | 'Aprovada' | 'Rejeitada';
   /** Soma de `medicao_item_orcamento`: só o boletim APROVADO tem valor. */
@@ -37,9 +41,6 @@ export interface EtapaBI {
   baselineFim?: string;
   /** Já com o teto de 100 que a view aplica. */
   percentualExecutado: number;
-  quantidadePrevista?: number;
-  quantidadeExecutada: number;
-  unidade?: string;
   responsavelId?: string;
   /**
    * Peso da etapa no avanço da obra: Σ (peso_percentual/100 × valor_orçado) dos
@@ -76,9 +77,29 @@ export interface RejeicaoBI {
   motivo?: string;
 }
 
+/** Um item do orçamento da obra (`itens_orcamento`). */
+export interface ItemBI {
+  id: string;
+  projetoId: string;
+  descricao: string;
+  valorOrcado: number;
+  /** Ausentes no item `global`. */
+  unidade?: string;
+  quantidade?: number;
+}
+
+/** Quanto de um item conta para uma etapa (`etapa_orcamento_vinculo`). */
+export interface VinculoBI {
+  etapaId: string;
+  itemId: string;
+  pesoPercentual: number;
+}
+
 export interface DadosBI {
   medicoes: MedicaoBI[];
   etapas: EtapaBI[];
+  itens: ItemBI[];
+  vinculos: VinculoBI[];
   contratos: ContratoBI[];
   faturamentos: FaturamentoBI[];
   rejeicoes: RejeicaoBI[];

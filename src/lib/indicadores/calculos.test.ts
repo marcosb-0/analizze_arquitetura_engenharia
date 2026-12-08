@@ -24,10 +24,10 @@ const obra = (id: string, extra: Partial<Projeto> = {}): Projeto => ({
 
 let seq = 0;
 const medicao = (extra: Partial<MedicaoBI>): MedicaoBI => ({
-  id: `m${++seq}`, projetoId: 'A', etapaId: 'eA1', data: '2026-11-10', percentual: 10, status: 'Aprovada', valor: 0, ...extra,
+  id: `m${++seq}`, projetoId: 'A', itemOrcamentoId: 'iA1', data: '2026-11-10', percentual: 10, status: 'Aprovada', valor: 0, ...extra,
 });
 const etapa = (extra: Partial<EtapaBI>): EtapaBI => ({
-  id: `e${++seq}`, projetoId: 'A', nome: 'Etapa', percentualExecutado: 0, quantidadeExecutada: 0, peso: 0, ...extra,
+  id: `e${++seq}`, projetoId: 'A', nome: 'Etapa', percentualExecutado: 0, peso: 0, ...extra,
 });
 const contrato = (extra: Partial<ContratoBI>): ContratoBI => ({
   id: `k${++seq}`, numero: 'CT-1', clienteId: 'c1', objeto: '', valorTotal: 0, status: 'Assinado', ...extra,
@@ -41,7 +41,12 @@ const filtros = (extra: Partial<FiltrosBI> = {}): FiltrosBI => ({
   obraId: null, contratoId: null, responsavelId: null, situacao: null, comparar: true, ...extra,
 });
 
-const vazio: DadosBI = { medicoes: [], etapas: [], contratos: [], faturamentos: [], rejeicoes: [] };
+const vazio: DadosBI = { medicoes: [], etapas: [], itens: [], vinculos: [], contratos: [], faturamentos: [], rejeicoes: [] };
+// Um item de R$ 100 por etapa, com o vínculo inteiro: o avanço da etapa é o percentual do item.
+const itemDaEtapa = (etapaId: string) => ({
+  item: { id: `i-${etapaId}`, projetoId: 'A', descricao: 'Item', valorOrcado: 100 },
+  vinculo: { etapaId, itemId: `i-${etapaId}`, pesoPercentual: 100 },
+});
 const projetos = [
   obra('A', { responsavelInternoId: 'r1' }),
   obra('B', { situacao: 'Planejamento', responsavelInternoId: 'r2' }),
@@ -202,11 +207,13 @@ describe('prazos', () => {
     const dados: DadosBI = {
       ...vazio,
       etapas: [e1, e2, e3],
+      itens: [e1, e2, e3].map((x) => itemDaEtapa(x.id).item),
+      vinculos: [e1, e2, e3].map((x) => itemDaEtapa(x.id).vinculo),
       medicoes: [
-        medicao({ etapaId: e1.id, percentual: 40, data: '2026-11-03' }),
-        medicao({ etapaId: e1.id, percentual: 20, data: '2026-11-12' }),
-        medicao({ etapaId: e1.id, percentual: 30, status: 'Rejeitada' }),
-        medicao({ etapaId: e3.id, percentual: 100, data: '2026-11-12' }),
+        medicao({ itemOrcamentoId: `i-${e1.id}`, percentual: 40, data: '2026-11-03' }),
+        medicao({ itemOrcamentoId: `i-${e1.id}`, percentual: 20, data: '2026-11-12' }),
+        medicao({ itemOrcamentoId: `i-${e1.id}`, percentual: 30, status: 'Rejeitada' }),
+        medicao({ itemOrcamentoId: `i-${e3.id}`, percentual: 100, data: '2026-11-12' }),
       ],
     };
     const q = quadroPrazos(dados, montarEscopo(projetos, [], filtros(), HOJE), HOJE);
@@ -226,13 +233,13 @@ describe('prazos', () => {
 
 describe('produtividade', () => {
   it('produção por unidade, sem somar m² com m³', () => {
-    const e1 = etapa({ quantidadePrevista: 100, quantidadeExecutada: 40, unidade: 'm²' });
+    const i1 = { id: 'i1', projetoId: 'A', descricao: 'Reboco', valorOrcado: 1000, unidade: 'm²', quantidade: 100 };
     const dados: DadosBI = {
       ...vazio,
-      etapas: [e1],
+      itens: [i1],
       medicoes: [
-        medicao({ etapaId: e1.id, quantidade: 30, unidade: 'm²' }),
-        medicao({ etapaId: e1.id, quantidade: 10, unidade: 'm²', data: '2026-10-02' }),
+        medicao({ itemOrcamentoId: i1.id, quantidade: 30, unidade: 'm²' }),
+        medicao({ itemOrcamentoId: i1.id, quantidade: 10, unidade: 'm²', data: '2026-10-02' }),
         medicao({ quantidade: 5, unidade: 'm³' }),
       ],
     };

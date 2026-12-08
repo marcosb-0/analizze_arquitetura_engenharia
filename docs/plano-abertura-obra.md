@@ -94,15 +94,83 @@ Checklist: migration + renomear local, `database.types.ts`, service, formulário
 - Tipo, área e datas reais são editados em "Editar Obra". Os assistentes de criação não pedem esses campos, para não mexer na assinatura das duas RPCs.
 - As datas reais não são preenchidas sozinhas quando a situação muda.
 
-## 5. Fase 4: medição por item do orçamento (precisa de plano detalhado próprio)
+## 5. Fase 4: medição por item do orçamento
 
-Pré-requisito: a Fase 3 (o item nasce com unidade, quantidade e preço unitário como campos).
-- `itens_orcamento` ganha `unidade`, `quantidade_contratada`, `preco_unitario` e `modo_quantitativo` (fechado/aberto).
-- `medicoes_obra` passa a apontar para o item, reaproveitando `quantidade_medida`. O avanço da etapa vira agregado dos itens.
-- O guarda do fechado (teto, aditivo) e o alerta do aberto (80/100%) ficam em trigger, com prefixo `trg_z_` (ver memória).
-- Itens globais (administração, contingência) são medidos por percentual.
-- Migração das obras existentes: produção tem 1 obra. Converter a meta da etapa num item por etapa.
-- A Fase 4 começa por um inventário de quem lê `medicoes_obra` e o percentual derivado: views, faturamento por medição, aprovação, campo e indicadores.
+**Status (07/dez): feita.** Migration `20261208003444_medicao_por_item.sql` aplicada.
+- Teste de ponta a ponta em transação revertida: 10 asserções OK. Uma 11ª era falso positivo do próprio teste (como campo sem vínculo, o select do item voltava vazio) e foi corrigida.
+- A 1.5 entrou aqui: unidade e quantidade viajam como campos, não na descrição.
+- Falta conferir as telas logado, com uma medição real.
+
+### Inventário (07/dez, produção)
+
+- **Dados:** 0 medições, 1 obra, 13 itens de orçamento (12 com `insumos_projeto`) e 2 vínculos etapa↔item. Não há histórico para migrar.
+- **O que já é por item:**
+  - Na aprovação, `fn_sync_medicao_aprovacao` reparte a medição da etapa entre os itens vinculados e grava `medicao_item_orcamento.valor_aplicado`.
+  - O faturamento (`fn_gerar_lancamento_medicao`) e o valor executado (`v_itens_orcamento` → `v_resumo_obra`) somam essa tabela.
+  - **Faturamento, valor executado e indicadores financeiros não mudam.**
+- **O que é por etapa:**
+  - Entrada: `medicoes_obra.etapa_id` NOT NULL, com `percentual_medido` ou `quantidade_medida`.
+  - Meta: `etapas_cronograma.quantidade_prevista` e `unidade`.
+  - Derivação: `trg_z_medicao_deriva_percentual`.
+  - Avanço: `v_etapas_cronograma.percentual_executado` soma os percentuais, e o avanço físico de `v_resumo_obra` é ponderado pelo valor vinculado.
+- **Triggers de `medicoes_obra`** (todos precisam ser revistos):
+  - obra ativa;
+  - bloqueio de medição já faturada;
+  - etapa do projeto;
+  - só em etapa folha;
+  - sincronização na aprovação;
+  - campos imutáveis;
+  - derivação do percentual.
+- **Front:** `ModalMedicao` (343 linhas), `AbaMedicoes` (331), `medicoesService` (201), `lib/medicaoQuantidade.ts` (183), `useMedicoes`, `useMedicoesAFaturar`, `AbaCronograma` (meta da etapa), `cronogramaService`, `indicadoresService`, `useCargaEquipe` e `PainelFinanceiro`.
+
+### Desenho (a menor troca que mantém o resto de pé)
+
+1. **`itens_orcamento`** ganha `unidade`, `quantidade` e `modo_quantitativo`, que pode ser `fechado`, `aberto` ou `global`.
+   - O preço unitário é **derivado** (`valor_orcado / quantidade`), não uma coluna, para não ter duas fontes de verdade.
+   - Preenchimento: a conversão grava a partir do item da proposta (`quantidade` e `unidade` já vêm no payload). Os 13 itens atuais são copiados de `insumos_projeto`; o que não tiver vira `global`.
+2. **`medicoes_obra`** ganha `item_orcamento_id` e `etapa_id` passa a aceitar vazio.
+   - Uma medição é sempre de UM item.
+   - `fechado`/`aberto`: informa-se a quantidade na unidade do item.
+   - `global`: informa-se o percentual.
+3. **Aprovação** (`fn_sync_medicao_aprovacao`): grava uma linha em `medicao_item_orcamento` com `quantidade × preço unitário`, ou `% × valor` no global. O faturamento continua igual.
+4. **Guarda em trigger `trg_z_`:** só no `global` (acumulado até 100%). `fechado` e `aberto` não têm teto no banco (ver Decisões).
+5. **Avanço da etapa** = valor medido dos itens vinculados ÷ valor vinculado (pesos de `etapa_orcamento_vinculo`). O `v_resumo_obra` já pondera assim, então só `v_etapas_cronograma` muda.
+6. **Sai:**
+   - medição por etapa;
+   - `quantidade_prevista`/`unidade` da etapa e a meta no cronograma;
+   - `trg_z_medicao_deriva_percentual`;
+   - `lib/medicaoQuantidade.ts`.
+
+   É código apagado, e esse é o ganho de não migrar dados.
+7. **Tela:**
+   - `ModalMedicao` escolhe o item, agrupado por etapa, e mostra unidade, contratado, já medido e saldo.
+   - `AbaMedicoes` lista as medições por item.
+   - Na tela de campo, cada item mostra o saldo.
+8. **Testes:**
+   - `supabase/tests` com RLS (`set local role authenticated`): campo mede, fechado barra o excesso, aprovação gera o valor e o faturamento soma.
+   - Vitest para o saldo e o aviso.
+
+### Decisões (07/dez)
+
+- A medição por etapa sai de vez.
+- `fechado` **só alerta**: o banco não barra; a tela mostra o desvio quando o medido passa do contratado. Na prática, `fechado` e `aberto` diferem só na tela (saldo e desvio contra estimativa e avisos de 80/100%). A única trava no banco é a do `global` (até 100%).
+- O modo padrão é `fechado`.
+
+### Ordem de execução
+
+1. Migration A: colunas e preenchimento.
+2. Migration B: medição por item, triggers e views.
+3. Tipos, service e tela.
+4. Remoção do caminho por etapa.
+
+Cada passo é verificado e commitado em separado.
+
+### Fora desta fase
+
+- Medição offline.
+- Faixas de preço por volume.
+- Aditivo: fica na fase própria; até lá, gestão ajusta a quantidade do item.
+- Separar mão de obra e material: cada linha do orçamento já é o que é medido.
 
 ## 6. Fase 5: Configurações centralizadas
 

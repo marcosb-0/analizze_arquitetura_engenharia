@@ -52,7 +52,7 @@ declare
   v_res    text := E'\n';
   v_admin uuid; v_gestao uuid; v_fin uuid; v_campo uuid;
   v_prop uuid; v_bdi numeric; v_conta uuid; v_payload jsonb;
-  v_proj public.projetos; v_etapa uuid; v_med uuid;
+  v_proj public.projetos; v_etapa uuid; v_med uuid; v_meds uuid[] := '{}'; v_item record; v_id uuid;
   v_orcado numeric; v_venda numeric; v_fanout numeric;
   v_avanco numeric; v_exec numeric; v_lanc numeric; v_n int;
   m record;
@@ -109,7 +109,7 @@ begin
       'categoria','Terceiros','descricao',left(ip.descricao,40),
       'valor_orcado', round(ip.quantidade * round(ip.preco_unitario*(1+v_bdi/100),2),2),
       'valor_contratado',0,'etapa_ref','1',
-      'catalogo_insumo_id',ip.catalogo_insumo_id,'quantidade',ip.quantidade,
+      'catalogo_insumo_id',ip.catalogo_insumo_id,'quantidade',ip.quantidade,'unidade',ip.unidade,
       'preco_unitario_base', round(ip.preco_unitario*(1+v_bdi/100),2),
       'ajuste_tipo','Nenhum','ajuste_valor',0,'ajuste_motivo',null,
       -- Item A1: o custo e a negociação atravessam a conversão.
@@ -146,11 +146,14 @@ begin
   -- integridade lia o cronograma pela RLS do chamador, não achava a etapa
   -- (invisível para quem não tem a obra) e mandava "recarregue a tela e
   -- selecione a etapa novamente" — instrução que nunca resolveria.
+  select id into v_id from public.itens_orcamento where projeto_id = v_proj.id limit 1;
   perform set_config('request.jwt.claims', json_build_object('sub',v_campo,'role','authenticated')::text, true);
   set local role authenticated;
   begin
-    insert into public.medicoes_obra (projeto_id, etapa_id, percentual_medido, criado_por)
-    values (v_proj.id, v_etapa, 30, v_campo);
+    -- Medição por item (07/dez/2026). O id vem de fora do papel: como campo sem
+    -- vínculo o `select` dos itens volta vazio e o insert passaria com 0 linhas.
+    insert into public.medicoes_obra (projeto_id, item_orcamento_id, quantidade_medida, criado_por)
+    values (v_proj.id, v_id, 1, v_campo);
     v_res := v_res || format('[FALHA] campo sem vínculo lançou medição%s', E'\n');
   exception when others then
     v_res := v_res || format('[%s] campo sem vínculo barrado (%s)%s',
@@ -167,9 +170,18 @@ begin
 
   perform set_config('request.jwt.claims', json_build_object('sub',v_campo,'role','authenticated')::text, true);
   set local role authenticated;
-  insert into public.medicoes_obra (projeto_id, etapa_id, percentual_medido, criado_por)
-  values (v_proj.id, v_etapa, 30, v_campo) returning id into v_med;
+  -- 30% de cada item: com uma etapa só, o avanço da obra tem de dar 30.
+  for v_item in select id, quantidade, modo_quantitativo from public.itens_orcamento where projeto_id = v_proj.id loop
+    insert into public.medicoes_obra (projeto_id, item_orcamento_id, quantidade_medida, percentual_medido, criado_por)
+    values (v_proj.id, v_item.id,
+            case when v_item.modo_quantitativo <> 'global' then v_item.quantidade * 0.3 end,
+            case when v_item.modo_quantitativo = 'global' then 30 end,
+            v_campo)
+    returning id into v_id;
+    v_meds := v_meds || v_id;
+  end loop;
   reset role;
+  v_med := v_meds[1];
   v_res := v_res || format('[%s] campo vinculado lançou boletim de 30%% (status %s)%s',
     case when (select status from public.medicoes_obra where id=v_med)='Pendente' then 'OK ' else 'FALHA' end,
     (select status from public.medicoes_obra where id=v_med), E'\n');
@@ -188,10 +200,12 @@ begin
   -- 11–13. Aprovação, fan-out e avanço físico
   -- ==========================================================
   perform set_config('request.jwt.claims', json_build_object('sub',v_gestao,'role','authenticated')::text, true);
-  perform public.fn_aprovar_medicao(v_med, false);
+  foreach v_id in array v_meds loop
+    perform public.fn_aprovar_medicao(v_id, false);
+  end loop;
 
   select coalesce(sum(valor_aplicado),0) into v_fanout
-    from public.medicao_item_orcamento where medicao_id=v_med;
+    from public.medicao_item_orcamento where medicao_id = any(v_meds);
   select avanco_fisico into v_avanco from public.v_resumo_obra where projeto_id=v_proj.id;
   select sum(valor_executado) into v_exec from public.v_itens_orcamento where projeto_id=v_proj.id;
 
@@ -208,7 +222,9 @@ begin
   -- 14–15. Faturamento, e idempotência
   -- ==========================================================
   perform set_config('request.jwt.claims', json_build_object('sub',v_fin,'role','authenticated')::text, true);
-  perform public.fn_gerar_lancamento_medicao(v_med, v_conta, false);
+  foreach v_id in array v_meds loop
+    perform public.fn_gerar_lancamento_medicao(v_id, v_conta, false);
+  end loop;
   select sum(valor) into v_lanc from public.lancamentos_financeiros
    where projeto_id=v_proj.id and tipo='Receita';
   v_res := v_res || format('[%s] receita lançada %s = executado%s',

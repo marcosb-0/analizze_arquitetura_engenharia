@@ -52,6 +52,7 @@ const item = (id: string, valorOrcado: number, extra: Partial<ItemOrcamento> = {
   valorOrcado,
   valorContratado: 0,
   valorExecutado: 0,
+  modoQuantitativo: 'global',
   ...extra,
 });
 

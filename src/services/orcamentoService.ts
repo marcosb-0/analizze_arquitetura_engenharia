@@ -6,6 +6,7 @@ function fromRow(row: {
   id: string; projeto_id: string; categoria: ItemOrcamento['categoria']; descricao: string;
   valor_orcado: number; valor_contratado: number; fornecedor_id: string | null; valor_executado: number;
   catalogo_insumo_id?: string | null;
+  unidade: string | null; quantidade: number | string | null; modo_quantitativo: ItemOrcamento['modoQuantitativo'];
 }): ItemOrcamento {
   return {
     id: row.id,
@@ -17,6 +18,10 @@ function fromRow(row: {
     valorExecutado: row.valor_executado,
     fornecedorId: row.fornecedor_id ?? undefined,
     catalogoInsumoId: row.catalogo_insumo_id ?? undefined,
+    unidade: row.unidade ?? undefined,
+    // numeric volta como texto do PostgREST.
+    quantidade: row.quantidade == null ? undefined : Number(row.quantidade),
+    modoQuantitativo: row.modo_quantitativo,
   };
 }
 
@@ -74,6 +79,9 @@ export const orcamentoService = {
         valor_contratado: item.valorContratado,
         fornecedor_id: item.fornecedorId,
         catalogo_insumo_id: item.catalogoInsumoId,
+        unidade: item.unidade ?? null,
+        quantidade: item.quantidade ?? null,
+        modo_quantitativo: item.modoQuantitativo,
       })
       .select()
       .single();

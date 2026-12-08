@@ -1,25 +1,26 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Camera } from 'lucide-react';
-import { EtapaCronograma, MedicaoObra, NovaMedicao, Projeto } from '../../types';
-import { baseAcumulada, formatarQuantidade, preverMedicao } from '../../lib/medicaoQuantidade';
+import { EtapaCronograma, EtapaOrcamentoVinculo, ItemOrcamento, MedicaoObra, NovaMedicao, Projeto } from '../../types';
+import { descreverMedicao, formatarQuantidade, situacaoDoItem } from '../../lib/medicaoQuantidade';
 import { formatarPercentual } from '../../lib/percentual';
 import { useFeedback } from '../FeedbackContext';
 import Spinner from '../Spinner';
 import { Button, Field, Input, Modal, Select, Textarea, Typography } from '../ui';
 import { useValidacao } from '../../hooks/useValidacao';
-import { naoEscolhido, vazio } from '../../lib/validacao';
+import { lerDecimal, naoEscolhido, vazio } from '../../lib/validacao';
 
 interface Props {
-  /** A etapa pré-selecionada, ou `''` para o lançamento avulso. `null` = fechado. */
+  /**
+   * `null` = fechado. Uma etapa = mostra só os itens vinculados a ela (o "medir"
+   * da linha do cronograma); `''` = todos os itens da obra.
+   */
   etapaInicial: string | null;
   onFechar: () => void;
   projeto: Projeto;
   etapas: EtapaCronograma[];
-  /**
-   * Os boletins já lançados na obra. É deles que sai a base do acumulado — e a
-   * base conta o PENDENTE junto com o aprovado, porque é sobre ela que o
-   * servidor vai derivar o percentual deste boletim.
-   */
+  itens: ItemOrcamento[];
+  vinculos: EtapaOrcamentoVinculo[];
+  /** Os boletins já lançados na obra: dão o aprovado, o pendente e o saldo do item. */
   medicoes: MedicaoObra[];
   onAdicionar: (med: NovaMedicao, fotos: File[]) => Promise<MedicaoObra | null>;
   onMudarSituacao: (projId: string, situacao: Projeto['situacao']) => Promise<boolean>;
@@ -32,7 +33,7 @@ export default function ModalMedicao({ etapaInicial, onFechar, ...resto }: Props
       id="add-medicao-modal"
       open={etapaInicial !== null}
       onClose={onFechar}
-      title="Lançar Medição Técnica"
+      title="Lançar medição"
       size="sm"
       bloqueado={salvando}
     >
@@ -57,6 +58,8 @@ function Formulario({
   onFechar,
   projeto,
   etapas,
+  itens,
+  vinculos,
   medicoes,
   onAdicionar,
   onMudarSituacao,
@@ -68,54 +71,41 @@ function Formulario({
   setSalvando: (v: boolean) => void;
 }) {
   const { toast } = useFeedback();
-  const { erros, validar, limparErro, areaRef } = useValidacao<'etapa' | 'valor'>();
-  const [etapaId, setEtapaId] = useState(etapaInicial);
+  const { erros, validar, limparErro, areaRef } = useValidacao<'item' | 'valor'>();
+
+  /** Cada item com o nome da(s) etapa(s) a que está vinculado, filtrado pela etapa de origem. */
+  const opcoes = useMemo(() => {
+    const nomeEtapa = new Map(etapas.map((e) => [e.id, e.nome]));
+    return itens
+      .map((item) => {
+        const etapasDoItem = vinculos.filter((v) => v.itemOrcamentoId === item.id).map((v) => v.etapaId);
+        return { item, etapasDoItem, rotuloEtapa: etapasDoItem.map((id) => nomeEtapa.get(id)).filter(Boolean).join(', ') || 'Sem etapa' };
+      })
+      .filter((o) => !etapaInicial || o.etapasDoItem.includes(etapaInicial))
+      .sort((a, b) => a.rotuloEtapa.localeCompare(b.rotuloEtapa) || a.item.descricao.localeCompare(b.item.descricao));
+  }, [itens, vinculos, etapas, etapaInicial]);
+
+  const [itemId, setItemId] = useState(opcoes.length === 1 ? opcoes[0].item.id : '');
   const [valor, setValor] = useState('');
   const [observacoes, setObservacoes] = useState('');
   const [fotos, setFotos] = useState<File[]>([]);
 
-  /**
-   * O modo sai da ETAPA, não de um botão: quem decide se um serviço se mede em
-   * m² ou em percentual é o planejamento da obra, e oferecer a escolha aqui
-   * deixaria o mesmo serviço medido de dois jeitos em dois dias.
-   */
-  const etapaSelecionada = etapas.find((e) => e.id === etapaId);
-  const prevista = etapaSelecionada?.quantidadePrevista;
-  const unidade = etapaSelecionada?.unidade ?? '';
-  const modo = prevista ? 'quantidade' : 'percentual';
+  const item = itens.find((i) => i.id === itemId);
+  const global = item?.modoQuantitativo === 'global';
+  const unidade = global ? '%' : item?.unidade ?? '';
+  const situacao = item ? situacaoDoItem(item, medicoes) : null;
+  const numero = lerDecimal(valor);
+  // Prévia com o boletim digitado: o servidor recalcula, isto só mostra o efeito antes.
+  const previa = item && numero > 0 ? situacaoDoItem(item, [...medicoes, { itemOrcamentoId: item.id, status: 'Pendente', ...(global ? { percentualMedido: numero } : { quantidadeMedida: numero }) }]) : null;
 
-  const numero = Number(valor.trim().replace(',', '.'));
-  const base = prevista
-    ? baseAcumulada(medicoes.filter((m) => m.etapaId === etapaId), prevista)
-    : null;
-  // A prévia é a segunda cópia da fórmula do servidor, e é assumida como tal
-  // (ver lib/medicaoQuantidade.ts). O número GRAVADO sai do insert.
-  const previa = base && prevista ? preverMedicao(base, numero, prevista) : null;
-
-  // O fan-out financeiro (quais linhas de orçamento esta medição afeta, e em
-  // quanto) e o percentual/status resultantes da etapa saem do servidor, de
-  // `etapa_orcamento_vinculo` — aqui só se envia a medição crua e as fotos.
   const submeter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
       !validar([
-        { campo: 'etapa', invalido: naoEscolhido(etapaId), erro: 'Escolha a etapa medida.' },
-        {
-          campo: 'valor',
-          invalido: vazio(valor),
-          erro: modo === 'quantidade' ? 'Informe a quantidade executada.' : 'Informe o percentual executado.',
-        },
-        // A recusa do servidor (`fn_medicao_deriva_percentual`), uma ida ao banco
-        // antes: uma quantidade pequena demais some no arredondamento do
-        // percentual, e gravar zero inflaria o progresso sem mudar nada.
-        {
-          campo: 'valor',
-          invalido: previa?.tipo === 'sem-efeito',
-          erro:
-            previa?.tipo === 'sem-efeito'
-              ? `Esta quantidade não muda o percentual: a etapa já está em ${formatarPercentual(previa.acumuladoPercentual)} para ${formatarQuantidade(previa.acumuladoQuantidade, unidade)}. Junte as medições de mais dias num boletim só.`
-              : '',
-        },
+        { campo: 'item', invalido: naoEscolhido(itemId), erro: 'Escolha o item medido.' },
+        { campo: 'valor', invalido: vazio(valor) || !(numero > 0), erro: global ? 'Informe o percentual executado, maior que zero.' : 'Informe a quantidade executada, maior que zero.' },
+        // A mesma trava do banco (`fn_medicao_item_valido`), uma ida antes.
+        { campo: 'valor', invalido: global && !!previa && previa.percentual > 100, erro: `O item já tem ${formatarPercentual(situacao?.percentual ?? 0)} lançado; este boletim passaria de 100%.` },
       ])
     ) return;
     if (projeto.situacao === 'Pausado' || projeto.situacao === 'Finalizado') {
@@ -131,30 +121,18 @@ function Formulario({
       const criada = await onAdicionar(
         {
           projetoId: projeto.id,
-          etapaId,
-          ...(modo === 'quantidade'
-            ? { quantidadeMedida: numero }
-            : { percentualMedido: numero }),
+          itemOrcamentoId: itemId,
+          ...(global ? { percentualMedido: numero } : { quantidadeMedida: numero }),
           observacoes: observacoes || 'Medição periódica realizada.',
         },
         fotos
       );
-      // Sem isto a tela anunciava "boletim lançado" — e ainda promovia a obra
-      // para "Em Execução" — por cima do toast de erro do hook.
+      // Sem isto a tela anunciava "boletim lançado" por cima do toast de erro do hook.
       if (!criada) return;
 
       onFechar();
-      // O percentual anunciado é o que VOLTOU do insert, não o da prévia: no
-      // modo quantidade quem o calcula é o trigger, e num empate exato de
-      // arredondamento os dois podem divergir em 1 ulp. Quem manda é o banco.
-      toast.success(
-        'Boletim de medição lançado.',
-        modo === 'quantidade'
-          ? `${formatarQuantidade(numero, unidade)} registrados (+${formatarPercentual(criada.percentualMedido)} da etapa).`
-          : `Evolução de +${formatarPercentual(criada.percentualMedido)} registrada.`
-      );
-      // A primeira medição tira a obra de "Planejamento" automaticamente —
-      // é o próprio sinal de que a execução começou de fato.
+      toast.success('Boletim de medição lançado.', `${item!.descricao}: ${descreverMedicao(criada, item!.unidade)}.`);
+      // A primeira medição tira a obra de "Planejamento": é o sinal de que a execução começou.
       if (projeto.situacao === 'Planejamento') {
         await onMudarSituacao(projeto.id, 'Em Execução');
       }
@@ -163,111 +141,65 @@ function Formulario({
     }
   };
 
+  const fmt = (v: number) => (global ? formatarPercentual(v) : formatarQuantidade(v, unidade));
+
   return (
     <form ref={areaRef as React.RefObject<HTMLFormElement>} onSubmit={submeter} className="p-4 space-y-4 text-left overflow-y-auto flex-1">
-      <Field id="add-med-etapa" label="Etapa de Obra Medida" erro={erros.etapa} required>
+      <Field id="add-med-item" label="Item medido" erro={erros.item} required>
         {(props) => (
           <Select
             {...props}
             disabled={salvando}
-            value={etapaId}
-            onChange={(e) => { setEtapaId(e.target.value); limparErro('etapa'); }} className="font-semibold"
+            value={itemId}
+            onChange={(e) => { setItemId(e.target.value); setValor(''); limparErro('item'); }}
           >
-            <option value="">Selecione a etapa aferida...</option>
-            {etapas.map((step) => (
-              <option key={step.id} value={step.id}>
-                {step.nome} (Atual:{' '}
-                {step.quantidadePrevista
-                  ? `${formatarQuantidade(step.quantidadeExecutada)} de ${formatarQuantidade(step.quantidadePrevista, step.unidade)}`
-                  : formatarPercentual(step.percentualExecutado)}
-                )
-              </option>
+            <option value="">{opcoes.length === 0 ? 'Nenhum item do orçamento para medir' : 'Selecione o item...'}</option>
+            {opcoes.map(({ item: i, rotuloEtapa }) => (
+              <option key={i.id} value={i.id}>{rotuloEtapa} · {i.descricao}</option>
             ))}
           </Select>
         )}
       </Field>
 
-      {/* O campo é UM só: no modo quantidade o de percentual não fica
-          desabilitado pedindo para ser entendido — ele some, como a data de fim
-          do marco em ModalEtapa. */}
-      {modo === 'quantidade' && base && prevista ? (
+      {item && situacao && (
         <div className="space-y-2">
-          {/* O pendente aparece separado do aprovado de propósito: é a diferença
-              entre o que a etapa MOSTRA (só aprovado) e a base sobre a qual o
-              servidor vai derivar este boletim (aprovado + pendente). Sem isto,
-              quem lança o segundo boletim do dia não entende o número. */}
+          {/* O pendente aparece separado do aprovado: o avanço da obra só conta o
+              aprovado, mas quem lança o segundo boletim do dia precisa ver os dois. */}
           <Typography type="body-xs" color="muted" className="leading-relaxed bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-            Meta da etapa: <strong className="font-mono text-slate-800">{formatarQuantidade(prevista, unidade)}</strong>
-            {' · '}aprovado:{' '}
-            <strong className="font-mono text-slate-800">{formatarQuantidade(base.quantidadeAprovada, unidade)}</strong>
-            {' '}({formatarPercentual(base.percentualAprovado)})
-            {base.quantidadePendente > 0 && (
-              <>
-                {' · '}aguardando aprovação:{' '}
-                <strong className="font-mono text-slate-800">
-                  {formatarQuantidade(base.quantidadePendente, unidade)}
-                </strong>
-              </>
+            {global ? 'Item global, medido em percentual' : (
+              <>{item.modoQuantitativo === 'fechado' ? 'Contratado' : 'Estimado'}:{' '}
+                <strong className="font-mono text-slate-800">{fmt(situacao.base)}</strong></>
             )}
+            {' · '}aprovado: <strong className="font-mono text-slate-800">{fmt(situacao.aprovado)}</strong>
+            {situacao.pendente > 0 && <>{' · '}aguardando aprovação: <strong className="font-mono text-slate-800">{fmt(situacao.pendente)}</strong></>}
+            {item.modoQuantitativo !== 'aberto' && <>{' · '}saldo: <strong className="font-mono text-slate-800">{fmt(situacao.saldo)}</strong></>}
           </Typography>
 
-          <Field id="add-med-quantidade" label={<>Quantidade executada nesta data ({unidade})</>} erro={erros.valor} required>
+          <Field id="add-med-valor" label={global ? 'Avanço nesta data (%)' : `Quantidade executada nesta data (${unidade})`} erro={erros.valor} required>
             {(props) => (
               <Input
                 {...props}
-                type="number"
-                min="0.001"
-                step="any"
+                inputMode="decimal"
                 disabled={salvando}
-                placeholder="Ex: 2"
+                placeholder={global ? 'Ex: 25' : 'Ex: 12,5'}
                 value={valor}
                 onChange={(e) => { setValor(e.target.value); limparErro('valor'); }}
+                mono
               />
             )}
           </Field>
 
-          {previa?.tipo === 'ok' && (
-            <Typography type="body-xs" className="leading-relaxed">
-              Este boletim: <strong className="text-blue-700">+{formatarPercentual(previa.percentual)}</strong>
-              {' · '}a etapa ficaria em{' '}
-              <strong className="text-slate-900">{formatarPercentual(previa.acumuladoPercentual)}</strong>
-              {' '}({formatarQuantidade(previa.acumuladoQuantidade, unidade)} de {formatarQuantidade(prevista, unidade)})
-            </Typography>
-          )}
-          {previa?.tipo === 'sem-efeito' && (
-            <Typography type="body-xs" weight="semibold" className="text-rose-700 leading-relaxed bg-rose-50 border border-rose-200 rounded-lg px-2 py-1.5">
-              Quantidade pequena demais para mudar o percentual da etapa. Junte as medições de mais
-              dias num boletim só.
-            </Typography>
-          )}
-          {previa?.tipo === 'ok' && previa.excede && (
+          {previa && !global && (previa.excede || previa.alerta) && (
             <Typography type="body-xs" weight="semibold" className="text-amber-700 leading-relaxed bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5 flex items-start gap-1.5">
               <AlertTriangle size={12} className="text-amber-700 mt-0.5 shrink-0" aria-hidden />
               <span>
-                Passa da quantidade prevista: ficaria em{' '}
-                {formatarQuantidade(previa.acumuladoQuantidade, unidade)} de{' '}
-                {formatarQuantidade(prevista, unidade)}. O boletim pode ser lançado; a aprovação vai
-                pedir confirmação.
+                {item.modoQuantitativo === 'fechado'
+                  ? `Passa do contratado: ficaria em ${fmt(situacao.base - previa.saldo)} de ${fmt(situacao.base)}. O boletim pode ser lançado; a aprovação vai pedir confirmação.`
+                  : `Consumo em ${formatarPercentual(previa.percentual)} da estimativa (${fmt(situacao.base - previa.saldo)} de ${fmt(situacao.base)}).`}
               </span>
             </Typography>
           )}
         </div>
-      ) : (
-        <Field id="add-med-percent" label="Avanço Físico Medido nesta data (%)" erro={erros.valor} required>
-          {(props) => (
-            <Input
-              {...props}
-              type="number"
-              min="0.01"
-              max="100"
-              step="0.01"
-              disabled={salvando}
-              placeholder="Ex: 25"
-              value={valor}
-              onChange={(e) => { setValor(e.target.value); limparErro('valor'); }}
-            />
-          )}
-        </Field>
       )}
 
       <Field id="add-med-obs" label="Notas Técnicas de Campo">

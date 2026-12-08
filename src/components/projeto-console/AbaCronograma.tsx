@@ -22,7 +22,6 @@ import {
   Projeto,
 } from '../../types';
 import { formatarDataBR } from '../../lib/data';
-import { formatarQuantidade } from '../../lib/medicaoQuantidade';
 import { getWorkingDays } from '../../lib/diasUteis';
 import { aplainar } from '../../lib/cronograma/wbs';
 import { motivoParaNaoAgrupar } from '../../lib/cronograma/arrasteEap';
@@ -89,7 +88,6 @@ export default function AbaCronograma({
     itens,
     vinculos,
     medicoes,
-    insumos,
     pesoAlocadoPorItem,
   } = dados;
 
@@ -111,15 +109,11 @@ export default function AbaCronograma({
   const linhas = useMemo(() => aplainar(arvore, recolhidos), [arvore, recolhidos]);
 
   /**
-   * Quem já tem orçamento ou boletim não pode virar grupo — `fn_etapa_pai_sem_execucao`
-   * recusaria, e a recusa chegaria só depois do formulário preenchido.
+   * Quem já tem orçamento vinculado não pode virar grupo — `fn_etapa_pai_sem_execucao`
+   * recusaria, e a recusa chegaria só depois do formulário preenchido. Desde a
+   * medição por item o boletim é do item, então o vínculo basta.
    */
-  const etapasComExecucao = useMemo(() => {
-    const ids = new Set<string>();
-    for (const v of vinculos) ids.add(v.etapaId);
-    for (const m of medicoes) ids.add(m.etapaId);
-    return ids;
-  }, [vinculos, medicoes]);
+  const etapasComExecucao = useMemo(() => new Set(vinculos.map((v) => v.etapaId)), [vinculos]);
 
   const alternarRecolhido = (id: string) =>
     setRecolhidos((atual) => {
@@ -274,27 +268,18 @@ export default function AbaCronograma({
   };
 
   /**
-   * Excluir etapa é destrutivo além do óbvio: `medicoes_obra.etapa_id` tem
-   * `on delete cascade`, então os boletins vão embora e o valor executado das
-   * linhas de orçamento cai (é derivado deles). O aviso diz o tamanho do buraco.
+   * Os boletins são dos ITENS e continuam; a etapa leva junto só os vínculos, e
+   * com eles o avanço que esses itens davam a ela.
    */
   const removerEtapa = (etapa: EtapaCronograma) => {
-    const medicoesDaEtapa = medicoes.filter((m) => m.etapaId === etapa.id);
-    const vinculosDaEtapa = vinculos.filter((v) => v.etapaId === etapa.id);
-    const aprovadas = medicoesDaEtapa.filter((m) => m.status === 'Aprovada').length;
-
-    const partes = [
-      `${vinculosDaEtapa.length} ${vinculosDaEtapa.length === 1 ? 'vínculo de orçamento' : 'vínculos de orçamento'}`,
-      `${medicoesDaEtapa.length} ${medicoesDaEtapa.length === 1 ? 'boletim de medição' : 'boletins de medição'}`,
-    ];
-    const alertaFinanceiro =
-      aprovadas > 0
-        ? ` ${aprovadas} ${aprovadas === 1 ? 'medição aprovada' : 'medições aprovadas'} serão desfeitas, e o valor executado do orçamento vai diminuir.`
-        : '';
+    const vinculosDaEtapa = vinculos.filter((v) => v.etapaId === etapa.id).length;
+    const vinculosTexto = vinculosDaEtapa > 0
+      ? ` Serão removidos também ${vinculosDaEtapa} ${vinculosDaEtapa === 1 ? 'vínculo de orçamento' : 'vínculos de orçamento'}; as medições dos itens continuam.`
+      : '';
 
     confirm({
       title: `Excluir a etapa "${etapa.nome}"?`,
-      message: `Serão removidos também ${partes.join(' e ')}.${alertaFinanceiro} Esta ação é irreversível.`,
+      message: `${vinculosTexto} Esta ação é irreversível.`.trim(),
       onConfirm: async () => {
         const ok = await onRemoveEtapa(etapa.id);
         if (ok) toast.success('Etapa excluída.');
@@ -524,15 +509,6 @@ export default function AbaCronograma({
                             {percentual}%
                           </span>
                         </div>
-                        {/* A meta em números absolutos abaixo da barra: "60 de
-                            100 m²" é o que o encarregado confere em campo, e o
-                            percentual sozinho esconde de qual base ele saiu. */}
-                        {step.quantidadePrevista && (
-                          <Typography type="body-xs" color="muted" className="font-mono text-right mt-0.5">
-                            {formatarQuantidade(step.quantidadeExecutada)} de{' '}
-                            {formatarQuantidade(step.quantidadePrevista, step.unidade)}
-                          </Typography>
-                        )}
                       </td>
                       <td className="p-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
@@ -659,7 +635,6 @@ export default function AbaCronograma({
         funcionarios={funcionarios}
         etapas={etapas}
         etapasComExecucao={etapasComExecucao}
-        insumos={insumos}
         onCriar={onAddEtapa}
         onAtualizar={onUpdateEtapa}
       />
@@ -683,7 +658,9 @@ export default function AbaCronograma({
         etapaInicial={etapaParaMedir}
         onFechar={() => setEtapaParaMedir(null)}
         projeto={projeto}
-        etapas={folhas.filter((e) => !e.ehMarco)}
+        etapas={folhas}
+        itens={itens}
+        vinculos={vinculos}
         medicoes={medicoes}
         onAdicionar={onAddMedicao}
         onMudarSituacao={onUpdateProjetoSituacao}

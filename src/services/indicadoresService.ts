@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabaseClient';
 import { buscarTudo } from './paginacao';
-import type { AcessoBI, ContratoBI, DadosBI, EtapaBI, FaturamentoBI, MedicaoBI, RejeicaoBI } from '../lib/indicadores/tipos';
+import type { AcessoBI, ContratoBI, DadosBI, EtapaBI, FaturamentoBI, ItemBI, MedicaoBI, RejeicaoBI, VinculoBI } from '../lib/indicadores/tipos';
 
 /**
  * As leituras do painel de indicadores.
@@ -32,72 +32,77 @@ import type { AcessoBI, ContratoBI, DadosBI, EtapaBI, FaturamentoBI, MedicaoBI, 
  * número.
  */
 
-async function listarMedicoes(): Promise<MedicaoBI[]> {
+async function listarMedicoes(itens: Map<string, ItemBI>): Promise<MedicaoBI[]> {
   const linhas = await buscarTudo((de, ate) =>
     supabase
       .from('v_medicao_recente')
-      .select('id, projeto_id, etapa_id, etapa_nome, data_medicao, percentual_medido, quantidade_medida, unidade, status, valor_medido')
+      .select('id, projeto_id, item_orcamento_id, etapa_nome, data_medicao, percentual_medido, quantidade_medida, unidade, status, valor_medido')
       .order('data_medicao', { ascending: true })
       .order('id', { ascending: true })
       .range(de, ate)
   );
-  return linhas.map((m) => ({
-    id: m.id,
-    projetoId: m.projeto_id,
-    etapaId: m.etapa_id,
-    etapaNome: m.etapa_nome ?? undefined,
-    data: m.data_medicao,
-    percentual: Number(m.percentual_medido),
-    quantidade: m.quantidade_medida === null ? undefined : Number(m.quantidade_medida),
-    unidade: m.unidade ?? undefined,
-    status: m.status,
-    valor: Number(m.valor_medido),
-  }));
+  return linhas.map((m) => {
+    const quantidade = m.quantidade_medida === null ? undefined : Number(m.quantidade_medida);
+    const qtdItem = itens.get(m.item_orcamento_id)?.quantidade;
+    return {
+      id: m.id,
+      projetoId: m.projeto_id,
+      itemOrcamentoId: m.item_orcamento_id,
+      itemNome: m.etapa_nome,
+      data: m.data_medicao,
+      // Item global: o percentual digitado. Por quantidade: a fração da quantidade do item.
+      percentual: quantidade !== undefined ? (qtdItem ? (quantidade / qtdItem) * 100 : 0) : Number(m.percentual_medido ?? 0),
+      quantidade,
+      unidade: m.unidade ?? undefined,
+      status: m.status,
+      valor: Number(m.valor_medido),
+    };
+  });
 }
 
-/**
- * O peso de cada etapa no avanço da obra — a conta de `v_resumo_obra`:
- * Σ (peso_percentual / 100 × valor_orçado) dos itens vinculados.
- *
- * São duas leituras estreitas (vínculo + valor do item) e não uma view nova:
- * a regra já mora em `v_resumo_obra`, e uma segunda view com a mesma soma seria
- * a "duas cópias da mesma média ponderada" que `v_etapas_cronograma` evita.
- */
-async function listarPesos(): Promise<Map<string, number>> {
+/** Itens e vínculos: dão o peso da etapa (a conta de `v_resumo_obra`) e o avanço por item. */
+async function listarItensEVinculos(): Promise<{ itens: ItemBI[]; vinculos: VinculoBI[] }> {
   const [vinculos, itens] = await Promise.all([
     buscarTudo((de, ate) =>
       supabase.from('etapa_orcamento_vinculo').select('id, etapa_id, item_orcamento_id, peso_percentual')
         .order('id', { ascending: true }).range(de, ate)
     ),
     buscarTudo((de, ate) =>
-      supabase.from('itens_orcamento').select('id, valor_orcado').order('id', { ascending: true }).range(de, ate)
+      supabase.from('itens_orcamento').select('id, projeto_id, descricao, valor_orcado, unidade, quantidade')
+        .order('id', { ascending: true }).range(de, ate)
     ),
   ]);
-  const valorDoItem = new Map(itens.map((i) => [i.id, Number(i.valor_orcado)]));
-  const pesos = new Map<string, number>();
-  for (const v of vinculos) {
-    const valor = valorDoItem.get(v.item_orcamento_id);
-    if (valor === undefined) continue;
-    pesos.set(v.etapa_id, (pesos.get(v.etapa_id) ?? 0) + (Number(v.peso_percentual) / 100) * valor);
-  }
-  return pesos;
+  return {
+    itens: itens.map((i) => ({
+      id: i.id,
+      projetoId: i.projeto_id,
+      descricao: i.descricao,
+      valorOrcado: Number(i.valor_orcado),
+      unidade: i.unidade ?? undefined,
+      quantidade: i.quantidade == null ? undefined : Number(i.quantidade),
+    })),
+    vinculos: vinculos.map((v) => ({ etapaId: v.etapa_id, itemId: v.item_orcamento_id, pesoPercentual: Number(v.peso_percentual) })),
+  };
 }
 
-async function listarEtapas(): Promise<EtapaBI[]> {
-  const [linhas, pesos] = await Promise.all([
-    buscarTudo((de, ate) =>
-      supabase
-        .from('v_etapas_cronograma')
-        .select('id, projeto_id, nome, data_inicio, data_fim, baseline_fim, percentual_executado, quantidade_prevista, quantidade_executada, unidade, responsavel_id')
-        // Só folha: grupo não tem medição, e é sobre a folha que o banco
-        // calcula avanço e atraso.
-        .eq('eh_folha', true)
-        .order('projeto_id', { ascending: true })
-        .order('id', { ascending: true })
-        .range(de, ate)
-    ),
-    listarPesos(),
-  ]);
+async function listarEtapas(base: { itens: ItemBI[]; vinculos: VinculoBI[] }): Promise<EtapaBI[]> {
+  const linhas = await buscarTudo((de, ate) =>
+    supabase
+      .from('v_etapas_cronograma')
+      .select('id, projeto_id, nome, data_inicio, data_fim, baseline_fim, percentual_executado, responsavel_id')
+      // Só folha: grupo não tem medição, e é sobre a folha que o banco
+      // calcula avanço e atraso.
+      .eq('eh_folha', true)
+      .order('projeto_id', { ascending: true })
+      .order('id', { ascending: true })
+      .range(de, ate)
+  );
+  const valorDoItem = new Map(base.itens.map((i) => [i.id, i.valorOrcado]));
+  const pesos = new Map<string, number>();
+  for (const v of base.vinculos) {
+    const valor = valorDoItem.get(v.itemId);
+    if (valor !== undefined) pesos.set(v.etapaId, (pesos.get(v.etapaId) ?? 0) + (v.pesoPercentual / 100) * valor);
+  }
   return linhas.map((e) => ({
     id: e.id,
     projetoId: e.projeto_id,
@@ -106,9 +111,6 @@ async function listarEtapas(): Promise<EtapaBI[]> {
     dataFim: e.data_fim ?? undefined,
     baselineFim: e.baseline_fim ?? undefined,
     percentualExecutado: Number(e.percentual_executado),
-    quantidadePrevista: e.quantidade_prevista === null ? undefined : Number(e.quantidade_prevista),
-    quantidadeExecutada: Number(e.quantidade_executada),
-    unidade: e.unidade ?? undefined,
     responsavelId: e.responsavel_id ?? undefined,
     peso: pesos.get(e.id) ?? 0,
   }));
@@ -178,13 +180,14 @@ async function listarRejeicoes(): Promise<RejeicaoBI[]> {
 
 export const indicadoresService = {
   async carregar(acesso: AcessoBI): Promise<DadosBI> {
+    const base = await listarItensEVinculos();
     const [medicoes, etapas, contratos, faturamentos, rejeicoes] = await Promise.all([
-      listarMedicoes(),
-      listarEtapas(),
+      listarMedicoes(new Map(base.itens.map((i) => [i.id, i]))),
+      listarEtapas(base),
       acesso.contratos ? listarContratos() : Promise.resolve([]),
       acesso.razao ? listarFaturamentos() : Promise.resolve([]),
       listarRejeicoes(),
     ]);
-    return { medicoes, etapas, contratos, faturamentos, rejeicoes };
+    return { medicoes, etapas, ...base, contratos, faturamentos, rejeicoes };
   },
 };

@@ -70,8 +70,8 @@ export const medicoesService = {
       id: m.id,
       projetoId: m.projeto_id,
       dataMedicao: m.data_medicao,
-      etapaId: m.etapa_id,
-      percentualMedido: m.percentual_medido,
+      itemOrcamentoId: m.item_orcamento_id,
+      percentualMedido: m.percentual_medido ?? undefined,
       quantidadeMedida: m.quantidade_medida ?? undefined,
       valorMedido: valorByMedicao.get(m.id) ?? 0,
       fotos: fotosByMedicao.get(m.id) ?? [],
@@ -84,23 +84,16 @@ export const medicoesService = {
   },
 
   /**
-   * Inserts the medicao row (server-side trigger fan-outs valor per orçamento
-   * line via etapa_orcamento_vinculo — fix #1), then uploads any attached
-   * photos to real Storage (fix #6, replacing filename-only fakes).
-   *
-   * No modo quantidade, `percentual_medido` NÃO é enviado: quem o preenche é
-   * `fn_medicao_deriva_percentual` (20260815100000), e mandar um valor junto
-   * seria escrever um número que o trigger descarta — funcionaria, e esconderia
-   * de quem lesse depois que a fonte do percentual é o servidor. É por isso que
-   * os dois campos nunca viajam juntos, e o `.select().single()` logo abaixo é
-   * o que traz de volta o percentual REAL para a tela mostrar.
+   * Grava o boletim de UM item e sobe as fotos. Quantidade OU percentual (só o
+   * item `global`), nunca os dois: `fn_medicao_item_valido` descartaria o outro
+   * em silêncio. O valor em R$ nasce na aprovação (`fn_sync_medicao_aprovacao`).
    */
   async add(med: NovaMedicao, fotos: File[], userId: string): Promise<MedicaoObra> {
     const { data: medRow, error: medError } = await supabase
       .from('medicoes_obra')
       .insert({
         projeto_id: med.projetoId,
-        etapa_id: med.etapaId,
+        item_orcamento_id: med.itemOrcamentoId,
         ...(med.quantidadeMedida !== undefined
           ? { quantidade_medida: med.quantidadeMedida }
           : { percentual_medido: med.percentualMedido }),
@@ -159,8 +152,8 @@ export const medicoesService = {
       id: medRow.id,
       projetoId: medRow.projeto_id,
       dataMedicao: medRow.data_medicao,
-      etapaId: medRow.etapa_id,
-      percentualMedido: medRow.percentual_medido,
+      itemOrcamentoId: medRow.item_orcamento_id,
+      percentualMedido: medRow.percentual_medido ?? undefined,
       quantidadeMedida: medRow.quantidade_medida ?? undefined,
       valorMedido,
       fotos: fotosCriadas,
@@ -179,8 +172,8 @@ export const medicoesService = {
     return data.signedUrl;
   },
 
-  // Aprovar dispara o fan-out server-side (trigger). permitirOverrun libera o
-  // acumulado > 100% da etapa. Ver fn_aprovar_medicao.
+  // Aprovar grava o valor do item (trigger). permitirOverrun confirma o item
+  // `fechado` que passa da quantidade contratada. Ver fn_aprovar_medicao.
   async aprovar(medicaoId: string, permitirOverrun = false): Promise<void> {
     const { error } = await supabase.rpc('fn_aprovar_medicao', {
       p_medicao_id: medicaoId,

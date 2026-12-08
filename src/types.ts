@@ -518,7 +518,18 @@ export interface ItemOrcamento {
   valorExecutado: number;
   fornecedorId?: string;
   catalogoInsumoId?: string; // procedência: insumo do catálogo que originou o item
+  /** Ausentes só no item `global`, que é medido em percentual. */
+  unidade?: string;
+  quantidade?: number;
+  modoQuantitativo: ModoQuantitativo;
 }
+
+/**
+ * Como o item é medido. `fechado`: quantidade contratada (medir além só alerta).
+ * `aberto`: quantidade estimada, o cliente paga o medido. `global`: sem quantidade,
+ * medido em percentual (até 100%).
+ */
+export type ModoQuantitativo = 'fechado' | 'aberto' | 'global';
 
 export interface AlteracaoOrcamento {
   id: string;
@@ -707,6 +718,8 @@ export interface ConversaoItemInput {
    */
   catalogoInsumoId?: string;
   quantidade?: number;
+  /** Sem quantidade e unidade, a RPC grava o item como `global`. */
+  unidade?: string;
   precoUnitarioBase?: number;
   ajuste?: AjustePreco;
   fornecedorId?: string;
@@ -899,16 +912,11 @@ export interface MedicaoObra {
   id: string;
   projetoId: string;
   dataMedicao: string;
-  etapaId: string; // vinculada ao cronograma
-  percentualMedido: number; // percentual medido desta vez
-  /**
-   * Quanto foi executado neste boletim, na unidade da etapa. Ausente quando a
-   * etapa não tem meta — aí `percentualMedido` foi digitado direto.
-   *
-   * Quando está presente, `percentualMedido` é DERIVADO dela pelo servidor
-   * (fn_medicao_deriva_percentual): quantidade é a entrada, percentual continua
-   * sendo a fonte de verdade a jusante.
-   */
+  /** O boletim é de UM item do orçamento (medição por item, 07/dez/2026). */
+  itemOrcamentoId: string;
+  /** Só em item `global`. */
+  percentualMedido?: number;
+  /** Quanto foi executado neste boletim, na unidade do item. Ausente em item `global`. */
   quantidadeMedida?: number;
   valorMedido: number; // valor financeiro medido nesta vez (só após aprovação)
   fotos: FotoMedicao[];
@@ -924,11 +932,11 @@ export interface MedicaoObra {
 }
 
 /**
- * O boletim que sai do formulário, antes de o servidor derivar o que falta.
+ * O boletim que sai do formulário.
  *
- * União discriminada, e não dois campos opcionais: a etapa é medida em
- * quantidade OU em percentual, nunca nos dois, e mandar ambos faria o trigger
- * ignorar um deles em silêncio. O tipo é que impede o formulário de tentar.
+ * União discriminada, e não dois campos opcionais: o item é medido em
+ * quantidade OU em percentual (só o `global`), nunca nos dois, e mandar ambos
+ * faria o trigger descartar um deles em silêncio.
  *
  * Mora aqui, e não no modal, porque o mesmo literal estava copiado em CINCO
  * lugares (`AcoesContext` duas vezes, `useMedicoes`, `medicoesService` e o
@@ -936,7 +944,7 @@ export interface MedicaoObra {
  */
 interface BaseNovaMedicao {
   projetoId: string;
-  etapaId: string;
+  itemOrcamentoId: string;
   observacoes: string;
 }
 
@@ -1737,12 +1745,12 @@ export interface EtapaAtrasada {
 export interface MedicaoRecente {
   id: string;
   projetoId: string;
-  etapaId: string;
-  /** Null quando a etapa foi apagada; a tela mostra "Geral". */
-  etapaNome?: string;
+  itemOrcamentoId: string;
+  itemNome: string;
   dataMedicao: string;
-  percentualMedido: number;
-  /** Presentes juntas quando a etapa tem meta: "+2 m²" em vez de "+1,6667%". */
+  /** Só em item `global`. */
+  percentualMedido?: number;
+  /** Item medido por quantidade: "+2 m²". */
   quantidadeMedida?: number;
   unidade?: string;
   valorMedido: number;

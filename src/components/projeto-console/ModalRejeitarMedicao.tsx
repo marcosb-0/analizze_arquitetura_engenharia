@@ -8,7 +8,8 @@ import { useValidacao } from '../../hooks/useValidacao';
 interface Props {
   /** A medição a recusar, ou `null` com o diálogo fechado. */
   medicao: MedicaoObra | null;
-  nomeEtapa?: string;
+  /** Descrição do item medido e a medida já formatada ("+30 m²"). */
+  rotulo?: string;
   onFechar: () => void;
   /** Trava o diálogo enquanto a recusa está em curso. */
   ocupado: boolean;
@@ -22,7 +23,7 @@ interface Props {
  */
 export default function ModalRejeitarMedicao({
   medicao,
-  nomeEtapa,
+  rotulo,
   onFechar,
   ocupado,
   onConfirmar,
@@ -34,7 +35,7 @@ export default function ModalRejeitarMedicao({
       onClose={onFechar}
       title="Rejeitar Medição"
       description={
-        medicao ? `${nomeEtapa ?? 'Etapa removida'} · +${medicao.percentualMedido}%` : undefined
+        medicao ? rotulo : undefined
       }
       size="sm"
       bloqueado={ocupado}

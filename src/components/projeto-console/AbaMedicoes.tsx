@@ -3,8 +3,7 @@ import { AlertTriangle, Camera, Check, Clock3, X } from 'lucide-react';
 import { MedicaoObra, NovaMedicao, Projeto } from '../../types';
 import { dataLocal } from '../../lib/data';
 import { formatBRL } from '../../lib/preco';
-import { formatarQuantidade } from '../../lib/medicaoQuantidade';
-import { formatarPercentual } from '../../lib/percentual';
+import { descreverMedicao } from '../../lib/medicaoQuantidade';
 import { avisoDoAvanco } from '../../lib/avanco';
 import { FotoBoletim } from '../FotoBoletim';
 import { useFeedback } from '../FeedbackContext';
@@ -49,10 +48,13 @@ export default function AbaMedicoes({
   onFotoUrl,
 }: Props) {
   const { toast, confirm } = useFeedback();
-  const { etapas, folhas, medicoes, progressoFisico, avancoFisico, totalOrcado, totalExecutado } = dados;
+  const { etapas, itens, vinculos, medicoes, progressoFisico, avancoFisico, totalOrcado, totalExecutado } = dados;
   const avisoAvanco = avisoDoAvanco(avancoFisico);
-  // Marco é uma data, não uma frente de trabalho: não há o que medir nele.
-  const mensuraveis = folhas.filter((e) => !e.ehMarco);
+  const itemPorId = new Map(itens.map((i) => [i.id, i]));
+  const rotuloDe = (m: MedicaoObra) => {
+    const item = itemPorId.get(m.itemOrcamentoId);
+    return `${item?.descricao ?? 'Item removido'} · ${descreverMedicao(m, item?.unidade)}`;
+  };
 
   const [ocupadaId, setOcupadaId] = useState<string | null>(null);
   const [novaMedicao, setNovaMedicao] = useState<string | null>(null);
@@ -64,15 +66,15 @@ export default function AbaMedicoes({
     if (resultado === 'overrun') {
       setOcupadaId(null);
       confirm({
-        title: 'Acumulado acima de 100%',
+        title: 'Acima do contratado',
         message:
-          'Aprovar esta medição faz o avanço da etapa ultrapassar 100%. Deseja aprovar mesmo assim?',
+          'Aprovar esta medição faz o item passar da quantidade contratada. Deseja aprovar mesmo assim?',
         tone: 'normal',
         confirmLabel: 'Aprovar mesmo assim',
         onConfirm: async () => {
           setOcupadaId(medicaoId);
           const forcada = await onAprovarMedicao(medicaoId, true);
-          if (forcada === 'ok') toast.success('Medição aprovada (com override de 100%).');
+          if (forcada === 'ok') toast.success('Medição aprovada acima do contratado.');
           setOcupadaId(null);
         },
       });
@@ -192,7 +194,7 @@ export default function AbaMedicoes({
       ) : (
         <div className="space-y-2">
           {medicoes.map((med) => {
-            const etapa = etapas.find((s) => s.id === med.etapaId);
+            const item = itemPorId.get(med.itemOrcamentoId);
             // `data_medicao` é uma coluna `date`: sem o parse local o
             // selo do boletim mostrava o dia anterior ao medido.
             const data = dataLocal(med.dataMedicao);
@@ -222,7 +224,7 @@ export default function AbaMedicoes({
                   <div className="flex justify-between items-start gap-2">
                     <Titulo papel="item" como="h5">
                       Boletim Medição:{' '}
-                      <strong className="text-blue-600">{etapa ? etapa.nome : 'Geral'}</strong>
+                      <strong className="text-blue-600">{item?.descricao ?? 'Item removido'}</strong>
                     </Titulo>
                     <div className="flex items-center gap-2 shrink-0">
                       <Chip tom={TOM_MEDICAO[med.status]} className="px-2 py-0.5">
@@ -237,16 +239,7 @@ export default function AbaMedicoes({
                   </div>
                   <Typography type="body-sm" color="muted">
                     Evolução física aferida:{' '}
-                    {med.quantidadeMedida !== undefined ? (
-                      <>
-                        <strong className="text-slate-800">
-                          +{formatarQuantidade(med.quantidadeMedida, etapa?.unidade)}
-                        </strong>
-                        <span> · +{formatarPercentual(med.percentualMedido)} da etapa</span>
-                      </>
-                    ) : (
-                      <strong className="text-slate-800">+{formatarPercentual(med.percentualMedido)}</strong>
-                    )}
+                    <strong className="text-slate-800">{descreverMedicao(med, item?.unidade)}</strong>
                     {med.status === 'Pendente' && (
                       <span className="text-amber-700 font-semibold"> · aguardando aprovação</span>
                     )}
@@ -305,15 +298,13 @@ export default function AbaMedicoes({
         </div>
       </Secao>
 
-      {/* `mensuraveis` e não `etapas`: um grupo da EAP seria recusado por
-          `trg_medicao_so_em_folha` só no submit — e, desde a medição por
-          unidade, cairia no modo percentual pelo caminho errado, porque grupo
-          nunca tem meta. `AbaCronograma` já passava só folhas; esta tela não. */}
       <ModalMedicao
         etapaInicial={novaMedicao}
         onFechar={() => setNovaMedicao(null)}
         projeto={projeto}
-        etapas={mensuraveis}
+        etapas={etapas}
+        itens={itens}
+        vinculos={vinculos}
         medicoes={medicoes}
         onAdicionar={onAddMedicao}
         onMudarSituacao={onUpdateProjetoSituacao}
@@ -321,7 +312,7 @@ export default function AbaMedicoes({
 
       <ModalRejeitarMedicao
         medicao={paraRejeitar}
-        nomeEtapa={etapas.find((s) => s.id === paraRejeitar?.etapaId)?.nome}
+        rotulo={paraRejeitar ? rotuloDe(paraRejeitar) : undefined}
         onFechar={() => setParaRejeitar(null)}
         ocupado={!!ocupadaId}
         onConfirmar={rejeitar}

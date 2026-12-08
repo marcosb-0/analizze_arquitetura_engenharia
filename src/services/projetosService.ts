@@ -141,6 +141,7 @@ export const projetosService = {
           etapa_ref: it.etapaRef,
           catalogo_insumo_id: it.catalogoInsumoId ?? null,
           quantidade: it.quantidade ?? null,
+          unidade: it.unidade ?? null,
           preco_unitario_base: it.precoUnitarioBase ?? null,
           ajuste_tipo: it.ajuste?.tipo ?? 'Nenhum',
           ajuste_valor: it.ajuste?.valor ?? 0,

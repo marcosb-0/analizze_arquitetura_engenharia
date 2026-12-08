@@ -236,9 +236,10 @@ begin
   insert into public.projetos (nome, cliente_id) values ('Obra guarda faturamento', v_cliente)
   returning id into v_proj;
   select id into v_centro from public.centros_custo where projeto_id = v_proj;
-  insert into public.etapas_cronograma (projeto_id, nome) values (v_proj, 'Etapa teste')
+  insert into public.itens_orcamento (projeto_id, categoria, descricao, valor_orcado, valor_contratado, modo_quantitativo)
+  values (v_proj, 'Administração', 'Item teste', 10000, 0, 'global')
   returning id into v_etapa;
-  insert into public.medicoes_obra (projeto_id, etapa_id, percentual_medido, status)
+  insert into public.medicoes_obra (projeto_id, item_orcamento_id, percentual_medido, status)
   values (v_proj, v_etapa, 10, 'Aprovada') returning id into v_med;
 
   insert into public.lancamentos_financeiros

@@ -3,18 +3,19 @@ import { buscarTudo } from './paginacao';
 import type { DesvioCategoria, EtapaAtrasada, MedicaoRecente, ResumoObra } from '../types';
 
 function medicaoFromRow(m: {
-  id: string; projeto_id: string; etapa_id: string; etapa_nome: string | null;
-  data_medicao: string; percentual_medido: number; valor_medido: number;
+  id: string; projeto_id: string; item_orcamento_id: string; etapa_nome: string;
+  data_medicao: string; percentual_medido: number | null; valor_medido: number;
   quantidade_medida: number | null; unidade: string | null;
   observacoes: string | null; status: MedicaoRecente['status'];
 }): MedicaoRecente {
   return {
     id: m.id,
     projetoId: m.projeto_id,
-    etapaId: m.etapa_id,
-    etapaNome: m.etapa_nome ?? undefined,
+    itemOrcamentoId: m.item_orcamento_id,
+    // A coluna da view guardou o nome antigo; desde a medição por item é a descrição do item.
+    itemNome: m.etapa_nome,
     dataMedicao: m.data_medicao,
-    percentualMedido: m.percentual_medido,
+    percentualMedido: m.percentual_medido ?? undefined,
     quantidadeMedida: m.quantidade_medida ?? undefined,
     unidade: m.unidade ?? undefined,
     valorMedido: m.valor_medido,

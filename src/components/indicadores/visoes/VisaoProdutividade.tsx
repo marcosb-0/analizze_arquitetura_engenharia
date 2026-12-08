@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Info } from 'lucide-react';
 import { Aviso, FaixaKpis, FileiraPilulas, Pilula } from '../../ui';
-import { quadroProdutividade, type MetaDaEtapa } from '../../../lib/indicadores/calculos';
+import { quadroProdutividade, type MetaDoItem } from '../../../lib/indicadores/calculos';
 import { decimal, inteiro, percentual, plural } from '../../../lib/indicadores/formato';
 import BlocoGrafico from '../BlocoGrafico';
 import KpiBI from '../KpiBI';
@@ -20,7 +20,7 @@ const ID_TABELA = 'bi-produtividade-metas';
  * O gráfico mostra uma unidade por vez, escolhida nas pílulas.
  */
 export default function VisaoProdutividade(ctx: ContextoVisao) {
-  const { dados, tarefas, escopo, comparar, rotuloAnterior, nomeObra, nomeFuncionario } = ctx;
+  const { dados, tarefas, escopo, comparar, rotuloAnterior, nomeObra } = ctx;
   const q = useMemo(() => quadroProdutividade(dados, tarefas, escopo), [dados, tarefas, escopo]);
   const [unidadeEscolhida, setUnidade] = useState<string | null>(null);
   const unidade = unidadeEscolhida && q.unidades.includes(unidadeEscolhida) ? unidadeEscolhida : q.unidades[0] ?? null;
@@ -28,13 +28,12 @@ export default function VisaoProdutividade(ctx: ContextoVisao) {
   const producao = unidade ? q.producao[unidade].map((b) => ({ rotulo: b.balde.rotulo, quantidade: b.quantidade })) : [];
   const tarefasSerie = q.tarefasPorBalde.map((b) => ({ rotulo: b.balde.rotulo, concluidas: b.concluidas }));
 
-  const colunas: ColunaBI<MetaDaEtapa>[] = [
-    { id: 'etapa', titulo: 'Etapa', render: (m) => m.etapa.nome, ordenar: (m) => m.etapa.nome, csv: (m) => m.etapa.nome },
-    { id: 'obra', titulo: 'Obra', render: (m) => nomeObra(m.etapa.projetoId), ordenar: (m) => nomeObra(m.etapa.projetoId), csv: (m) => nomeObra(m.etapa.projetoId) },
-    { id: 'responsavel', titulo: 'Responsável', render: (m) => nomeFuncionario(m.etapa.responsavelId), ordenar: (m) => nomeFuncionario(m.etapa.responsavelId), csv: (m) => nomeFuncionario(m.etapa.responsavelId) },
-    { id: 'unidade', titulo: 'Unidade', render: (m) => m.etapa.unidade ?? '—', ordenar: (m) => m.etapa.unidade ?? '', csv: (m) => m.etapa.unidade },
-    { id: 'prevista', titulo: 'Prevista', align: 'right', render: (m) => decimal(m.etapa.quantidadePrevista ?? 0), ordenar: (m) => m.etapa.quantidadePrevista ?? 0, csv: (m) => m.etapa.quantidadePrevista },
-    { id: 'executada', titulo: 'Executada', align: 'right', render: (m) => decimal(m.etapa.quantidadeExecutada), ordenar: (m) => m.etapa.quantidadeExecutada, csv: (m) => m.etapa.quantidadeExecutada },
+  const colunas: ColunaBI<MetaDoItem>[] = [
+    { id: 'item', titulo: 'Item', render: (m) => m.item.descricao, ordenar: (m) => m.item.descricao, csv: (m) => m.item.descricao },
+    { id: 'obra', titulo: 'Obra', render: (m) => nomeObra(m.item.projetoId), ordenar: (m) => nomeObra(m.item.projetoId), csv: (m) => nomeObra(m.item.projetoId) },
+    { id: 'unidade', titulo: 'Unidade', render: (m) => m.item.unidade ?? '—', ordenar: (m) => m.item.unidade ?? '', csv: (m) => m.item.unidade },
+    { id: 'prevista', titulo: 'Contratada', align: 'right', render: (m) => decimal(m.item.quantidade ?? 0), ordenar: (m) => m.item.quantidade ?? 0, csv: (m) => m.item.quantidade },
+    { id: 'executada', titulo: 'Executada', align: 'right', render: (m) => decimal(m.executada), ordenar: (m) => m.executada, csv: (m) => m.executada },
     { id: 'pct', titulo: 'Execução', align: 'right', render: (m) => percentual(m.percentual), ordenar: (m) => m.percentual, csv: (m) => m.percentual },
     { id: 'periodo', titulo: 'No período', align: 'right', render: (m) => decimal(m.noPeriodo), ordenar: (m) => m.noPeriodo, csv: (m) => m.noPeriodo },
     { id: 'ritmo', titulo: 'Ritmo (por dia)', align: 'right', render: (m) => decimal(m.ritmo), ordenar: (m) => m.ritmo, csv: (m) => m.ritmo },
@@ -55,7 +54,7 @@ export default function VisaoProdutividade(ctx: ContextoVisao) {
         <KpiBI
           rotulo="Execução das metas"
           valor={percentual(q.execucaoMetas)}
-          detalhe={q.metas.length > 0 ? `Média de ${plural(q.metas.length, 'etapa', 'etapas')} com meta quantitativa` : 'Nenhuma etapa com meta quantitativa'}
+          detalhe={q.metas.length > 0 ? `Média de ${plural(q.metas.length, 'item', 'itens')} com quantidade` : 'Nenhum item com quantidade'}
           onClick={() => rolarPara(ID_TABELA)}
         />
         <KpiBI
@@ -118,15 +117,15 @@ export default function VisaoProdutividade(ctx: ContextoVisao) {
 
       <TabelaBI
         id={ID_TABELA}
-        titulo="Metas quantitativas por etapa"
+        titulo="Metas quantitativas por item"
         descricao="Executado acumulado (posição) e o que foi produzido no período."
         linhas={q.metas}
         colunas={colunas}
-        chave={(m) => m.etapa.id}
-        onAbrir={(m) => ctx.abrirObra(m.etapa.projetoId)}
-        rotuloAbrir={(m) => `Abrir obra ${nomeObra(m.etapa.projetoId)}`}
+        chave={(m) => m.item.id}
+        onAbrir={(m) => ctx.abrirObra(m.item.projetoId)}
+        rotuloAbrir={(m) => `Abrir obra ${nomeObra(m.item.projetoId)}`}
         arquivo={`produtividade_${escopo.intervalo.de}_${escopo.intervalo.ate}.csv`}
-        vazio="Nenhuma etapa do recorte tem meta em quantidade (m², m³, un). Cadastre a meta na etapa do cronograma."
+        vazio="Nenhum item do recorte tem quantidade (m², m³, un). Informe unidade e quantidade no orçamento da obra."
         ordemInicial={{ coluna: 'periodo', direcao: 'desc' }}
       />
 

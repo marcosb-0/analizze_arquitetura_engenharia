@@ -142,7 +142,9 @@ function FormularioVinculo({
     const item = buildOrcamentoItem({
       projetoId,
       categoria,
-      descricao: `${insumo.descricao} (${qtd} ${insumo.unidade})`,
+      descricao: insumo.descricao,
+      unidade: insumo.unidade,
+      quantidade: qtd,
       valorOrcado: qtd * precoFinal,
       valorContratado: jaContratado ? qtd * precoFinal : 0,
       fornecedorId: fornecedorId || undefined,

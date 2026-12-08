@@ -26,6 +26,11 @@ describe('grupos do orçamento viram etapas na conversão', () => {
     expect(buildStages('2026-01-01', '2026-07-01', '', [])).toHaveLength(5);
   });
 
+  it('unidade e quantidade vão como campos, não na descrição', () => {
+    const [r] = itensDaProposta([item('a')], 0, undefined, []);
+    expect(r).toMatchObject({ descricao: 'a', unidade: 'un', quantidade: 1 });
+  });
+
   it('cada item vai para a etapa do seu grupo; sem grupo fica sem vínculo', () => {
     const r = itensDaProposta([item('a', 'g2'), item('b'), item('c', 'g1')], 0, undefined, grupos);
     expect(r.map((i) => i.etapaRef)).toEqual([1, null, 0]);

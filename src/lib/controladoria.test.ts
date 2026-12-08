@@ -44,7 +44,7 @@ describe('Controladoria', () => {
 
   it('reúne fatos dos pilares sem somá-los como um único custo', () => {
     const propostas = [{ id: 'p1', numero: 'P-1', status: 'Enviada', valorEstimado: 90, dataEnvio: '2026-09-18' }] as FontesControladoria['propostas'];
-    const medicoesRecentes = [{ id: 'm1', projetoId: 'o1', dataMedicao: '2026-09-19', etapaNome: 'Fundação', status: 'Aprovada', valorMedido: 40 }] as FontesControladoria['medicoesRecentes'];
+    const medicoesRecentes = [{ id: 'm1', projetoId: 'o1', dataMedicao: '2026-09-19', itemNome: 'Fundação', status: 'Aprovada', valorMedido: 40 }] as FontesControladoria['medicoesRecentes'];
     const compromissos = [{ id: 'c1', projetoId: 'o1', etapaId: 'e1', descricao: 'Concreto', valor: 30, criadoEm: '2026-09-20T10:00:00' }];
     const quadro = montarControladoria({ ...fontesVazias, propostas, medicoesRecentes, compromissos });
     expect(quadro.fatos.map((f) => f.origem)).toEqual(['Operação', 'Operação', 'Comercial']);

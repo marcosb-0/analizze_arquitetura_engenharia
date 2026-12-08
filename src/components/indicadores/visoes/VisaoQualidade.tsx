@@ -27,7 +27,7 @@ export default function VisaoQualidade(ctx: ContextoVisao) {
   const colunas: ColunaBI<Rejeitada>[] = [
     { id: 'data', titulo: 'Data', render: (m) => formatarDataBR(m.data), ordenar: (m) => m.data, csv: (m) => m.data },
     { id: 'obra', titulo: 'Obra', render: (m) => nomeObra(m.projetoId), ordenar: (m) => nomeObra(m.projetoId), csv: (m) => nomeObra(m.projetoId) },
-    { id: 'etapa', titulo: 'Etapa', render: (m) => m.etapaNome ?? '—', ordenar: (m) => m.etapaNome ?? '', csv: (m) => m.etapaNome },
+    { id: 'item', titulo: 'Item', render: (m) => m.itemNome ?? '—', ordenar: (m) => m.itemNome ?? '', csv: (m) => m.itemNome },
     { id: 'avanco', titulo: 'Avanço informado', align: 'right', render: (m) => percentual(m.percentual, 1), ordenar: (m) => m.percentual, csv: (m) => m.percentual },
     { id: 'quantidade', titulo: 'Quantidade', align: 'right', render: (m) => (m.quantidade === undefined ? '—' : `${decimal(m.quantidade)} ${m.unidade ?? ''}`), csv: (m) => m.quantidade },
     { id: 'motivo', titulo: 'Motivo da rejeição', render: (m) => <span className="whitespace-normal">{m.motivo || '—'}</span>, csv: (m) => m.motivo },

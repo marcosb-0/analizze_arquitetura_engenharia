@@ -19,6 +19,7 @@ import ModalItemOrcamento from './ModalItemOrcamento';
 import ModalVinculo, { AlvoVinculo } from './ModalVinculo';
 import type { DadosDaObra } from './useDadosDaObra';
 import { ALVO, Alternador, Button, CHIP, Card, Chip, FOCO, FaixaKpis, IconButton, Kpi, SECAO_ESPACO, Secao, TableWrap, Td, Th, Titulo, Typography } from '../ui';
+import { formatarQuantidade } from '../../lib/medicaoQuantidade';
 import { rotuloCategoriaCusto } from '../../constants/categorias';
 
 interface Props {
@@ -293,6 +294,11 @@ export default function AbaOrcamento({
                         </Td>
                         <Td>
                           <div className="font-semibold text-slate-800 leading-normal">{item.descricao}</div>
+                          <Typography type="body-xs" color="muted">
+                            {item.modoQuantitativo === 'global'
+                              ? 'Global · medido em %'
+                              : `${formatarQuantidade(item.quantidade ?? 0, item.unidade)} · ${item.modoQuantitativo === 'fechado' ? 'fechado' : 'aberto'}`}
+                          </Typography>
                           {fornecedor && (
                             <Chip tom="informativo" className="mt-1 px-2 py-0.5">
                               {fornecedor}

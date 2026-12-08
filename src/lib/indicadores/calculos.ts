@@ -11,7 +11,7 @@ import {
   type Balde,
   type Intervalo,
 } from './periodo';
-import type { ContratoBI, DadosBI, EtapaBI, FaturamentoBI, FiltrosBI, MedicaoBI } from './tipos';
+import type { ContratoBI, DadosBI, EtapaBI, FaturamentoBI, FiltrosBI, ItemBI, MedicaoBI } from './tipos';
 
 /**
  * Os números do painel de indicadores — funções puras sobre as linhas de
@@ -357,18 +357,30 @@ function mediaDaObra(etapas: EtapaBI[], valorDaEtapa: (e: EtapaBI) => number | n
 
 /**
  * Executado acumulado de cada etapa até cada dia, a partir dos boletins
- * aprovados. É `least(100, Σ percentual_medido)` de `v_etapas_cronograma`,
- * só que cortado na data — no dia de hoje os dois dão o mesmo número.
+ * aprovados: valor medido dos itens vinculados ÷ valor vinculado, com os pesos
+ * do vínculo. É a conta de `v_etapas_cronograma`, só que cortada na data; no dia
+ * de hoje as duas dão o mesmo número. O valor sai do percentual do item, e não de
+ * `m.valor`, que é 0 para quem não lê `medicao_item_orcamento`.
  */
-function executadoAte(medicoes: MedicaoBI[]): (etapaId: string, d: string) => number {
-  const porEtapa = new Map<string, MedicaoBI[]>();
+function executadoAte(medicoes: MedicaoBI[], dados: Pick<DadosBI, 'itens' | 'vinculos'>): (etapaId: string, d: string) => number {
+  const itemPorId = new Map(dados.itens.map((i) => [i.id, i]));
+  const aprovadasDoItem = new Map<string, MedicaoBI[]>();
   for (const m of medicoes) {
-    if (m.status !== 'Aprovada') continue;
-    const lista = porEtapa.get(m.etapaId) ?? [];
-    lista.push(m);
-    porEtapa.set(m.etapaId, lista);
+    if (m.status === 'Aprovada') aprovadasDoItem.set(m.itemOrcamentoId, [...(aprovadasDoItem.get(m.itemOrcamentoId) ?? []), m]);
   }
-  return (etapaId, d) => Math.min(100, soma((porEtapa.get(etapaId) ?? []).filter((m) => m.data <= d), (m) => m.percentual));
+  const vinculosDaEtapa = new Map<string, DadosBI['vinculos']>();
+  for (const v of dados.vinculos) vinculosDaEtapa.set(v.etapaId, [...(vinculosDaEtapa.get(v.etapaId) ?? []), v]);
+
+  return (etapaId, d) => {
+    const vinculos = vinculosDaEtapa.get(etapaId) ?? [];
+    const valorDoItem = (id: string) => itemPorId.get(id)?.valorOrcado ?? 0;
+    const base = soma(vinculos, (v) => (v.pesoPercentual / 100) * valorDoItem(v.itemId));
+    if (base <= 0) return 0;
+    const medido = soma(vinculos, (v) =>
+      (v.pesoPercentual / 100) *
+      soma((aprovadasDoItem.get(v.itemId) ?? []).filter((m) => m.data <= d), (m) => (m.percentual / 100) * valorDoItem(v.itemId)));
+    return Math.min(100, (100 * medido) / base);
+  };
 }
 
 export interface EtapaComPrazo {
@@ -413,7 +425,7 @@ export function quadroPrazos(dados: DadosBI, e: Escopo, hoje: string): QuadroPra
   // "avanço médio", que é média simples entre obras do avanço ponderado de cada.
   const porObra = new Map<string, EtapaBI[]>();
   for (const x of etapas) porObra.set(x.projetoId, [...(porObra.get(x.projetoId) ?? []), x]);
-  const executado = executadoAte(dados.medicoes.filter((m) => e.obras.has(m.projetoId)));
+  const executado = executadoAte(dados.medicoes.filter((m) => e.obras.has(m.projetoId)), dados);
   const mediaEntreObras = (porEtapa: (x: EtapaBI) => number | null) => {
     const valores = [...porObra.values()].map((lista) => mediaDaObra(lista, porEtapa)).filter((v): v is number => v !== null);
     return valores.length > 0 ? soma(valores, (v) => v) / valores.length : null;
@@ -457,8 +469,11 @@ export function quadroPrazos(dados: DadosBI, e: Escopo, hoje: string): QuadroPra
 // Produtividade
 // ------------------------------------------------------------------
 
-export interface MetaDaEtapa {
-  etapa: EtapaBI;
+/** A meta é a quantidade do item do orçamento (medição por item, 07/dez/2026). */
+export interface MetaDoItem {
+  item: ItemBI;
+  /** Quantidade aprovada até hoje. */
+  executada: number;
   /** 0–100+ (a quantidade executada não tem teto — overrun aparece). */
   percentual: number;
   noPeriodo: number;
@@ -470,7 +485,7 @@ export interface QuadroProdutividade {
   boletinsAprovados: Comparado;
   /** Média do percentual de execução das metas quantitativas. */
   execucaoMetas: number | null;
-  metas: MetaDaEtapa[];
+  metas: MetaDoItem[];
   unidades: string[];
   /** Produção aprovada por fatia de tempo, por unidade — nunca somadas entre si. */
   producao: Record<string, { balde: Balde; quantidade: number }[]>;
@@ -489,13 +504,19 @@ export function quadroProdutividade(dados: DadosBI, tarefas: Tarefa[], e: Escopo
   const atuais = noIntervalo(e.intervalo);
   const dias = duracaoEmDias(e.intervalo);
 
-  const porEtapaNoPeriodo = new Map<string, number>();
-  for (const m of atuais) if (m.quantidade !== undefined) porEtapaNoPeriodo.set(m.etapaId, (porEtapaNoPeriodo.get(m.etapaId) ?? 0) + m.quantidade);
-  const metas = dados.etapas
-    .filter((x) => e.obras.has(x.projetoId) && (x.quantidadePrevista ?? 0) > 0)
-    .map((etapa) => {
-      const noPeriodo = porEtapaNoPeriodo.get(etapa.id) ?? 0;
-      return { etapa, percentual: (etapa.quantidadeExecutada / etapa.quantidadePrevista!) * 100, noPeriodo, ritmo: noPeriodo / dias };
+  const somaPorItem = (lista: MedicaoBI[]) => {
+    const r = new Map<string, number>();
+    for (const m of lista) if (m.quantidade !== undefined) r.set(m.itemOrcamentoId, (r.get(m.itemOrcamentoId) ?? 0) + m.quantidade);
+    return r;
+  };
+  const noPeriodoDoItem = somaPorItem(atuais);
+  const executadaDoItem = somaPorItem(aprovadas);
+  const metas = dados.itens
+    .filter((i) => e.obras.has(i.projetoId) && (i.quantidade ?? 0) > 0)
+    .map((item) => {
+      const noPeriodo = noPeriodoDoItem.get(item.id) ?? 0;
+      const executada = executadaDoItem.get(item.id) ?? 0;
+      return { item, executada, percentual: (executada / item.quantidade!) * 100, noPeriodo, ritmo: noPeriodo / dias };
     })
     .sort((a, b) => b.noPeriodo - a.noPeriodo || a.percentual - b.percentual);
 

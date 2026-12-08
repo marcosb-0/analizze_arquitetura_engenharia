@@ -57,7 +57,7 @@ export function montarControladoria(fontes: FontesControladoria) {
       origem: 'Comercial' as const, valor: p.valorEstimado, propostaId: p.id,
     })),
     ...fontes.medicoesRecentes.map((m) => ({
-      id: `medicao:${m.id}`, data: m.dataMedicao, titulo: `Medição ${m.status.toLowerCase()} · ${m.etapaNome ?? 'Geral'}`,
+      id: `medicao:${m.id}`, data: m.dataMedicao, titulo: `Medição ${m.status.toLowerCase()} · ${m.itemNome}`,
       origem: 'Operação' as const, valor: m.valorMedido, projetoId: m.projetoId,
     })),
     ...fontes.compromissos.map((c) => ({

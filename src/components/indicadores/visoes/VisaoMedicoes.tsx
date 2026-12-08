@@ -38,7 +38,7 @@ export default function VisaoMedicoes(ctx: ContextoVisao) {
   const colunas: ColunaBI<MedicaoBI>[] = [
     { id: 'data', titulo: 'Data', render: (m) => formatarDataBR(m.data), ordenar: (m) => m.data, csv: (m) => m.data },
     { id: 'obra', titulo: 'Obra', render: (m) => nomeObra(m.projetoId), ordenar: (m) => nomeObra(m.projetoId), csv: (m) => nomeObra(m.projetoId) },
-    { id: 'etapa', titulo: 'Etapa', render: (m) => m.etapaNome ?? '—', ordenar: (m) => m.etapaNome ?? '', csv: (m) => m.etapaNome },
+    { id: 'item', titulo: 'Item', render: (m) => m.itemNome ?? '—', ordenar: (m) => m.itemNome ?? '', csv: (m) => m.itemNome },
     { id: 'avanco', titulo: 'Avanço', align: 'right', render: (m) => percentual(m.percentual, 1), ordenar: (m) => m.percentual, csv: (m) => m.percentual },
     {
       id: 'quantidade', titulo: 'Quantidade', align: 'right',

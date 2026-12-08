@@ -865,6 +865,9 @@ type ItemOrcamentoRow = {
   valor_contratado: number;
   fornecedor_id: string | null;
   catalogo_insumo_id: string | null;
+  unidade: string | null;
+  quantidade: number | null;
+  modo_quantitativo: 'fechado' | 'aberto' | 'global';
   created_at: string;
   updated_at: string;
 }
@@ -930,13 +933,14 @@ type EtapaOrcamentoVinculoRow = {
 type MedicaoObraRow = {
   id: string;
   projeto_id: string;
-  etapa_id: string;
+  /** Desde a medição por item (07/dez/2026) o boletim é de UM item do orçamento. */
+  item_orcamento_id: string;
+  /** Legado da medição por etapa; sempre null em boletim novo. */
+  etapa_id: string | null;
   data_medicao: string;
-  percentual_medido: number;
-  /**
-   * Quanto foi executado NESTE boletim — incremento, não leitura acumulada.
-   * Null quando a etapa não tem meta (20260815100000).
-   */
+  /** Só em item `global`; null em item medido por quantidade. */
+  percentual_medido: number | null;
+  /** Quanto foi executado NESTE boletim, na unidade do item. Null em item `global`. */
   quantidade_medida: number | null;
   observacoes: string | null;
   criado_por: string | null;
@@ -1361,7 +1365,7 @@ export type Database = {
         MedicaoObraRow,
         ComDefaultDoBanco<
           WithOptionalId<MedicaoObraRow, 'id' | 'created_at'>,
-          'status' | 'data_medicao' | 'percentual_medido' | 'quantidade_medida'
+          'status' | 'data_medicao'
         >
       >;
       medicao_item_orcamento: Table<MedicaoItemOrcamentoRow, never>;
@@ -1529,17 +1533,18 @@ export type Database = {
         Row: {
           id: string;
           projeto_id: string;
-          etapa_id: string;
-          /** Null quando a etapa foi apagada (o join é `left`). */
-          etapa_nome: string | null;
+          etapa_id: string | null;
+          /** Desde a medição por item, é a DESCRIÇÃO DO ITEM (o nome da coluna ficou). */
+          etapa_nome: string;
           data_medicao: string;
-          percentual_medido: number;
+          percentual_medido: number | null;
           quantidade_medida: number | null;
-          /** Vem da ETAPA, não do boletim: é a meta que define a linguagem. */
+          /** Unidade do item. */
           unidade: string | null;
           observacoes: string | null;
           status: MedicaoObraRow['status'];
           valor_medido: number;
+          item_orcamento_id: string;
         };
         Relationships: never[];
       };
