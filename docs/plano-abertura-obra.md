@@ -454,3 +454,31 @@ Sem biblioteca nova e sem migração.
 **Conteúdo:** timbre da empresa, obra (código, nome, cliente, endereço), data, clima por turno, efetivo (própria/terceirizada e total), equipamentos, atividades (com a etapa), ocorrências, fotos e assinaturas.
 
 **Decisões (08/dez):** dia (botão no RDO) e período (na lista, um RDO por página); rascunho imprime com a faixa "Rascunho — sujeito a alteração"; fotos em grade de 3; assinam o responsável pela obra e a fiscalização/cliente. O estilo de papel fica isento do `estilo.test.ts`, como o da proposta e do contrato.
+
+### 7.10 Mapa de fornecimento (08/dez)
+
+Nome ambíguo; o mapa de cotação por insumo já existe (`catalogo/MapaCotacoes.tsx`). Leituras possíveis:
+- (a) Mapa de concorrência por pedido: vários fornecedores lado a lado para um rascunho de Compras, e escolher o vencedor (reusa `cotacoes_fornecedor`).
+- (b) Cronograma de entregas: quando cada material precisa chegar (explosão de insumos × datas das etapas) contra os pedidos emitidos.
+- (c) Quem fornece o quê em cada obra: matriz fornecedor × insumo.
+
+**Decisão (08/dez):** (a), concorrência por pedido.
+
+### 7.11 Férias (08/dez)
+
+Sem tabela de imposto: período aquisitivo e concessivo a partir de `data_admissao`, saldo de dias (CLT art. 130 reduz pelos dias de falta, e `presencas` já tem as faltas), programação e aviso de concessivo vencendo.
+O valor (1/3 constitucional, abono, INSS/IRRF sobre férias) depende das mesmas tabelas do holerite.
+
+**Decisão (08/dez):** só controle.
+
+### 7.12 Holerite (08/dez)
+
+O §1 deste plano condiciona holerite à conversa com o contador. As tabelas de INSS, IRRF e FGTS de 2026 não podem sair de memória.
+- Se a contabilidade emite o holerite: o menor correto é guardar o PDF por funcionário e competência. Os documentos do funcionário hoje só têm nome e arquivo, sem tipo nem competência.
+- Se o app calcula: tabelas como dado com vigência, editáveis em Configurações e conferidas pelo usuário, e validação contra um holerite real do contador antes de dar por feito.
+- Acesso: admin e financeiro. Não há login do funcionário ligado à ficha, então não há autoatendimento.
+- O ponto segue separado e bloqueado.
+
+**Decisão (08/dez):** a contabilidade emite; o app guarda o PDF por funcionário e competência, sem cálculo.
+
+**Ordem proposta:** férias (controle), mapa, holerite por último.
