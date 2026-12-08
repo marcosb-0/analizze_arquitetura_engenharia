@@ -69,7 +69,6 @@ describe('o que cada papel enxerga', () => {
       'empresa',
       'documentos',
       'configuracoes',
-      'acessos',
     ]);
     expect(['Comercial', 'Operação', 'Financeiro', 'Administração'].map(
       (nome) => screen.getByRole('heading', { name: nome }).textContent

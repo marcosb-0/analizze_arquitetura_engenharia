@@ -57,9 +57,6 @@ export default function PropostasConectado() {
   } = usePropostasDados();
   const {
     modelos,
-    handleAddModelo,
-    handleUpdateModelo,
-    handleAposentarModelo,
   } = useModelosTextoDados();
   const { contratos } = useContratosDados();
   const { clientes } = useClientesDados();
@@ -112,12 +109,9 @@ export default function PropostasConectado() {
       onUpdate: handleUpdateSecao,
       onRemove: handleRemoveSecao,
       onReordenar: handleReordenarSecao,
-      onAddModelo: handleAddModelo,
-      onUpdateModelo: handleUpdateModelo,
-      onAposentarModelo: handleAposentarModelo,
     }),
     [handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao,
-     handleReordenarSecao, handleAddModelo, handleUpdateModelo, handleAposentarModelo]
+     handleReordenarSecao]
   );
 
   /**

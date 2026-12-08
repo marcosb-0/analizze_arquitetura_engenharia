@@ -70,5 +70,15 @@ export function useGruposCatalogo() {
     return criado;
   }, []);
 
-  return { grupos: atual.grupos, criarGrupo };
+  const renomearGrupo = useCallback(async (id: string, nome: string) => {
+    const salvo = await catalogoService.renomearGrupo(id, nome);
+    publicar({ grupos: ordenar(estado.grupos.map((g) => (g.id === id ? salvo : g))), carregado: true });
+  }, []);
+
+  const excluirGrupo = useCallback(async (id: string) => {
+    await catalogoService.excluirGrupo(id);
+    publicar({ grupos: estado.grupos.filter((g) => g.id !== id), carregado: true });
+  }, []);
+
+  return { grupos: atual.grupos, criarGrupo, renomearGrupo, excluirGrupo };
 }

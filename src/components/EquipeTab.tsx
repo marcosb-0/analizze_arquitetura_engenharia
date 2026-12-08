@@ -239,7 +239,6 @@ function EquipeTab({
             parametros={parametros}
             obrasResponsavel={projetos.filter((p) => p.responsavelInternoId === selectedFunc.id).length}
             onEditar={() => abrirFormulario(selectedFunc.id)}
-            onVerCustos={onVerCustos}
             onUpdateStatus={onUpdateStatusFuncionario}
             onUpdateSalario={onUpdateSalarioFuncionario}
             onUploadDocumento={onUploadFuncionarioDocumento}

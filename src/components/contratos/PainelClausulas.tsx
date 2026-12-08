@@ -21,9 +21,6 @@ interface Props {
   ) => Promise<boolean>;
   onRemove: (id: string) => Promise<void>;
   onReordenar: (id: string, direcao: -1 | 1) => Promise<void>;
-  onAddModelo: Parameters<typeof DrawerModelos>[0]['onAddModelo'];
-  onUpdateModelo: Parameters<typeof DrawerModelos>[0]['onUpdateModelo'];
-  onAposentarModelo: Parameters<typeof DrawerModelos>[0]['onAposentarModelo'];
 }
 
 /**
@@ -51,9 +48,6 @@ export default function PainelClausulas({
   onUpdate,
   onRemove,
   onReordenar,
-  onAddModelo,
-  onUpdateModelo,
-  onAposentarModelo,
 }: Props) {
   const [tituloNovo, setTituloNovo] = useState('');
   const [biblioteca, setBiblioteca] = useState(false);
@@ -219,9 +213,6 @@ export default function PainelClausulas({
         modelos={modelos}
         escopo="contrato"
         onInserir={(modelo) => onInserirModelo(contratoId, modelo)}
-        onAddModelo={onAddModelo}
-        onUpdateModelo={onUpdateModelo}
-        onAposentarModelo={onAposentarModelo}
       />
     </Card>
   );

@@ -90,7 +90,7 @@ interface Acoes {
   registrarMedicao: (med: NovaMedicao, fotos: File[]) => Promise<MedicaoObra | null>;
   aprovarMedicao: (medicaoId: string, permitirOverrun?: boolean) => Promise<'ok' | 'overrun' | 'error'>;
   rejeitarMedicao: (medicaoId: string, motivo: string) => Promise<boolean>;
-  renomearCategoriaDocumento: (id: string, patch: { nome?: string; cor?: CorCategoriaDocumento }) => Promise<void>;
+  renomearCategoriaDocumento: (id: string, patch: { nome?: string; cor?: CorCategoriaDocumento }) => Promise<boolean>;
 }
 
 const AcoesCtx = createContext<Acoes | null>(null);
@@ -422,8 +422,9 @@ export function AcoesProvider({ children }: { children: ReactNode }) {
   // inteira, que é o que o usuário entende por "renomear".
   const renomearCategoriaDocumento = useCallback(
     async (id: string, patch: { nome?: string; cor?: CorCategoriaDocumento }) => {
-      await handleUpdateCategoria(id, patch);
-      if (patch.nome) await refetchDocumentos();
+      const ok = await handleUpdateCategoria(id, patch);
+      if (ok && patch.nome) await refetchDocumentos();
+      return ok;
     },
     [handleUpdateCategoria, refetchDocumentos]
   );

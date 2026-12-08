@@ -65,7 +65,7 @@ const CATEGORIA_COLOR_CLASSES: Record<string, { badge: string; iconActive: strin
   pink: { badge: 'bg-pink-50 text-pink-700 border-pink-100', iconActive: 'text-pink-600', iconInactive: 'text-pink-600', solid: 'text-pink-500', dot: 'bg-pink-500' },
   slate: { badge: 'bg-slate-50 text-slate-800 border-slate-200/50', iconActive: 'text-slate-500', iconInactive: 'text-slate-500', solid: 'text-slate-500', dot: 'bg-slate-500' },
 };
-const colorClassesFor = (cor: string) => CATEGORIA_COLOR_CLASSES[cor] ?? CATEGORIA_COLOR_CLASSES.slate;
+export const colorClassesFor = (cor: string) => CATEGORIA_COLOR_CLASSES[cor] ?? CATEGORIA_COLOR_CLASSES.slate;
 
 /** O tom de cada situação de validade — os mesmos três do resto do app. */
 const TOM_VALIDADE_DOC: Record<string, TomChip> = {
@@ -80,7 +80,7 @@ const TOM_VALIDADE_DOC: Record<string, TomChip> = {
 // justamente na aba em que planta é o documento mais comum.
 const ACCEPT_ATTR = [...TIPOS_ACEITOS, '.dwg', '.dxf', '.rvt'].join(',');
 
-function ColorSwatchPicker({ value, onChange }: { value: string; onChange: (cor: CorCategoriaDocumento) => void }) {
+export function ColorSwatchPicker({ value, onChange }: { value: string; onChange: (cor: CorCategoriaDocumento) => void }) {
   return (
     <div className="flex flex-wrap gap-1.5 px-0.5">
       {CORES_CATEGORIA_DOCUMENTO.map((cor) => (

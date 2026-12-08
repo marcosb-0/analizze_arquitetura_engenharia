@@ -4,15 +4,15 @@ import { useAcessosDados, useFuncionariosDados } from '../../contexts/DadosConte
 
 const AcessosTab = lazy(() => import('../AcessosTab'));
 
-export default function AcessosConectado() {
+export default function AcessosConectado({ embutido = false }: { embutido?: boolean }) {
   return (
     <RequireRole allow={['admin']}>
-      <AcessosInterno />
+      <AcessosInterno embutido={embutido} />
     </RequireRole>
   );
 }
 
-function AcessosInterno() {
+function AcessosInterno({ embutido }: { embutido: boolean }) {
   const { acessos, loading, handleUpdateRole, handleToggleActive, handleUpdateFuncionarioLink } =
     useAcessosDados();
   const { funcionarios } = useFuncionariosDados();
@@ -25,6 +25,7 @@ function AcessosInterno() {
       onUpdateRole={handleUpdateRole}
       onToggleActive={handleToggleActive}
       onUpdateFuncionarioLink={handleUpdateFuncionarioLink}
+      embutido={embutido}
     />
   );
 }

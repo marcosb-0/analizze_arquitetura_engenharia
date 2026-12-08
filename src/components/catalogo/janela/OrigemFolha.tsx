@@ -44,7 +44,7 @@ export default function OrigemFolha({ insumo }: { insumo: InsumoCatalogo }) {
             {maior.custo.jornada.toLocaleString('pt-BR')} h = {formatBRL(maior.custo.custoHora)}
           </span>
           . Encargos e jornada em{' '}
-          <a className="font-semibold text-blue-600 underline" href="/equipe?secao=custos">Equipe › Custo da mão de obra</a>.
+          <a className="font-semibold text-blue-600 underline" href="/configuracoes?secao=custos">Configurações › Mão de obra</a>.
         </>
       ) : (
         <>O preço vem da folha de pagamento dos funcionários ativos vinculados a este cargo, em Equipe.</>

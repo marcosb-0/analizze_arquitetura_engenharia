@@ -126,7 +126,7 @@ export default function AjusteIndice({
 
       <Typography type="body-xs" color="muted" className="leading-relaxed">
         Os dois campos são o mesmo número: jornada de {numero(jornadaDiaria, 1)} h/dia por pessoa,
-        configurada em Financeiro › Custo da mão de obra própria.
+        configurada em Configurações › Mão de obra.
       </Typography>
 
       <Field className="space-y-1" id="ajuste-motivo" label="Motivo do ajuste">

@@ -31,9 +31,6 @@ export default function ContratosConectado() {
   const { empresa } = useEmpresaConfigDados();
   const {
     modelos,
-    handleAddModelo,
-    handleUpdateModelo,
-    handleAposentarModelo,
   } = useModelosTextoDados();
   const { navigateTab } = useNavegacao();
 
@@ -57,12 +54,9 @@ export default function ContratosConectado() {
       onUpdate: handleUpdateClausula,
       onRemove: handleRemoveClausula,
       onReordenar: handleReordenarClausula,
-      onAddModelo: handleAddModelo,
-      onUpdateModelo: handleUpdateModelo,
-      onAposentarModelo: handleAposentarModelo,
     }),
     [handleAddClausula, handleInserirModeloNoContrato, handleUpdateClausula, handleRemoveClausula,
-     handleReordenarClausula, handleAddModelo, handleUpdateModelo, handleAposentarModelo]
+     handleReordenarClausula]
   );
 
   return (

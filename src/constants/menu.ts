@@ -13,7 +13,6 @@ import {
   LayoutDashboard,
   ListChecks,
   Ruler,
-  ShieldCheck,
   Settings,
   Truck,
   UserSquare2,
@@ -94,7 +93,6 @@ export const MENU: readonly GrupoDeMenu[] = [
     itens: [
       { aba: 'documentos', icone: FolderLock },
       { aba: 'configuracoes', icone: Settings },
-      { aba: 'acessos', icone: ShieldCheck },
     ],
   },
 ];

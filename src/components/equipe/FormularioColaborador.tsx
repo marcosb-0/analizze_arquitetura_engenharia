@@ -478,7 +478,7 @@ export default function FormularioColaborador({
 
       {/* Custo além do salário. Vive na ficha porque varia por pessoa — meio
           período, PJ, quem recebe vale e quem não recebe. O padrão da empresa
-          fica em Equipe › Custo da mão de obra; aqui só se escreve o que difere. */}
+          fica em Configurações › Mão de obra; aqui só se escreve o que difere. */}
       <Bloco
         id="ficha-bloco-custo"
         titulo="Remuneração e custo"

@@ -81,7 +81,6 @@ interface Props {
   /** Obras em que a pessoa é o responsável interno — pesa no aviso de desligar. */
   obrasResponsavel: number;
   onEditar: () => void;
-  onVerCustos?: () => void;
   onUpdateStatus: (id: string, status: Funcionario['status']) => Promise<boolean>;
   onUpdateSalario: (id: string, salarioBase: number | null) => Promise<boolean>;
   onUploadDocumento: (funcionarioId: string, file: File, validade: string | null) => Promise<boolean>;
@@ -111,7 +110,6 @@ export default function FichaColaborador({
   parametros,
   obrasResponsavel,
   onEditar,
-  onVerCustos,
   onUpdateStatus,
   onUpdateSalario,
   onUploadDocumento,
@@ -340,11 +338,9 @@ export default function FichaColaborador({
               <AlertTriangle size={12} className="mt-0.5 shrink-0" aria-hidden />
               <span>
                 Custo por hora indisponível: informe os encargos na ficha ou o padrão da empresa em{' '}
-                {onVerCustos ? (
-                  <button type="button" onClick={onVerCustos} className="underline underline-offset-2 hover:text-amber-700">
-                    Custo da mão de obra
-                  </button>
-                ) : 'Custo da mão de obra'}
+                <a href="/configuracoes?secao=custos" className="underline underline-offset-2 hover:text-amber-700">
+                  Configurações › Mão de obra
+                </a>
                 .
               </span>
             </Typography>

@@ -20,9 +20,6 @@ interface Props {
   ) => Promise<boolean>;
   onRemove: (id: string) => Promise<void>;
   onReordenar: (id: string, direcao: -1 | 1) => Promise<void>;
-  onAddModelo: Parameters<typeof DrawerModelos>[0]['onAddModelo'];
-  onUpdateModelo: Parameters<typeof DrawerModelos>[0]['onUpdateModelo'];
-  onAposentarModelo: Parameters<typeof DrawerModelos>[0]['onAposentarModelo'];
 }
 
 /**
@@ -45,9 +42,6 @@ export default function PainelDescritivo({
   onUpdate,
   onRemove,
   onReordenar,
-  onAddModelo,
-  onUpdateModelo,
-  onAposentarModelo,
 }: Props) {
   const [tituloNovo, setTituloNovo] = useState('');
   const [posicaoNova, setPosicaoNova] = useState<PosicaoSecao>('antes');
@@ -228,9 +222,6 @@ export default function PainelDescritivo({
         onFechar={() => setBiblioteca(false)}
         modelos={modelos}
         onInserir={(modelo) => onInserirModelo(propostaId, modelo)}
-        onAddModelo={onAddModelo}
-        onUpdateModelo={onUpdateModelo}
-        onAposentarModelo={onAposentarModelo}
       />
     </Secao>
   );

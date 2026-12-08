@@ -835,4 +835,28 @@ export const catalogoService = {
     const [criado] = garantirEscrita(data, semPermissao('criar grupos no catálogo'));
     return { id: criado.id, nome: criado.nome };
   },
+
+  async renomearGrupo(id: string, nome: string): Promise<GrupoCatalogo> {
+    const { data, error } = await supabase
+      .from('catalogo_grupos')
+      .update({ nome: nome.trim() })
+      .eq('id', id)
+      .select('id, nome');
+    if (error) {
+      if (error.code === '23505') throw new Error(`Já existe um grupo chamado "${nome.trim()}".`);
+      throw error;
+    }
+    const [salvo] = garantirEscrita(data, semPermissao('renomear grupos do catálogo'));
+    return { id: salvo.id, nome: salvo.nome };
+  },
+
+  /** O FK de `catalogo_insumos.grupo_id` é `restrict`: grupo em uso volta 23503. */
+  async excluirGrupo(id: string): Promise<void> {
+    const { data, error } = await supabase.from('catalogo_grupos').delete().eq('id', id).select('id');
+    if (error) {
+      if (error.code === '23503') throw new Error('O grupo tem insumos. Mova os insumos para outro grupo antes de excluir.');
+      throw error;
+    }
+    garantirEscrita(data, semPermissao('excluir grupos do catálogo'));
+  },
 };

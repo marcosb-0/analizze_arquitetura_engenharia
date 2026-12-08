@@ -73,7 +73,7 @@ export default function EmpresaIdentidade({
     ) return;
     setSalvando(true);
     const salva = await onSave({
-      // Os parâmetros de custo moram em Equipe › Custo da mão de obra. O
+      // Os parâmetros de custo moram em Configurações › Mão de obra. O
       // upsert manda a linha inteira, então eles voltam exatamente como vieram.
       encargosSociaisPercentual: empresa?.encargosSociaisPercentual ?? null,
       encargosModo: empresa?.encargosModo ?? 'Direto',

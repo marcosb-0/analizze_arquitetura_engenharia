@@ -17,7 +17,7 @@ const ChamadaCampo = lazy(() => import('../equipe/presenca/ChamadaCampo'));
 
 type Visao = 'pessoas' | 'custos' | 'presenca';
 
-/** `?secao=custos` — o mesmo parâmetro que a seção tinha em Configurações. */
+/** `?secao=custos` abre a visão do custo da mão de obra. */
 function visaoDaUrl(): Visao {
   const secao = new URLSearchParams(window.location.search).get('secao');
   return secao === 'custos' || secao === 'presenca' ? secao : 'pessoas';
@@ -62,12 +62,10 @@ function EquipeEscritorio() {
   } = useFuncionarioDocumentosDados();
   /**
    * Os encargos e a jornada padrão da empresa. A ficha só sobrescreve o que
-   * for diferente, então sem isto não há custo/hora para mostrar. Desde
-   * 25/set/2026 a edição desses parâmetros também mora aqui (visão "Custo da
-   * mão de obra"), e não mais em Configurações.
+   * for diferente, então sem isto não há custo/hora para mostrar. A edição
+   * mora em Configurações › Mão de obra (07/dez/2026).
    */
-  const { empresa, rubricas, gruposEncargo, handleSaveEmpresa, handleSaveRubricas, handleCriarRubrica, handleExcluirRubrica, handleCriarGrupoEncargo, handleExcluirGrupoEncargo } =
-    useEmpresaConfigDados();
+  const { empresa, rubricas } = useEmpresaConfigDados();
   const { role } = useAuth();
 
   const [visao, setVisao] = useState<Visao>(visaoDaUrl);
@@ -110,16 +108,8 @@ function EquipeEscritorio() {
         funcionarios={funcionarios}
         empresa={empresa}
         rubricas={rubricas}
-        // Mesma fronteira da RLS de `empresa_config` e `encargos_rubricas`.
         editavel={role === 'admin' || role === 'gestao'}
-        onSaveEmpresa={handleSaveEmpresa}
-        onSaveRubricas={handleSaveRubricas}
-        onCreate={handleCriarRubrica}
-        onDelete={handleExcluirRubrica}
         onAbrirFicha={abrirFicha}
-        gruposEncargo={gruposEncargo}
-        onCriarGrupo={handleCriarGrupoEncargo}
-        onExcluirGrupo={handleExcluirGrupoEncargo}
       />
     );
   }

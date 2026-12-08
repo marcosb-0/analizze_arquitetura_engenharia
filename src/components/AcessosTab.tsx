@@ -15,6 +15,8 @@ interface AcessosTabProps {
   onUpdateRole: (id: string, role: RoleAcesso) => void;
   onToggleActive: (id: string, active: boolean) => void;
   onUpdateFuncionarioLink: (id: string, funcionarioId: string | null) => void;
+  /** Dentro de Configurações › Acessos: sem o cabeçalho de página. */
+  embutido?: boolean;
 }
 
 const ROLE_LABELS: Record<RoleAcesso, string> = {
@@ -38,6 +40,7 @@ function AcessosTab({
   onUpdateRole,
   onToggleActive,
   onUpdateFuncionarioLink,
+  embutido = false,
 }: AcessosTabProps) {
   const { session } = useAuth();
   const { confirm } = useFeedback();
@@ -115,7 +118,7 @@ function AcessosTab({
 
   return (
     <PaginaAba largura="painel" id="acessos-tab-container">
-      <CabecalhoPagina titulo="Acessos" descricao="Quem entra no sistema e com qual papel. Cadastros novos aguardam liberação." />
+      {!embutido && <CabecalhoPagina titulo="Acessos" descricao="Quem entra no sistema e com qual papel. Cadastros novos aguardam liberação." />}
       <Secao
         icone={<ShieldCheck size={14} />}
         titulo="Contas de acesso"

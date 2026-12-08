@@ -1,26 +1,18 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { EmpresaConfig, Funcionario, GrupoEncargoDef, InsumoCatalogo, RubricaEncargo } from '../../types';
+import { ArrowRight } from 'lucide-react';
+import { EmpresaConfig, Funcionario, InsumoCatalogo, RubricaEncargo } from '../../types';
 import { custoColaborador, parametrosDaEmpresa } from '../../lib/custoHora';
 import { formatBRL } from '../../lib/preco';
 import { catalogoService } from '../../services/catalogoService';
-import { CabecalhoPagina, FaixaKpis, Kpi, PaginaAba } from '../ui';
+import { Aviso, CabecalhoPagina, FaixaKpis, Kpi, PaginaAba } from '../ui';
 import { DESCRICAO_EQUIPE } from './descricao';
 import CustoPorCargo from './CustoPorCargo';
-import ParametrosMaoDeObra from './ParametrosMaoDeObra';
-import type { Nova } from './rascunhoEncargos';
 
 /**
- * Equipe › Custo da mão de obra.
- *
- * A tabela de encargos morava em Configurações, ao lado do timbre das
- * propostas. Mas a pergunta que ela responde — quanto custa por hora o meu
- * pedreiro — nasce onde estão as pessoas, e a cadeia até a composição não
- * aparecia em tela nenhuma. Aqui ficam juntos o resultado (custo-hora por cargo
- * e o que o catálogo cobra) e os parâmetros que o produzem.
- *
- * O papel `financeiro` lê a Equipe e passa a ver esta visão em leitura; a
- * escrita continua admin/gestão, que é o que a RLS de `empresa_config` e
- * `encargos_rubricas` já exige.
+ * Equipe › Custo da mão de obra: o RESULTADO (custo-hora por cargo e o que o
+ * catálogo cobra). Os parâmetros que o produzem (encargos, rubricas, jornada)
+ * voltaram para Configurações › Mão de obra em 07/dez/2026, com as outras
+ * configurações; o `financeiro` segue vendo este resultado em leitura.
  */
 
 interface Props {
@@ -28,19 +20,13 @@ interface Props {
   funcionarios: Funcionario[];
   empresa: EmpresaConfig | null;
   rubricas: RubricaEncargo[];
+  /** Admin e gestão editam os parâmetros em Configurações; o link só aparece para eles. */
   editavel: boolean;
-  onSaveEmpresa: (config: Omit<EmpresaConfig, 'id' | 'logoUrl'>) => Promise<EmpresaConfig | null>;
-  onSaveRubricas: (rubricas: RubricaEncargo[]) => Promise<boolean>;
-  onCreate: (nova: Nova) => Promise<boolean>;
-  onDelete: (codigo: string) => Promise<boolean>;
-  gruposEncargo: GrupoEncargoDef[];
-  onCriarGrupo: (titulo: string) => Promise<GrupoEncargoDef | null>;
-  onExcluirGrupo: (codigo: string) => Promise<boolean>;
   /** Clique num nome: volta a Pessoas com a ficha aberta. */
   onAbrirFicha: (id: string) => void;
 }
 
-export default function CustoMaoDeObra({ seletor, funcionarios, empresa, rubricas, editavel, onAbrirFicha, gruposEncargo, onCriarGrupo, onExcluirGrupo, ...escritas }: Props) {
+export default function CustoMaoDeObra({ seletor, funcionarios, empresa, rubricas, editavel, onAbrirFicha }: Props) {
   const parametros = useMemo(() => parametrosDaEmpresa(empresa, rubricas), [empresa, rubricas]);
 
   /**
@@ -105,10 +91,12 @@ export default function CustoMaoDeObra({ seletor, funcionarios, empresa, rubrica
         />
       </FaixaKpis>
       <CustoPorCargo funcionarios={funcionarios} parametros={parametros} insumos={insumos} onAbrirFicha={onAbrirFicha} />
-      <ParametrosMaoDeObra empresa={empresa} rubricas={rubricas} editavel={editavel}
-        onSaveEmpresa={escritas.onSaveEmpresa} onSaveRubricas={escritas.onSaveRubricas}
-        onCreate={escritas.onCreate} onDelete={escritas.onDelete}
-        grupos={gruposEncargo} onCriarGrupo={onCriarGrupo} onExcluirGrupo={onExcluirGrupo} />
+      {editavel && (
+        <Aviso tom="neutro" icone={<ArrowRight size={14} />}>
+          Encargos sociais, rubricas e jornada ficam em{' '}
+          <a className="font-semibold text-blue-600 underline" href="/configuracoes?secao=custos">Configurações › Mão de obra</a>.
+        </Aviso>
+      )}
     </PaginaAba>
   );
 }

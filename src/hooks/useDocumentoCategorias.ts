@@ -50,21 +50,24 @@ export function useDocumentoCategorias(ativo = true) {
     }
   }, [categorias, userId, toast]);
 
-  const handleUpdateCategoria = useCallback(async (id: string, patch: { nome?: string; cor?: CorCategoriaDocumento }) => {
-    if (!userId) return;
+  /** Devolve se gravou; a recusa já sai explicada no toast. */
+  const handleUpdateCategoria = useCallback(async (id: string, patch: { nome?: string; cor?: CorCategoriaDocumento }): Promise<boolean> => {
+    if (!userId) return false;
     const nome = patch.nome !== undefined ? patch.nome.trim() : undefined;
     if (nome !== undefined) {
-      if (!nome) return;
+      if (!nome) return false;
       if (categorias.some((c) => c.id !== id && c.nome.toLowerCase() === nome.toLowerCase())) {
         toast.error('Categoria já existe.', `"${nome}" já está cadastrada.`);
-        return;
+        return false;
       }
     }
     try {
       const updated = await documentoCategoriasService.update(id, { cor: patch.cor, nome });
       setCategorias((prev) => prev.map((c) => (c.id === id ? updated : c)).sort((a, b) => a.nome.localeCompare(b.nome)));
+      return true;
     } catch (err: any) {
       toast.error('Falha ao atualizar categoria.', err.message);
+      return false;
     }
   }, [categorias, userId, toast]);
 

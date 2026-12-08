@@ -25,7 +25,7 @@ describe('o menu concorda com as outras tabelas de aba', () => {
       ['Comercial', ['propostas', 'contratos', 'clientes']],
       ['Operação', ['projetos', 'tarefas', 'equipe', 'fornecedores', 'catalogo']],
       ['Financeiro', ['empresa']],
-      ['Administração', ['documentos', 'configuracoes', 'acessos']],
+      ['Administração', ['documentos', 'configuracoes']],
     ]);
   });
 
@@ -56,8 +56,9 @@ describe('o menu concorda com as outras tabelas de aba', () => {
    * inalcançável por clique. Nenhuma é hoje, e se um dia alguma for (uma tela
    * que só se abre por link), o caso a ser mudado é este — com o motivo escrito.
    */
+  // `acessos` virou seção de Configurações (07/dez/2026); `/acessos` segue abrindo a tela, por link.
   it('toda aba conhecida está no menu', () => {
-    for (const aba of Object.keys(TAB_LABELS)) {
+    for (const aba of Object.keys(TAB_LABELS).filter((a) => a !== 'acessos')) {
       expect(abasDoMenu, `aba ${aba} existe mas não tem entrada no menu`).toContain(aba);
     }
   });

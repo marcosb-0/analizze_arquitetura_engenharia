@@ -180,6 +180,13 @@ grupos do catálogo, categorias de documento), Modelos, Acessos.
 O "criar rápido" continua onde se trabalha (centro de custo no lançamento, grupo no orçamento).
 Acesso: admin e gestão.
 
+**Status (07/dez): feita, com dois ajustes decididos no caminho.**
+- Contas bancárias e centros de custo ficaram no Financeiro: a gestão não lê essas tabelas, e o financeiro perderia o cadastro.
+- Estrutura ganhou telas novas: grupos do catálogo e categorias de documento, ambos com renomear e excluir. Excluir grupo pediu a migration `catalogo_grupos_excluir` (policy + grant). O FK `restrict` é a trava do grupo em uso.
+- Mão de obra: os parâmetros (encargos, rubricas, jornada) voltaram para cá. O resultado (custo-hora por cargo) segue em Equipe › Custo da mão de obra.
+- Modelos: a gestão da biblioteca saiu do drawer da proposta e do contrato, que ficou só com o inserir.
+- Acessos virou seção, só para o admin. Saiu do menu, e `/acessos` continua abrindo por link.
+
 ## 7. Depois (cada um com plano próprio)
 
 Por ordem de dependência:

@@ -140,7 +140,8 @@ export const DADOS_POR_ABA: Record<string, readonly string[]> = {
   // (`OrigemFolha`): a conta é refeita sobre as fichas vinculadas ao cargo.
   // Catálogo e Equipe são lidos pelos mesmos papéis.
   catalogo: ['catalogo', 'projetos', 'fornecedores', 'empresaConfig', 'funcionarios'],
-  configuracoes: ['empresaConfig'],
+  // Estrutura usa as categorias; Acessos (`acessos` só carrega para o admin, `useAcessos`) usa os funcionários.
+  configuracoes: ['empresaConfig', 'modelosTexto', 'documentoCategorias', 'acessos', 'funcionarios'],
   acessos: ['acessos', 'funcionarios'],
 };
 
