@@ -1171,6 +1171,18 @@ type PresencaRow = {
 export type Database = {
   public: {
     Tables: {
+      // Férias, holerites e cotação do pedido (20261208165856).
+      ferias: Table<{
+        id: string; funcionario_id: string; aquisitivo_inicio: string; inicio: string; dias: number; abono_dias: number;
+        observacao: string | null; criado_por: string | null; created_at: string;
+      }, { funcionario_id: string; aquisitivo_inicio: string; inicio: string; dias: number; abono_dias?: number; observacao?: string | null }>;
+      holerites: Table<{
+        id: string; funcionario_id: string; competencia: string; storage_path: string; enviado_por: string | null; created_at: string;
+      }, { funcionario_id: string; competencia: string; storage_path: string }>;
+      pedido_cotacoes: Table<{
+        id: string; pedido_id: string; item_id: string; fornecedor_id: string; preco_unitario: number;
+        prazo_entrega_dias: number | null; created_at: string;
+      }, { pedido_id: string; item_id: string; fornecedor_id: string; preco_unitario: number; prazo_entrega_dias?: number | null }>;
       // RDO (20261208155339). Situação/fechamento só por `rdo_fechar`; listas jsonb no formato de services/rdoService.
       rdos: Table<{
         id: string; projeto_id: string; data: string;
@@ -1779,6 +1791,7 @@ export type Database = {
       };
     };
     Functions: {
+      pedido_escolher_cotacao: { Args: { p_pedido_id: string; p_fornecedor_id: string }; Returns: undefined };
       rdo_fechar: { Args: { p_rdo_id: string }; Returns: undefined };
       pedido_emitir: { Args: { p_pedido_id: string }; Returns: undefined };
       pedido_cancelar: { Args: { p_pedido_id: string; p_motivo: string }; Returns: undefined };

@@ -13,14 +13,15 @@ import {
 const EquipeTab = lazy(() => import('../EquipeTab'));
 const CustoMaoDeObra = lazy(() => import('../equipe/CustoMaoDeObra'));
 const PresencaEquipe = lazy(() => import('../equipe/presenca/PresencaEquipe'));
+const FeriasEquipe = lazy(() => import('../equipe/FeriasEquipe'));
 const ChamadaCampo = lazy(() => import('../equipe/presenca/ChamadaCampo'));
 
-type Visao = 'pessoas' | 'custos' | 'presenca';
+type Visao = 'pessoas' | 'custos' | 'presenca' | 'ferias';
 
 /** `?secao=custos` abre a visão do custo da mão de obra. */
 function visaoDaUrl(): Visao {
   const secao = new URLSearchParams(window.location.search).get('secao');
-  return secao === 'custos' || secao === 'presenca' ? secao : 'pessoas';
+  return secao === 'custos' || secao === 'presenca' || secao === 'ferias' ? secao : 'pessoas';
 }
 
 /**
@@ -86,6 +87,7 @@ function EquipeEscritorio() {
     <FileiraPilulas rotulo="Visão da equipe">
       <Pilula ativo={visao === 'pessoas'} onClick={() => mudarVisao('pessoas')}>Pessoas</Pilula>
       <Pilula ativo={visao === 'presenca'} onClick={() => mudarVisao('presenca')}>Presença</Pilula>
+      <Pilula ativo={visao === 'ferias'} onClick={() => mudarVisao('ferias')}>Férias</Pilula>
       <Pilula ativo={visao === 'custos'} onClick={() => mudarVisao('custos')}>Custo da mão de obra</Pilula>
     </FileiraPilulas>
   );
@@ -99,6 +101,11 @@ function EquipeEscritorio() {
         editavel={role === 'admin' || role === 'gestao'}
       />
     );
+  }
+
+  if (visao === 'ferias') {
+    // Mesma fronteira de `escrita_ferias`; `financeiro` só lê.
+    return <FeriasEquipe seletor={seletor} funcionarios={funcionarios} editavel={role === 'admin' || role === 'gestao'} />;
   }
 
   if (visao === 'custos') {

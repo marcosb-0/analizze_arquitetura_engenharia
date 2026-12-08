@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { ContaFinanceira, Fornecedor } from '../../../types';
-import type { PedidoCompra, RascunhoPedido, Recebimento } from '../../../services/comprasService';
+import { comprasService, type CotacaoPedido, type PedidoCompra, type RascunhoPedido, type Recebimento } from '../../../services/comprasService';
 import { financeiroService } from '../../../services/financeiroService';
 import { lerDecimal } from '../../../lib/validacao';
 import { formatBRL } from '../../../lib/preco';
 import { hojeISO } from '../../../lib/data';
 import { mensagemDeErro } from '../../../lib/erros';
-import { Button, Field, IconButton, Input, Modal, ModalForm, Select, Textarea, Typography } from '../../ui';
+import { Button, Chip, Field, IconButton, Input, Modal, ModalForm, Select, TableWrap, Td, Textarea, Th, Typography } from '../../ui';
 
 const num = (v: number) => String(v).replace('.', ',');
 
-export type LinhaRascunho = { catalogoInsumoId: string | null; descricao: string; unidade: string; quantidade: string; preco: string };
+export type LinhaRascunho = { id?: string; catalogoInsumoId: string | null; descricao: string; unidade: string; quantidade: string; preco: string };
 
 /** Editor do rascunho. Abre com o pedido (editar) ou com linhas sugeridas pela necessidade. */
 export function ModalPedido({ aberto, pedido, sugeridas, fornecedores, onFechar, onSalvar }: {
@@ -40,7 +40,7 @@ function CorpoPedido({ pedido, sugeridas, fornecedores, onFechar, onSalvar, salv
   const [previsao, setPrevisao] = useState(pedido?.previsaoEntrega ?? '');
   const [obs, setObs] = useState(pedido?.observacoes ?? '');
   const [linhas, setLinhas] = useState<LinhaRascunho[]>(() => pedido
-    ? pedido.itens.map((i) => ({ catalogoInsumoId: i.catalogoInsumoId, descricao: i.descricao, unidade: i.unidade, quantidade: num(i.quantidade), preco: num(i.precoUnitario ?? 0) }))
+    ? pedido.itens.map((i) => ({ id: i.id, catalogoInsumoId: i.catalogoInsumoId, descricao: i.descricao, unidade: i.unidade, quantidade: num(i.quantidade), preco: num(i.precoUnitario ?? 0) }))
     : sugeridas?.length ? sugeridas : [{ catalogoInsumoId: null, descricao: '', unidade: 'un', quantidade: '', preco: '' }]);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -54,7 +54,7 @@ function CorpoPedido({ pedido, sugeridas, fornecedores, onFechar, onSalvar, salv
     setSalvando(true);
     const ok = await onSalvar({
       fornecedorId: fornecedorId || null, data, previsaoEntrega: previsao || null, observacoes: obs.trim() || null,
-      itens: lidas.map((l) => ({ catalogoInsumoId: l.catalogoInsumoId, descricao: l.descricao.trim(), unidade: l.unidade.trim(), quantidade: l.q, precoUnitario: l.p })),
+      itens: lidas.map((l) => ({ id: l.id, catalogoInsumoId: l.catalogoInsumoId, descricao: l.descricao.trim(), unidade: l.unidade.trim(), quantidade: l.q, precoUnitario: l.p })),
     }, pedido?.id);
     setSalvando(false);
     if (ok) onFechar();
@@ -276,6 +276,148 @@ function CorpoCancelar({ pedido, onFechar, onCancelar, salvando, setSalvando }: 
       <Field label="Motivo" required erro={erro ?? undefined}>
         {(p) => <Textarea {...p} rows={3} value={motivo} onChange={(e) => { setMotivo(e.target.value); setErro(null); }} />}
       </Field>
+    </ModalForm>
+  );
+}
+
+/**
+ * Mapa de concorrência do rascunho (§7.10): itens nas linhas, fornecedores nas
+ * colunas. Escolher grava o fornecedor e os preços dele no pedido (banco).
+ */
+export function ModalCotacao({ pedido, fornecedores, onFechar, onSalvar, onEscolher }: {
+  pedido: PedidoCompra | null;
+  fornecedores: Fornecedor[];
+  onFechar: () => void;
+  onSalvar: (pedidoId: string, cotacoes: CotacaoPedido[]) => Promise<boolean>;
+  onEscolher: (pedidoId: string, cotacoes: CotacaoPedido[], fornecedorId: string) => Promise<boolean>;
+}) {
+  const [salvando, setSalvando] = useState(false);
+  return (
+    <Modal open={!!pedido} onClose={onFechar} title={pedido ? `Mapa de concorrência — ${pedido.numero}` : ''} size="full" bloqueado={salvando}>
+      {pedido && <CorpoCotacao pedido={pedido} fornecedores={fornecedores} onFechar={onFechar} onSalvar={onSalvar}
+        onEscolher={onEscolher} salvando={salvando} setSalvando={setSalvando} />}
+    </Modal>
+  );
+}
+
+function CorpoCotacao({ pedido, fornecedores, onFechar, onSalvar, onEscolher, salvando, setSalvando }: {
+  pedido: PedidoCompra; fornecedores: Fornecedor[]; onFechar: () => void; salvando: boolean; setSalvando: (v: boolean) => void;
+  onSalvar: (pedidoId: string, cotacoes: CotacaoPedido[]) => Promise<boolean>;
+  onEscolher: (pedidoId: string, cotacoes: CotacaoPedido[], fornecedorId: string) => Promise<boolean>;
+}) {
+  // preco[fornecedorId][itemId] = texto digitado
+  const [preco, setPreco] = useState<Record<string, Record<string, string>>>({});
+  const [colunas, setColunas] = useState<string[]>([]);
+  const [novo, setNovo] = useState('');
+  const [erro, setErro] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
+
+  useEffect(() => {
+    let vivo = true;
+    comprasService.cotacoes(pedido.id).then((cs) => {
+      if (!vivo) return;
+      const p: Record<string, Record<string, string>> = {};
+      for (const c of cs) (p[c.fornecedorId] ??= {})[c.itemId] = num(c.precoUnitario);
+      setPreco(p);
+      setColunas(Object.keys(p));
+      setCarregando(false);
+    }).catch((e) => { if (vivo) { setErro(mensagemDeErro(e)); setCarregando(false); } });
+    return () => { vivo = false; };
+  }, [pedido.id]);
+
+  const nome = (id: string) => fornecedores.find((f) => f.id === id)?.empresa ?? 'Fornecedor';
+  const valor = (f: string, i: string) => { const t = preco[f]?.[i]; return t ? lerDecimal(t) : Number.NaN; };
+  const total = (f: string) => pedido.itens.reduce((s, i) => s + (valor(f, i.id) >= 0 ? valor(f, i.id) * i.quantidade : 0), 0);
+  const completo = (f: string) => pedido.itens.every((i) => valor(f, i.id) >= 0);
+  const melhor = colunas.filter(completo).sort((a, b) => total(a) - total(b))[0];
+
+  const lidas = (): CotacaoPedido[] | null => {
+    const out: CotacaoPedido[] = [];
+    for (const f of colunas) for (const i of pedido.itens) {
+      const t = preco[f]?.[i.id];
+      if (!t?.trim()) continue;
+      const v = lerDecimal(t);
+      if (!(v >= 0)) { setErro(`Preço inválido: ${nome(f)}, ${i.descricao}.`); return null; }
+      out.push({ itemId: i.id, fornecedorId: f, precoUnitario: v, prazoEntregaDias: null });
+    }
+    return out;
+  };
+  const agir = async (fazer: (c: CotacaoPedido[]) => Promise<boolean>) => {
+    const c = lidas();
+    if (!c) return;
+    setSalvando(true);
+    const ok = await fazer(c);
+    setSalvando(false);
+    if (ok) onFechar();
+  };
+
+  return (
+    <ModalForm
+      onSubmit={(e) => { e.preventDefault(); void agir((c) => onSalvar(pedido.id, c)); }}
+      className="space-y-4"
+      footer={(
+        <>
+          <Button variante="fantasma" disabled={salvando} onClick={onFechar}>Cancelar</Button>
+          <Button type="submit" carregando={salvando} disabled={carregando}>Salvar cotações</Button>
+        </>
+      )}
+    >
+      <Typography type="body-sm" color="muted">
+        Digite o preço unitário de cada fornecedor. Deixe em branco o item que ele não cotou. Escolher grava o fornecedor e os preços dele no pedido.
+      </Typography>
+      <div className="flex items-end gap-2">
+        <Field label="Adicionar fornecedor">
+          {(p) => (
+            <Select {...p} value={novo} onChange={(e) => setNovo(e.target.value)}>
+              <option value="">Selecione…</option>
+              {fornecedores.filter((f) => !colunas.includes(f.id)).map((f) => <option key={f.id} value={f.id}>{f.empresa}</option>)}
+            </Select>
+          )}
+        </Field>
+        <Button variante="secundario" disabled={!novo} onClick={() => { setColunas((c) => [...c, novo]); setNovo(''); }}><Plus size={14} /> Adicionar</Button>
+      </div>
+      {colunas.length > 0 && (
+        <TableWrap>
+          <thead>
+            <tr>
+              <Th>Item</Th>
+              <Th align="right">Qtd.</Th>
+              {colunas.map((f) => <Th key={f} align="right">{nome(f)}</Th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {pedido.itens.map((i) => (
+              <tr key={i.id}>
+                <Td>{i.descricao}</Td>
+                <Td align="right" mono>{num(i.quantidade)} {i.unidade}</Td>
+                {colunas.map((f) => (
+                  <Td key={f} align="right">
+                    <Field label={`Preço de ${nome(f)} para ${i.descricao}`} labelOculto>
+                      {(p) => <Input {...p} inputMode="decimal" className="text-right" value={preco[f]?.[i.id] ?? ''}
+                        onChange={(e) => setPreco((x) => ({ ...x, [f]: { ...x[f], [i.id]: e.target.value } }))} />}
+                    </Field>
+                  </Td>
+                ))}
+              </tr>
+            ))}
+            <tr>
+              <Td><strong>Total</strong></Td>
+              <Td />
+              {colunas.map((f) => (
+                <Td key={f} align="right">
+                  <div className="space-y-1">
+                    <div className="font-mono">{completo(f) ? formatBRL(total(f)) : `${formatBRL(total(f))} (incompleto)`}</div>
+                    {f === melhor && <Chip tom="positivo">Menor total</Chip>}
+                    <Button tamanho="sm" variante={f === melhor ? 'primario' : 'secundario'} disabled={!completo(f) || salvando}
+                      onClick={() => void agir((c) => onEscolher(pedido.id, c, f))}>Escolher</Button>
+                  </div>
+                </Td>
+              ))}
+            </tr>
+          </tbody>
+        </TableWrap>
+      )}
+      {erro && <Typography type="body-sm" className="text-red-700" role="alert">{erro}</Typography>}
     </ModalForm>
   );
 }

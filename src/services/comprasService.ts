@@ -39,12 +39,15 @@ export interface PedidoCompra {
   recebimentos: Recebimento[];
 }
 
+export interface CotacaoPedido { itemId: string; fornecedorId: string; precoUnitario: number; prazoEntregaDias: number | null }
+
 export interface RascunhoPedido {
   fornecedorId: string | null;
   data: string;
   previsaoEntrega: string | null;
   observacoes: string | null;
-  itens: { catalogoInsumoId: string | null; descricao: string; unidade: string; quantidade: number; precoUnitario: number }[];
+  /** `id` presente = item que já existe (atualiza no lugar, e as cotações dele ficam). */
+  itens: { id?: string; catalogoInsumoId: string | null; descricao: string; unidade: string; quantidade: number; precoUnitario: number }[];
 }
 
 const SEM_LINHA = semPermissao('mexer neste pedido (só o rascunho é editável)');
@@ -109,32 +112,69 @@ export const comprasService = {
   },
 
   /**
-   * Cria (sem `pedidoId`) ou regrava o rascunho: cabeçalho + itens substituídos.
-   * shortcut: 3 requisições sem transação; se a última falhar o rascunho fica sem itens e o usuário salva de novo. Virar RPC se incomodar.
+   * Cria (sem `pedidoId`) ou regrava o rascunho. Item com `id` é atualizado no
+   * lugar: apagar e recriar levaria junto as cotações dele (`pedido_cotacoes`).
+   * shortcut: várias requisições sem transação; se uma falhar no meio, o usuário salva de novo. Virar RPC se incomodar.
    */
   async salvarRascunho(projetoId: string, r: RascunhoPedido, pedidoId?: string): Promise<string> {
     const cab = { fornecedor_id: r.fornecedorId, data: r.data, previsao_entrega: r.previsaoEntrega, observacoes: r.observacoes };
     let id = pedidoId;
+    const linha = (i: RascunhoPedido['itens'][number], ordem: number) => ({
+      catalogo_insumo_id: i.catalogoInsumoId, descricao: i.descricao, unidade: i.unidade,
+      quantidade: i.quantidade, preco_unitario: i.precoUnitario, ordem,
+    });
     if (id) {
       const { data, error } = await supabase.from('pedidos_compra').update(cab).eq('id', id).select('id');
       if (error) throw error;
       garantirEscrita(data, SEM_LINHA);
-      const { error: e2 } = await supabase.from('pedido_compra_itens').delete().eq('pedido_id', id);
+      const manter = r.itens.flatMap((i) => (i.id ? [i.id] : []));
+      let apagar = supabase.from('pedido_compra_itens').delete().eq('pedido_id', id);
+      if (manter.length) apagar = apagar.not('id', 'in', `(${manter.join(',')})`);
+      const { error: e2 } = await apagar;
       if (e2) throw e2;
+      for (const [ordem, i] of r.itens.entries()) {
+        if (!i.id) continue;
+        const { data: d, error: e3 } = await supabase.from('pedido_compra_itens').update(linha(i, ordem)).eq('id', i.id).select('id');
+        if (e3) throw e3;
+        garantirEscrita(d, SEM_LINHA);
+      }
     } else {
       const { data, error } = await supabase.from('pedidos_compra').insert({ projeto_id: projetoId, ...cab }).select('id');
       if (error) throw error;
       id = garantirEscrita(data, semPermissao('criar pedidos de compra'))[0].id;
     }
-    if (r.itens.length) {
-      const { data, error } = await supabase.from('pedido_compra_itens').insert(r.itens.map((i, ordem) => ({
-        pedido_id: id!, catalogo_insumo_id: i.catalogoInsumoId, descricao: i.descricao, unidade: i.unidade,
-        quantidade: i.quantidade, preco_unitario: i.precoUnitario, ordem,
-      }))).select('id');
+    const novos = r.itens.map((i, ordem) => ({ i, ordem })).filter(({ i }) => !i.id);
+    if (novos.length) {
+      const { data, error } = await supabase.from('pedido_compra_itens')
+        .insert(novos.map(({ i, ordem }) => ({ pedido_id: id!, ...linha(i, ordem) }))).select('id');
       if (error) throw error;
       garantirEscrita(data, SEM_LINHA);
     }
     return id!;
+  },
+
+  /** Mapa de concorrência do rascunho: preço de cada fornecedor por item. */
+  async cotacoes(pedidoId: string): Promise<CotacaoPedido[]> {
+    const linhas = await buscarTudo((de, ate) => supabase.from('pedido_cotacoes').select('*').eq('pedido_id', pedidoId)
+      .order('fornecedor_id').order('item_id').range(de, ate));
+    return linhas.map((c) => ({ itemId: c.item_id, fornecedorId: c.fornecedor_id, precoUnitario: Number(c.preco_unitario), prazoEntregaDias: c.prazo_entrega_dias }));
+  },
+
+  /** Regrava o mapa inteiro (apaga e insere: nada depende das linhas). */
+  async salvarCotacoes(pedidoId: string, cotacoes: CotacaoPedido[]): Promise<void> {
+    const { error } = await supabase.from('pedido_cotacoes').delete().eq('pedido_id', pedidoId);
+    if (error) throw error;
+    if (!cotacoes.length) return;
+    const { data, error: e2 } = await supabase.from('pedido_cotacoes').insert(cotacoes.map((c) => ({
+      pedido_id: pedidoId, item_id: c.itemId, fornecedor_id: c.fornecedorId, preco_unitario: c.precoUnitario, prazo_entrega_dias: c.prazoEntregaDias,
+    }))).select('id');
+    if (e2) throw e2;
+    garantirEscrita(data, SEM_LINHA);
+  },
+
+  async escolherCotacao(pedidoId: string, fornecedorId: string): Promise<void> {
+    const { error } = await supabase.rpc('pedido_escolher_cotacao', { p_pedido_id: pedidoId, p_fornecedor_id: fornecedorId });
+    if (error) throw error;
   },
 
   async excluirRascunho(pedidoId: string): Promise<void> {

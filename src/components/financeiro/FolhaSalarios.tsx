@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
-import { CheckCircle, Clock, Users, Wallet } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle, Clock, FileText, Upload, Users, Wallet } from 'lucide-react';
+import { holeritesService, type Holerite } from '../../services/holeritesService';
+import { mensagemDeErro } from '../../lib/erros';
 import { CentroCusto, ContaFinanceira, EmpresaConfig, Funcionario, LancamentoFinanceiro, RubricaEncargo } from '../../types';
 import SeletorCentroCusto from './SeletorCentroCusto';
 import { useFeedback } from '../FeedbackContext';
@@ -56,6 +58,7 @@ export default function FolhaSalarios({
   onAddLancamento,
 }: FolhaSalariosProps) {
   const { toast } = useFeedback();
+  const [holerites, setHolerites] = useState<Map<string, Holerite>>(new Map());
 
   const payrollMonthOptions = useMemo(() => generatePayrollMonthOptions(), []);
   const [payrollMonth, setPayrollMonth] = useState(() => hojeISO().slice(0, 7));
@@ -68,6 +71,24 @@ export default function FolhaSalarios({
    */
   const [payrollAccount, setPayrollAccount] = useState('');
   const payrollAccountId = payrollAccount || contasAtivas[0]?.id || '';
+
+  // Holerites da competência escolhida (PDF da contabilidade, §7.12).
+  const carregarHolerites = useCallback(async () => {
+    try { setHolerites(new Map((await holeritesService.daCompetencia(payrollMonth)).map((h) => [h.funcionarioId, h]))); }
+    catch (e) { toast.error(mensagemDeErro(e)); }
+  }, [payrollMonth, toast]);
+  useEffect(() => { void carregarHolerites(); }, [carregarHolerites]);
+  const anexarHolerite = async (funcionarioId: string, file: File) => {
+    try {
+      await holeritesService.anexar(funcionarioId, payrollMonth, file, holerites.get(funcionarioId));
+      await carregarHolerites();
+      toast.success('Holerite anexado.');
+    } catch (e) { toast.error(mensagemDeErro(e)); }
+  };
+  const abrirHolerite = async (h: Holerite) => {
+    try { window.open(await holeritesService.url(h), '_blank', 'noopener'); }
+    catch (e) { toast.error(mensagemDeErro(e)); }
+  };
 
   /**
    * Centro da rodada: o destino de quem NÃO tem lotação na ficha.
@@ -277,6 +298,7 @@ export default function FolhaSalarios({
                     é a diferença entre os dois que explica o KPI do topo. */}
                 <Th align="right">Custo Total / Hora</Th>
                 <Th align="center">Situação de Pagamento ({competenciaToLabel(payrollMonth)})</Th>
+                <Th align="center">Holerite</Th>
                 <Th align="right" className="w-40">Ação</Th>
               </tr>
             </thead>
@@ -332,6 +354,10 @@ export default function FolhaSalarios({
                         </Chip>
                       )}
                     </Td>
+                    <Td align="center">
+                      <CelulaHolerite holerite={holerites.get(emp.id)} nome={emp.nome}
+                        onAbrir={abrirHolerite} onAnexar={(f) => void anexarHolerite(emp.id, f)} />
+                    </Td>
                     <Td align="right">
                       {/* Era verde sólido no ativo e `text-slate-400` no
                           desabilitado — o tom que o guarda de contraste barra.
@@ -358,6 +384,26 @@ export default function FolhaSalarios({
           </table>
         </div>
       </Card>
+    </div>
+  );
+}
+
+/** Ver ou anexar/trocar o PDF do holerite da competência. */
+function CelulaHolerite({ holerite, nome, onAbrir, onAnexar }: {
+  holerite?: Holerite; nome: string; onAbrir: (h: Holerite) => void; onAnexar: (f: File) => void;
+}) {
+  const entrada = useRef<HTMLInputElement>(null);
+  return (
+    <div className="inline-flex items-center gap-1">
+      {holerite && (
+        <Button tamanho="sm" variante="secundario" onClick={() => onAbrir(holerite)}><FileText size={12} /> Ver</Button>
+      )}
+      <Button tamanho="sm" variante="fantasma" onClick={() => entrada.current?.click()}
+        aria-label={`${holerite ? 'Trocar' : 'Anexar'} o holerite de ${nome}`}>
+        <Upload size={12} /> {holerite ? 'Trocar' : 'Anexar'}
+      </Button>
+      <input ref={entrada} type="file" accept="application/pdf" className="sr-only" tabIndex={-1} aria-hidden
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onAnexar(f); }} />
     </div>
   );
 }

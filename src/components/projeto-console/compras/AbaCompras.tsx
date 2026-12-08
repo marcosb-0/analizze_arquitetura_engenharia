@@ -9,7 +9,7 @@ import { formatarDataBR } from '../../../lib/data';
 import { mensagemDeErro } from '../../../lib/erros';
 import { useFeedback } from '../../FeedbackContext';
 import { Aviso, Button, Checkbox, Chip, Secao, TableWrap, Td, Th, Typography, type TomChip } from '../../ui';
-import { ModalCancelar, ModalLancar, ModalPedido, ModalReceber, type LinhaRascunho } from './ModaisCompras';
+import { ModalCancelar, ModalCotacao, ModalLancar, ModalPedido, ModalReceber, type LinhaRascunho } from './ModaisCompras';
 
 const TOM: Record<SituacaoPedido, TomChip> = {
   Rascunho: 'neutro', Emitido: 'informativo', 'Recebido parcial': 'atencao', Recebido: 'positivo', Cancelado: 'negativo',
@@ -34,6 +34,7 @@ export default function AbaCompras({ projeto, fornecedores, role }: { projeto: P
   const [editando, setEditando] = useState<{ pedido?: PedidoCompra; sugeridas?: LinhaRascunho[] } | null>(null);
   const [recebendo, setRecebendo] = useState<PedidoCompra | null>(null);
   const [cancelando, setCancelando] = useState<PedidoCompra | null>(null);
+  const [cotando, setCotando] = useState<PedidoCompra | null>(null);
   const [lancando, setLancando] = useState<{ rec: Recebimento; numero: string } | null>(null);
 
   const recarregar = useCallback(async () => {
@@ -191,6 +192,7 @@ export default function AbaCompras({ projeto, fornecedores, role }: { projeto: P
                 <div className="flex flex-wrap gap-2">
                   {p.situacao === 'Rascunho' && <>
                     <Button tamanho="sm" variante="secundario" onClick={() => setEditando({ pedido: p })}>Editar</Button>
+                    <Button tamanho="sm" variante="secundario" onClick={() => setCotando(p)}>Cotações</Button>
                     <Button tamanho="sm" onClick={() => void agir(() => comprasService.emitir(p.id), `Pedido ${p.numero} emitido.`)}>Emitir</Button>
                     <Button tamanho="sm" variante="fantasma" onClick={() => confirm({
                       title: `Excluir o rascunho ${p.numero}?`, message: 'O rascunho e os itens dele somem.', confirmLabel: 'Excluir',
@@ -215,6 +217,10 @@ export default function AbaCompras({ projeto, fornecedores, role }: { projeto: P
       )}
       <ModalReceber pedido={recebendo} onFechar={() => setRecebendo(null)}
         onReceber={(id, d, itens, o) => agir(() => comprasService.receber(id, d, itens, o), 'Recebimento registrado.')} />
+      <ModalCotacao pedido={cotando} fornecedores={fornecedores} onFechar={() => setCotando(null)}
+        onSalvar={(id, c) => agir(() => comprasService.salvarCotacoes(id, c), 'Cotações salvas.')}
+        onEscolher={(id, c, f) => agir(async () => { await comprasService.salvarCotacoes(id, c); await comprasService.escolherCotacao(id, f); },
+          'Fornecedor escolhido: preços gravados no pedido.')} />
       <ModalCancelar pedido={cancelando} onFechar={() => setCancelando(null)}
         onCancelar={(id, motivo) => agir(() => comprasService.cancelar(id, motivo), 'Pedido cancelado.')} />
       <ModalLancar recebimento={lancando?.rec ?? null} numero={lancando?.numero ?? ''} onFechar={() => setLancando(null)}
