@@ -129,6 +129,8 @@ const CONSOLE_TAB_ROLES: Record<string, Role[]> = {
   orcamento: ['admin', 'gestao', 'financeiro'],
   cronograma: ['admin', 'gestao'],
   medicoes: ['admin', 'gestao', 'campo'],
+  // Caixa (faturado/custo) só aparece a quem lê lançamentos: admin e financeiro.
+  fisicoFinanceiro: ['admin', 'gestao', 'financeiro'],
   documentos: ['admin', 'gestao'],
   equipe: ['admin', 'gestao'],
 };

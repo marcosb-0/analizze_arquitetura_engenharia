@@ -314,3 +314,51 @@ Onde AC = administração central, S = seguro, R = risco, G = garantia, DF = des
 - Faixas de referência do TCU por tipo de obra (1º quartil, médio, 3º quartil), com aviso de fora da faixa.
 - BDI diferenciado para material e equipamento (o BDI reduzido do TCU).
 - Rateio de custos indiretos entre obras.
+
+### 7.5 Físico-financeiro (08/dez)
+
+**Status: feito em 08/dez/2026, sem migração.** Aba "Físico-financeiro" da obra (`projeto-console/AbaFisicoFinanceiro.tsx`, slug `fisico-financeiro`) e conta em `lib/fisicoFinanceiro.ts`. Conferido no navegador na OB-0001: orçado R$ 35.533,51 e medido R$ 268,60 batem com o banco; o previsto acumulado fecha no orçado; 85,8% do orçado entrou pelo prazo da obra por falta de vínculo. shortcut: não há data de liquidação nos lançamentos, então "recebido" por período ficou de fora (só faturado e custo, pela `data`).
+
+#### Inventário (08/dez, produção)
+
+- 1 obra, com 5 etapas datadas, 13 itens de orçamento, **2 vínculos etapa↔item** (`etapa_orcamento_vinculo`, com `peso_percentual`), 1 medição aprovada e 0 lançamentos.
+- **O que já existe:** a aba Medições mostra dois anéis.
+  - Avanço físico: média das etapas.
+  - Medido ÷ orçado: total, sem data.
+  - Nenhum dos dois é por período.
+- **Medido em dinheiro, com data:** `medicao_item_orcamento.valor_aplicado`, gravado na aprovação, mais a `data_medicao` da medição.
+  - Leem essa tabela: admin, gestão e financeiro.
+  - O campo não lê (nem precisa).
+- **Previsto:** `itens_orcamento.valor_orcado` distribuído pelas etapas vinculadas (`peso_percentual`), e cada etapa vai de `data_inicio` a `data_fim`.
+  - A linha de base existe na etapa (`baseline_inicio`/`baseline_fim`).
+- **Caixa:** `lancamentos_financeiros` por obra, com receita/despesa, `data_vencimento`, `pago` e `medicao_id`.
+  - Só admin e financeiro leem. A gestão não lê (sem policy).
+- **Gráficos:** já existe `recharts` (`components/indicadores/graficos.tsx`).
+
+#### Desenho (sem migração)
+
+Tudo é calculado no cliente, com dado que a obra já carrega. Não há tabela nova.
+
+- **`lib/fisicoFinanceiro.ts`:** função pura `curvaFisicoFinanceira(...)` que devolve uma linha por período, com:
+  - **Previsto** no período e acumulado. Cada item é repartido pelas etapas vinculadas, conforme o peso, e linear nos dias de cada etapa.
+  - **Medido** no período e acumulado: soma de `valor_aplicado` das medições aprovadas, pela `data_medicao`.
+  - **Faturado** e **recebido** (receitas da obra), e **custo lançado** (despesas). Essas colunas só aparecem para quem lê lançamentos.
+  - O % de cada acumulado sobre o valor orçado total.
+- **Tela:** aba "Físico-financeiro" da obra, com:
+  - a curva S (previsto × medido acumulado);
+  - a tabela por período;
+  - um aviso com quanto do orçamento ficou sem etapa vinculada.
+- O teste fixa a repartição: soma do previsto = orçado, item sem vínculo, etapa de um dia só e mês parcial.
+
+#### Decisões (08/dez)
+
+1. **Período:** mensal ou semanal, escolhido na tela. Mensal é o padrão.
+2. **Item sem etapa vinculada:** é repartido linear pelo prazo da obra, com aviso de quanto entrou assim.
+3. **Previsto:** vem da linha de base da etapa quando existir. Quando o cronograma atual for diferente, a curva dele aparece junto.
+4. **Onde fica:** numa **aba nova da obra**, "Físico-financeiro", com acesso de admin, gestão e financeiro. As colunas de caixa aparecem só para quem lê lançamentos.
+
+#### Fora desta fase
+
+- Previsto de desembolso (custo) por período, que depende de compras.
+- Visão consolidada da empresa (todas as obras).
+- Exportar em PDF ou planilha.

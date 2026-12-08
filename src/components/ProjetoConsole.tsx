@@ -36,6 +36,7 @@ import AbaGeral from './projeto-console/AbaGeral';
 import AbaOrcamento from './projeto-console/AbaOrcamento';
 import AbaCronograma from './projeto-console/AbaCronograma';
 import AbaMedicoes from './projeto-console/AbaMedicoes';
+import AbaFisicoFinanceiro from './projeto-console/AbaFisicoFinanceiro';
 import AbaEquipe from './projeto-console/AbaEquipe';
 import ModalEditarObra from './projeto-console/ModalEditarObra';
 import { useDadosDaObra } from './projeto-console/useDadosDaObra';
@@ -108,7 +109,7 @@ interface ProjetoConsoleProps {
   onRemoveMembroEquipe: (id: string) => void;
 }
 
-type AbaDoConsole = 'geral' | 'orcamento' | 'cronograma' | 'medicoes' | 'documentos' | 'equipe';
+type AbaDoConsole = 'geral' | 'orcamento' | 'cronograma' | 'medicoes' | 'fisicoFinanceiro' | 'documentos' | 'equipe';
 
 function ProjetoConsole({
   projeto,
@@ -350,6 +351,8 @@ function ProjetoConsole({
             onFotoUrl={onFotoUrlMedicao}
           />
         )}
+
+        {aba === 'fisicoFinanceiro' && <AbaFisicoFinanceiro projeto={projeto} dados={dados} role={role} />}
 
         {/* Documentos é um pass-through para o painel compartilhado com a aba
             Documentos — não tem lógica própria que justifique um componente. */}

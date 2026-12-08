@@ -148,7 +148,7 @@ describe('o bloco da obra aberta', () => {
     expect(secoes()).toEqual([]);
   });
 
-  it('abre com o nome da obra e as seis seções', () => {
+  it('abre com o nome da obra e as sete seções', () => {
     comObra();
     expect(screen.getByText('Residencial Vila Rica')).toBeTruthy();
     expect(secoes()).toEqual([
@@ -156,6 +156,7 @@ describe('o bloco da obra aberta', () => {
       'orcamento',
       'cronograma',
       'medicoes',
+      'fisicoFinanceiro',
       'documentos',
       'equipe',
     ]);
@@ -177,9 +178,9 @@ describe('o bloco da obra aberta', () => {
     expect(secoes()).toEqual(['geral', 'medicoes']);
   });
 
-  it('financeiro vê a obra pelo orçamento, sem cronograma nem medições', () => {
+  it('financeiro vê a obra pelo orçamento e pelo físico-financeiro, sem cronograma nem medições', () => {
     comObra('financeiro');
-    expect(secoes()).toEqual(['geral', 'orcamento']);
+    expect(secoes()).toEqual(['geral', 'orcamento', 'fisicoFinanceiro']);
   });
 
   it('marca a seção aberta, e só ela', () => {

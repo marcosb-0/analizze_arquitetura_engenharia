@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { MENU, MENU_OBRA, SECAO_LABELS } from './menu';
 import { TAB_LABELS } from './abas';
 import { rolesForTab } from './tabAccess';
-import { montarRota, ROTA_INICIAL } from '../lib/rotas';
+import { lerRota, montarRota, ROTA_INICIAL } from '../lib/rotas';
 
 /**
  * O menu é a ponta visível de CINCO tabelas indexadas pelos mesmos ids —
@@ -88,7 +88,8 @@ describe('o menu da obra concorda com o console', () => {
       const caminho = montarRota({ ...ROTA_INICIAL, aba: 'projetos', projetoId: OBRA, secao: aba });
       // `geral` é a seção padrão e não aparece na URL — ver `SECAO_INICIAL`.
       if (aba === 'geral') expect(caminho).toBe(`/projetos/${OBRA}`);
-      else expect(caminho, `seção ${aba} sem slug`).toBe(`/projetos/${OBRA}/${aba}`);
+      // O slug pode diferir do id (`fisicoFinanceiro` → `fisico-financeiro`); o que importa é a ida e volta.
+      else expect(lerRota(caminho)?.secao, `seção ${aba} sem slug`).toBe(aba);
     }
   });
 

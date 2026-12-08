@@ -87,6 +87,20 @@ export const financeiroService = {
     return linhas.map(lancamentoFromRow);
   },
 
+  /** Os lançamentos de uma obra só (físico-financeiro). Gestão não tem policy: volta vazio. */
+  async listLancamentosDaObra(projetoId: string): Promise<LancamentoFinanceiro[]> {
+    const linhas = await buscarTudo((de, ate) =>
+      supabase
+        .from('lancamentos_financeiros')
+        .select('*')
+        .eq('projeto_id', projetoId)
+        .order('data', { ascending: true })
+        .order('id', { ascending: true })
+        .range(de, ate)
+    );
+    return linhas.map(lancamentoFromRow);
+  },
+
   // O `.select()` devolve a linha que o banco realmente gravou, em vez de a UI
   // exibir o objeto montado no cliente como se fosse fato consumado. Conta nova
   // não tem lançamento nenhum, então saldo atual = saldo inicial; o refetch de
