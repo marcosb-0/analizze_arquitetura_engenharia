@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildStages, itensDaProposta, realinharEtapas } from './ConverterObraWizard';
+import { buildStages, etapasDoCronograma, itensDaProposta, realinharEtapas } from './ConverterObraWizard';
+import { montarCronograma } from '../lib/cronogramaProposta';
 import type { GrupoProposta, ItemProposta } from '../types';
 
 const item = (id: string, grupoId?: string): ItemProposta => ({
@@ -49,5 +50,19 @@ describe('etapas acompanham a janela da obra', () => {
   it('sem grupos, realinhar mantém a escada das 5 etapas sugeridas', () => {
     const r = realinharEtapas(buildStages('2026-01-01', '2026-01-02', '', []), '2026-01-01', '2026-07-01', []);
     expect(r).toEqual(buildStages('2026-01-01', '2026-07-01', '', []));
+  });
+});
+
+describe('etapas a partir do cronograma da proposta', () => {
+  it('dia N vira início + (N − 1), e ref segue a posição do grupo', () => {
+    const grupos = [
+      { id: 'a', propostaId: 'p', nome: 'Fundação', ordem: 0, duracaoDias: 3 },
+      { id: 'b', propostaId: 'p', nome: 'Alvenaria', ordem: 1, duracaoDias: 5 },
+    ];
+    const etapas = etapasDoCronograma(montarCronograma(grupos, {}, 8), grupos, '2026-03-01', '');
+    expect(etapas.map((e) => [e.ref, e.dataInicio, e.dataFim])).toEqual([
+      [0, '2026-03-01', '2026-03-03'],
+      [1, '2026-03-04', '2026-03-08'],
+    ]);
   });
 });

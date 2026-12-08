@@ -197,3 +197,21 @@ Por ordem de dependência:
 5. Físico-financeiro.
 6. Compras.
 7. Ponto.
+
+### 7.1 Cronograma na proposta (07/dez)
+
+**Status: feito em 07/dez/2026** (migração 20261208021522). Capacidade = jornada diária × 5/7 (5 dias de trabalho por semana, fixo em `DIAS_TRABALHO_SEMANA`). HH conferido à mão na PROP-2026-001 (586,14 h); o caminho da composição adaptada ainda não rodou com dado real.
+
+Decisões:
+- A duração de cada grupo SAI DO HH. A pessoa informa quantas pessoas executam o grupo, e pode corrigir a duração e o início à mão.
+- Dias corridos. O cronograma não vai para o documento do cliente por ora.
+
+Desenho:
+- **Banco:** `proposta_grupos` ganha `equipe`, `duracao_dias` (ajuste manual; null = calculada) e `inicio_dia` (null = logo depois do grupo anterior).
+  - `proposta_hh_por_grupo(proposta)` soma as horas de mão de obra de cada item. A fonte é a composição adaptada da proposta, ou o catálogo quando o item não tem composição própria. Devolve também quantos itens ficaram sem HH, para a tela avisar.
+- **Conta:** dias = HH ÷ (pessoas × jornada diária × 5/7). A jornada diária vem da empresa, e 5/7 converte dias de trabalho em dias corridos.
+  - Uma função pura dá início, duração e fim de cada grupo, e é usada pela tela e pelo assistente.
+- **Proposta:** bloco "Cronograma" com grupo, HH, pessoas, duração, início e fim. Avisa quando o total passa do prazo de execução.
+- **Conversão:** quando todos os grupos têm duração, a etapa vai de início + (dia − 1) a início + (dia − 1) + (duração − 1). Mudar a data de início da obra desloca as etapas, sem ratear de novo.
+  - Se algum grupo fica sem duração, a conversão volta ao rateio igual, com aviso.
+

@@ -29,6 +29,7 @@ import DocumentoProposta from './DocumentoProposta';
 import ModalidadeContratacao from './ModalidadeContratacao';
 import { MODALIDADES, TITULO_MODALIDADE, type ModalidadeProposta } from '../../lib/materiaisProposta';
 import ModalRevisao from './ModalRevisao';
+import CronogramaProposta from './CronogramaProposta';
 import { Abas, PainelAba, Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
 
 interface Props {
@@ -445,6 +446,18 @@ export default function DetalheProposta({
               onUpdateBdi={onUpdateBdi}
               modalidade={proposta.modalidade}
             />
+
+            {gruposOrcamento.length > 0 && (
+              <CronogramaProposta
+                propostaId={proposta.id}
+                grupos={gruposOrcamento}
+                itens={itens}
+                jornadaDiaria={timbre.jornadaDiariaHoras}
+                prazoDias={proposta.prazoExecucaoDias}
+                bloqueado={bloqueado}
+                onCronograma={grupos.onCronograma}
+              />
+            )}
 
             <div className="flex justify-end">
               <Button variante="secundario" onClick={() => setAba('descritivo')}>

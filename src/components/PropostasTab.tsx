@@ -410,6 +410,7 @@ function PropostasTab({
           gruposProposta={gruposProposta.filter((g) => g.propostaId === propostaParaConverter.id)}
           cliente={clientes.find((c) => c.id === propostaParaConverter.clienteId)}
           funcionarios={funcionarios.filter((f) => f.status === 'Ativo')}
+          jornadaDiaria={timbre.jornadaDiariaHoras}
           onCancel={() => setPropostaParaConverter(null)}
           onConfirm={async (payload) => {
             const novoId = await onConvertToProject(propostaParaConverter, payload);

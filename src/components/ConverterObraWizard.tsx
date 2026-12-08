@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   HardHat,
   MapPin,
@@ -29,8 +29,10 @@ import { useValidacao } from '../hooks/useValidacao';
 import { Checagem, fimAntesDoInicio, naoEscolhido, vazio } from '../lib/validacao';
 import { CATEGORIAS_CUSTO, rotuloCategoriaCusto } from '../constants/categorias';
 import { valorContratadoDaLinha } from '../lib/divisaoNatureza';
-import { formatarISO, hojeISO } from '../lib/data';
+import { formatarDataBR, formatarISO, hojeISO } from '../lib/data';
 import { formatBRL } from '../lib/preco';
+import { Cronograma, montarCronograma } from '../lib/cronogramaProposta';
+import { itensPropostaService } from '../services/itensPropostaService';
 
 interface ConverterObraWizardProps {
   proposta: Proposta;
@@ -40,6 +42,8 @@ interface ConverterObraWizardProps {
   gruposProposta: GrupoProposta[];
   cliente?: Cliente;
   funcionarios: Funcionario[];
+  /** Jornada diária da empresa: converte o HH dos grupos em dias (cronograma da proposta). */
+  jornadaDiaria: number;
   onCancel: () => void;
   onConfirm: (payload: ConversaoObraPayload) => Promise<boolean>;
 }
@@ -72,6 +76,20 @@ export function buildStages(inicio: string, fim: string, responsavelId: string, 
     nome,
     dataInicio: dateAt(frac(i)),
     dataFim: dateAt(frac(i + 1)),
+    responsavelId: responsavelId || undefined,
+  }));
+}
+
+/**
+ * Etapas a partir do cronograma da proposta: o dia N vira início da obra + (N − 1).
+ * `ref` é a posição do grupo em `grupos`, a mesma que `itensDaProposta` usa no vínculo.
+ */
+export function etapasDoCronograma(cronograma: Cronograma, grupos: GrupoProposta[], inicio: string, responsavelId: string): ConversaoEtapaInput[] {
+  return cronograma.linhas.map((l) => ({
+    ref: grupos.findIndex((g) => g.id === l.grupoId),
+    nome: l.nome,
+    dataInicio: addDays(inicio, l.inicio! - 1),
+    dataFim: addDays(inicio, l.fim! - 1),
     responsavelId: responsavelId || undefined,
   }));
 }
@@ -196,7 +214,7 @@ type CampoWizard =
 const PASSO_DO_CAMPO = (campo: string): 1 | 2 | 3 =>
   campo.startsWith('etapa.') ? 3 : campo.startsWith('item') ? 2 : 1;
 
-export default function ConverterObraWizard({ proposta, itensProposta, gruposProposta, cliente, funcionarios, onCancel, onConfirm }: ConverterObraWizardProps) {
+export default function ConverterObraWizard({ proposta, itensProposta, gruposProposta, cliente, funcionarios, jornadaDiaria, onCancel, onConfirm }: ConverterObraWizardProps) {
   const today = hojeISO();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -228,7 +246,41 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
   const totalOrcado = useMemo(() => itens.reduce((s, it) => s + (it.valorOrcado || 0), 0), [itens]);
   const diffProposta = totalOrcado - proposta.valorEstimado;
 
-  const redistribuirDatas = () => setEtapas((prev) => realinharEtapas(prev, dataInicio, dataFim, nomesEtapas));
+  // Cronograma da proposta (§7.1): com todos os grupos com duração, as etapas
+  // saem dele e mudar o início DESLOCA as datas, sem ratear de novo.
+  const [hhPorGrupo, setHHPorGrupo] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    if (!herdouItens || gruposProposta.length === 0) return;
+    let vivo = true;
+    itensPropostaService
+      .hhPorGrupo(proposta.id)
+      .then((r) => { if (vivo) setHHPorGrupo(Object.fromEntries(r.filter((h) => h.grupoId).map((h) => [h.grupoId!, h.hh]))); })
+      // Sem HH a conversão segue no rateio igual, que é o comportamento de antes.
+      .catch(() => { if (vivo) setHHPorGrupo({}); });
+    return () => { vivo = false; };
+  }, [herdouItens, gruposProposta.length, proposta.id]);
+  const cronograma = useMemo(
+    () => (hhPorGrupo ? montarCronograma(gruposProposta, hhPorGrupo, jornadaDiaria) : null),
+    [hhPorGrupo, gruposProposta, jornadaDiaria]
+  );
+  const usarCronograma = herdouItens && !!cronograma?.completo;
+  const fimDoCronograma = (inicio: string) => (cronograma?.total ? addDays(inicio, cronograma.total - 1) : inicio);
+
+  // Quando o HH chega, o cronograma substitui o rateio e a entrega estica se ele passar do prazo.
+  useEffect(() => {
+    if (!usarCronograma || !cronograma) return;
+    setEtapas(etapasDoCronograma(cronograma, gruposProposta, dataInicio, ''));
+    setDataFim((atual) => (fimDoCronograma(dataInicio) > atual ? fimDoCronograma(dataInicio) : atual));
+    // Só na chegada do HH: depois disso quem manda é o passo 1 (goToStep2).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usarCronograma]);
+
+  const redistribuirDatas = () =>
+    setEtapas((prev) =>
+      usarCronograma && cronograma
+        ? etapasDoCronograma(cronograma, gruposProposta, dataInicio, '').map((e, i) => ({ ...e, responsavelId: prev[i]?.responsavelId }))
+        : realinharEtapas(prev, dataInicio, dataFim, nomesEtapas)
+    );
 
   const updateItem = (idx: number, patch: Partial<ConversaoItemInput>) =>
     setItens((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
@@ -248,6 +300,11 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
       campo: 'dataFim',
       invalido: fimAntesDoInicio(dataInicio, dataFim),
       erro: 'A entrega não pode ser anterior ao início.',
+    },
+    {
+      campo: 'dataFim',
+      invalido: usarCronograma && dataFim < fimDoCronograma(dataInicio),
+      erro: `O cronograma da proposta tem ${cronograma?.total} dias: a entrega precisa ser em ${formatarDataBR(fimDoCronograma(dataInicio))} ou depois.`,
     },
     { campo: 'responsavel', invalido: naoEscolhido(responsavelId), erro: 'Escolha o responsável pela obra.' },
   ];
@@ -294,10 +351,15 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
     setError(null);
     // As etapas acompanham a janela do passo 1 e herdam o responsável da obra quando não têm um.
     const janela = `${dataInicio}|${dataFim}`;
-    setEtapas((prev) =>
-      (janela !== janelaEtapas ? realinharEtapas(prev, dataInicio, dataFim, nomesEtapas) : prev)
-        .map((e) => (e.responsavelId ? e : { ...e, responsavelId: responsavelId || undefined }))
-    );
+    setEtapas((prev) => {
+      const base =
+        janela === janelaEtapas
+          ? prev
+          : usarCronograma && cronograma
+            ? etapasDoCronograma(cronograma, gruposProposta, dataInicio, '').map((e, i) => ({ ...e, responsavelId: prev[i]?.responsavelId }))
+            : realinharEtapas(prev, dataInicio, dataFim, nomesEtapas);
+      return base.map((e) => (e.responsavelId ? e : { ...e, responsavelId: responsavelId || undefined }));
+    });
     setJanelaEtapas(janela);
     setStep(2);
   };
@@ -533,9 +595,18 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
 
           {step === 3 && (
             <div className="space-y-3">
+              {herdouItens && cronograma && !cronograma.completo && cronograma.linhas.some((l) => l.duracao !== null) && (
+                <Typography type="body-xs" weight="semibold" className="text-amber-700">
+                  O cronograma da proposta está incompleto (algum grupo sem duração); as etapas dividem o prazo em partes iguais.
+                </Typography>
+              )}
               <div className="flex items-center justify-between">
-                <Typography type="body-sm" color="muted">Revise as etapas do cronograma. Datas e responsáveis são editáveis.</Typography>
-                <Button variante="fantasma" tamanho="sm" onClick={redistribuirDatas}><RefreshCw size={14} /> Redistribuir datas</Button>
+                <Typography type="body-sm" color="muted">
+                  {usarCronograma
+                    ? 'As datas vêm do cronograma da proposta. Datas e responsáveis são editáveis.'
+                    : 'Revise as etapas do cronograma. Datas e responsáveis são editáveis.'}
+                </Typography>
+                <Button variante="fantasma" tamanho="sm" onClick={redistribuirDatas}><RefreshCw size={14} /> {usarCronograma ? 'Refazer do cronograma' : 'Redistribuir datas'}</Button>
               </div>
               <div className="border border-slate-200 rounded-lg overflow-hidden">
                 <div className="w-full overflow-x-auto">

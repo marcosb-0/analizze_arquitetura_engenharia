@@ -353,7 +353,15 @@ export interface GrupoProposta {
   propostaId: string;
   nome: string;
   ordem: number;
+  /** Cronograma da proposta (§7.1): pessoas que executam o grupo. */
+  equipe?: number;
+  /** Ajuste manual da duração, em dias corridos; ausente = calculada pelo HH. */
+  duracaoDias?: number;
+  /** Dia corrido em que começa (1 = início da obra); ausente = depois do grupo anterior. */
+  inicioDia?: number;
 }
+
+export type CronogramaGrupo = Pick<GrupoProposta, 'equipe' | 'duracaoDias' | 'inicioDia'>;
 
 /**
  * Uma linha da composição de um item de proposta.

@@ -130,11 +130,16 @@ export type NovoItemProposta = {
   grupoId?: string;
 };
 
-type LinhaGrupo = { id: string; proposta_id: string; nome: string; ordem: number };
+type LinhaGrupo = { id: string; proposta_id: string; nome: string; ordem: number; equipe: number | null; duracao_dias: number | null; inicio_dia: number | null };
+const COLUNAS_GRUPO = 'id, proposta_id, nome, ordem, equipe, duracao_dias, inicio_dia';
 
 const grupoFromRow = (r: LinhaGrupo): GrupoProposta => ({
   id: r.id, propostaId: r.proposta_id, nome: r.nome, ordem: r.ordem,
+  equipe: r.equipe ?? undefined, duracaoDias: r.duracao_dias ?? undefined, inicioDia: r.inicio_dia ?? undefined,
 });
+
+/** HH de mão de obra de um grupo da proposta; `grupoId` null = itens sem grupo. */
+export interface HHGrupoProposta { grupoId: string | null; hh: number; itens: number; itensSemHH: number }
 
 export const itensPropostaService = {
   /**
@@ -252,7 +257,7 @@ export const itensPropostaService = {
   async listarGrupos(propostaId: string): Promise<GrupoProposta[]> {
     const { data, error } = await supabase
       .from('proposta_grupos')
-      .select('id, proposta_id, nome, ordem')
+      .select(COLUNAS_GRUPO)
       .eq('proposta_id', propostaId)
       .order('ordem', { ascending: true })
       .order('created_at', { ascending: true });
@@ -264,7 +269,7 @@ export const itensPropostaService = {
     const { data, error } = await supabase
       .from('proposta_grupos')
       .insert({ proposta_id: propostaId, nome, ordem })
-      .select('id, proposta_id, nome, ordem')
+      .select(COLUNAS_GRUPO)
       .single();
     if (error) throw error;
     return grupoFromRow(data);
@@ -275,10 +280,28 @@ export const itensPropostaService = {
       .from('proposta_grupos')
       .update({ nome })
       .eq('id', id)
-      .select('id, proposta_id, nome, ordem')
+      .select(COLUNAS_GRUPO)
       .single();
     if (error) throw error;
     return grupoFromRow(data);
+  },
+
+  /** `null` limpa o campo (duração e início voltam a ser calculados). */
+  async atualizarCronogramaGrupo(id: string, patch: { equipe?: number | null; duracaoDias?: number | null; inicioDia?: number | null }): Promise<GrupoProposta> {
+    const payload: { equipe?: number | null; duracao_dias?: number | null; inicio_dia?: number | null } = {};
+    if (patch.equipe !== undefined) payload.equipe = patch.equipe;
+    if (patch.duracaoDias !== undefined) payload.duracao_dias = patch.duracaoDias;
+    if (patch.inicioDia !== undefined) payload.inicio_dia = patch.inicioDia;
+    const { data, error } = await supabase.from('proposta_grupos').update(payload).eq('id', id).select(COLUNAS_GRUPO);
+    if (error) throw error;
+    const [salvo] = garantirEscrita(data, semPermissao('editar o cronograma da proposta'));
+    return grupoFromRow(salvo);
+  },
+
+  async hhPorGrupo(propostaId: string): Promise<HHGrupoProposta[]> {
+    const { data, error } = await supabase.rpc('proposta_hh_por_grupo', { p_proposta_id: propostaId });
+    if (error) throw error;
+    return (data ?? []).map((r) => ({ grupoId: r.grupo_id, hh: Number(r.hh_total), itens: r.itens, itensSemHH: r.itens_sem_hh }));
   },
 
   /** Os itens do grupo voltam a "Sem grupo" (FK `on delete set null`). */

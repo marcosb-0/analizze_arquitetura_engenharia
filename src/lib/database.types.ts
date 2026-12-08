@@ -489,6 +489,9 @@ type PropostaGrupoRow = {
   proposta_id: string;
   nome: string;
   ordem: number;
+  equipe: number | null;
+  duracao_dias: number | null;
+  inicio_dia: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -1243,8 +1246,8 @@ export type Database = {
       >;
       proposta_grupos: Table<
         PropostaGrupoRow,
-        ComDefaultDoBanco<WithOptionalId<PropostaGrupoRow, 'id' | 'created_at' | 'updated_at'>, 'ordem'>,
-        Partial<Pick<PropostaGrupoRow, 'nome' | 'ordem'>>
+        ComDefaultDoBanco<WithOptionalId<PropostaGrupoRow, 'id' | 'created_at' | 'updated_at'>, 'ordem' | 'equipe' | 'duracao_dias' | 'inicio_dia'>,
+        Partial<Pick<PropostaGrupoRow, 'nome' | 'ordem' | 'equipe' | 'duracao_dias' | 'inicio_dia'>>
       >;
       // preco_unitario é GENERATED — fora do Insert/Update por construção.
       itens_proposta: Table<
@@ -1909,6 +1912,11 @@ export type Database = {
       etapa_hh: {
         Args: { p_etapa_id: string };
         Returns: EtapaHH[];
+      };
+      // HH de mão de obra por grupo da proposta (cronograma_proposta, §7.1).
+      proposta_hh_por_grupo: {
+        Args: { p_proposta_id: string };
+        Returns: { grupo_id: string | null; hh_total: number; itens: number; itens_sem_hh: number }[];
       };
       /**
        * Único caminho de exclusão definitiva — DELETE em catalogo_insumos está

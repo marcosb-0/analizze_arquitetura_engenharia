@@ -77,6 +77,8 @@ export interface AcoesGruposProposta {
   onRenomear: (id: string, nome: string) => Promise<boolean>;
   onExcluir: (id: string) => Promise<void>;
   onMoverItem: (itemId: string, grupoId: string | null) => Promise<void>;
+  /** Cronograma da proposta: pessoas, duração e início do grupo (`null` limpa). */
+  onCronograma: (id: string, patch: { equipe?: number | null; duracaoDias?: number | null; inicioDia?: number | null }) => Promise<boolean>;
 }
 
 /**

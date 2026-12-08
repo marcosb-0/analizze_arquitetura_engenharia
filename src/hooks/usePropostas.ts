@@ -376,6 +376,17 @@ export function usePropostas(ativo = true) {
     }
   }, [toast]);
 
+  const handleCronogramaGrupo = useCallback(async (id: string, patch: { equipe?: number | null; duracaoDias?: number | null; inicioDia?: number | null }) => {
+    try {
+      const salvo = await itensPropostaService.atualizarCronogramaGrupo(id, patch);
+      setGruposProposta((prev) => prev.map((g) => (g.id === id ? salvo : g)));
+      return true;
+    } catch (err) {
+      toast.error('Falha ao salvar o cronograma.', mensagemDeErro(err));
+      return false;
+    }
+  }, [toast]);
+
   const handleExcluirGrupo = useCallback(async (id: string) => {
     try {
       await itensPropostaService.excluirGrupo(id);
@@ -669,7 +680,8 @@ export function usePropostas(ativo = true) {
     handleReordenarSecao,
     handleCriarGrupo,
     handleRenomearGrupo,
+    handleCronogramaGrupo,
     handleExcluirGrupo,
     handleMoverItemParaGrupo,
-  }), [propostas, itensProposta, gruposProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleExcluirGrupo, handleMoverItemParaGrupo]);
+  }), [propostas, itensProposta, gruposProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleCronogramaGrupo, handleExcluirGrupo, handleMoverItemParaGrupo]);
 }
