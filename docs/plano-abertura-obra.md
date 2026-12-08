@@ -362,3 +362,45 @@ Tudo é calculado no cliente, com dado que a obra já carrega. Não há tabela n
 - Previsto de desembolso (custo) por período, que depende de compras.
 - Visão consolidada da empresa (todas as obras).
 - Exportar em PDF ou planilha.
+
+### 7.6 Compras (08/dez)
+
+**Status: plano aprovado em 08/dez/2026. A decisão 4 segue a recomendação (não foi perguntada).**
+
+#### Inventário (08/dez, produção)
+
+Hoje existem quatro peças soltas, e nenhuma delas é um pedido de compra.
+- **Necessidade da obra:** `obra_explosao_insumos(projeto)` responde "quantos tijolos, quantos sacos". Expande a composição até as folhas, a preço de hoje, e só admin e gestão a leem. A tela é `projeto-console/ConsumoInsumos.tsx`.
+- **Insumos da obra:** `insumos_projeto` tem `status` (Orçado → Contratado → Entregue → Aplicado), `fornecedor_id` e `quantidade_executada`. As 12 linhas estão em Orçado, e nada move o status com base em compra.
+- **Compra no fornecedor:** `fornecedoresService.addCompra` grava direto uma despesa no razão (`lancamentos_financeiros`). Não há pedido, quantidade nem recebimento. Hoje: 0 lançamentos.
+- **Compromisso de custo:** `compromissos_custo` é uma reserva por etapa (descrição e valor) somada pela Controladoria, sem fornecedor, pedido nem baixa. Hoje: 0 linhas.
+  - A análise de 20/set (`docs/analise-integracao-2026-09-20.md`, P1) aponta isso: um compromisso já pago continua "ativo".
+- **Cotação:** `cotacoes_fornecedores` e `v_cotacoes_atuais` dão preço e prazo por insumo e fornecedor. 1 fornecedor cadastrado.
+
+#### Desenho
+
+- **Banco:**
+  - `pedidos_compra`: obra, fornecedor, número (PC-0001), data, previsão de entrega e situação (Rascunho, Emitido, Recebido parcial, Recebido, Cancelado).
+  - `pedido_compra_itens`: insumo do catálogo ou descrição avulsa, unidade, quantidade, preço unitário e quantidade recebida.
+  - `pedido_recebimentos`: data, quem recebeu, e quanto de cada item.
+  - Toda escrita passa por RPC: `pedido_*` para emitir, receber e cancelar. Fora do rascunho, os itens não mudam.
+- **Necessidade × pedido:** a tela de compras da obra cruza a explosão de insumos com o que já foi pedido e recebido, e sugere o pedido do saldo.
+- **Conta a pagar:** ver a decisão 3. O lançamento leva `pedido_id`, e a agenda do fornecedor passa a ler o histórico pelos pedidos.
+- **Controladoria:** o saldo não recebido dos pedidos emitidos entra como comprometido (ver a decisão 4).
+
+#### Decisões (08/dez)
+
+1. **Onde fica:** aba "Compras" da obra.
+2. **Itens do pedido:** vêm da necessidade da obra (explosão de insumos), e dá para incluir item avulso.
+3. **Conta a pagar:** nasce no recebimento.
+   - O campo registra o que chegou.
+   - Quem lê o financeiro (admin e financeiro) **lança** o recebimento como despesa, escolhendo conta e vencimento, como a medição é faturada hoje.
+4. **Compromisso:** o pedido emitido é o compromisso. A Controladoria soma o saldo não recebido, e o compromisso manual fica para o resto. Segue a recomendação, sem pergunta.
+5. **Recebimento:** registram admin, gestão e o campo da obra. O campo não vê preço.
+
+#### Fora desta fase
+
+- Estoque da empresa (almoxarifado entre obras).
+- Comparar cotações dentro do pedido (mapa de cotação).
+- Pedido por e-mail ou PDF para o fornecedor.
+- Mover o `status` de `insumos_projeto` a partir do pedido.
