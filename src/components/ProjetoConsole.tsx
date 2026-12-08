@@ -354,7 +354,8 @@ function ProjetoConsole({
           />
         )}
 
-        {aba === 'diario' && <AbaDiario projeto={projeto} etapas={dados.etapas} role={role} />}
+        {aba === 'diario' && <AbaDiario projeto={projeto} etapas={dados.etapas} role={role}
+          cliente={clientes.find((c) => c.id === projeto.clienteId)?.nome} responsavel={dados.responsavelFuncionario?.nome} />}
         {aba === 'fisicoFinanceiro' && <AbaFisicoFinanceiro projeto={projeto} dados={dados} role={role} />}
         {aba === 'compras' && <AbaCompras projeto={projeto} fornecedores={fornecedores} role={role} />}
 

@@ -802,12 +802,12 @@ function comoMigrar(achados: Ocorrencia[], primitivo: string, dica: string): str
  * PADRÃO ÚNICO DE UI — DESIGN.md de 16/nov/2026.
  *
  * Cada regra do documento que dá para ler numa classe vira um caso aqui. Ficam
- * de fora, de propósito: a folha impressa de proposta/contrato (é papel, tem
+ * de fora, de propósito: a folha impressa de proposta/contrato/RDO (é papel, tem
  * tipografia própria) e a marca de gráfico (barra, legenda, Gantt), cujo raio
  * é geometria do dado e não de superfície.
  */
 describe('padrão único de UI (DESIGN.md)', () => {
-  const PAPEL = /(Documento(Proposta|Contrato)|FolhaProposta)\.tsx$/;
+  const PAPEL = /(Documento(Proposta|Contrato|Rdo)|FolhaProposta)\.tsx$/;
   const GRAFICO = /(dashboard\/|indicadores\/graficos|gantt\/)/;
   const nasTelas = (padrao: RegExp, fora: RegExp = PAPEL) =>
     procurarNasTelas(padrao).filter((o) => !PAPEL.test(o.arquivo) && !fora.test(o.arquivo));

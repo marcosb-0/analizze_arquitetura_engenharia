@@ -445,3 +445,12 @@ Hoje nada disso existe; a chamada diária (`presencas`) é por funcionário e **
 - PDF do RDO e envio ao cliente.
 - Assinatura do cliente ou da fiscalização.
 - Uso offline no celular.
+
+### 7.9 PDF do RDO (08/dez) — FEITO: DocumentoRdo (dia e período), sem migração
+
+Mesmo caminho do contrato: prévia em sobreposição e `window.print()` ("Salvar como PDF"), com o CSS de impressão que já existe (`#pdf-print-overlay`, `#pdf-document-body`, `.quebra-evitar`).
+Sem biblioteca nova e sem migração.
+
+**Conteúdo:** timbre da empresa, obra (código, nome, cliente, endereço), data, clima por turno, efetivo (própria/terceirizada e total), equipamentos, atividades (com a etapa), ocorrências, fotos e assinaturas.
+
+**Decisões (08/dez):** dia (botão no RDO) e período (na lista, um RDO por página); rascunho imprime com a faixa "Rascunho — sujeito a alteração"; fotos em grade de 3; assinam o responsável pela obra e a fiscalização/cliente. O estilo de papel fica isento do `estilo.test.ts`, como o da proposta e do contrato.

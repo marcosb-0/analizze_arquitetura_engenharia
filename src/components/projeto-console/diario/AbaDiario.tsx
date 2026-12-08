@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Printer, Trash2 } from 'lucide-react';
 import type { EtapaCronograma, Projeto } from '../../../types';
 import type { Role } from '../../../lib/database.types';
 import { CLIMAS, rdoService, type Clima, type ConteudoRdo, type Rdo } from '../../../services/rdoService';
@@ -7,6 +7,8 @@ import { TIPOS_ANEXO } from '../../../services/documentosRegras';
 import { formatarDataBR, hojeISO } from '../../../lib/data';
 import { mensagemDeErro } from '../../../lib/erros';
 import { useFeedback } from '../../FeedbackContext';
+import { useEmpresaConfigDados } from '../../../contexts/DadosContext';
+import DocumentoRdo from './DocumentoRdo';
 import { FotoBoletim } from '../../FotoBoletim';
 import { Aviso, Button, Chip, Field, IconButton, Input, Modal, ModalForm, Secao, Select, Textarea, Typography } from '../../ui';
 
@@ -18,7 +20,13 @@ const totalEfetivo = (r: Pick<Rdo, 'efetivo'>) => r.efetivo.reduce((s, e) => s +
  * Diário de obra (plano-abertura-obra.md §7.8): um RDO por dia. Campo na equipe,
  * admin e gestão preenchem; só admin e gestão fecham, e fechado não muda (banco).
  */
-export default function AbaDiario({ projeto, etapas, role }: { projeto: Projeto; etapas: EtapaCronograma[]; role?: Role }) {
+export default function AbaDiario({ projeto, etapas, role, cliente, responsavel }: {
+  projeto: Projeto; etapas: EtapaCronograma[]; role?: Role; cliente?: string; responsavel?: string;
+}) {
+  const { empresa } = useEmpresaConfigDados();
+  const [imprimindo, setImprimindo] = useState<Rdo[] | null>(null);
+  const [de, setDe] = useState('');
+  const [ate, setAte] = useState(hojeISO());
   const { toast, confirm } = useFeedback();
   const fecha = role === 'admin' || role === 'gestao';
   const [rdos, setRdos] = useState<Rdo[]>();
@@ -59,6 +67,16 @@ export default function AbaDiario({ projeto, etapas, role }: { projeto: Projeto;
         )}
       >
         {rdos?.length === 0 && <Typography type="body-sm" color="muted">Nenhum RDO nesta obra ainda.</Typography>}
+        {!!rdos?.length && (
+          <div className="flex flex-wrap items-end gap-2 pb-2">
+            <Field label="De">{(p) => <Input {...p} type="date" value={de} onChange={(e) => setDe(e.target.value)} />}</Field>
+            <Field label="Até">{(p) => <Input {...p} type="date" value={ate} onChange={(e) => setAte(e.target.value)} />}</Field>
+            <Button variante="secundario" disabled={!de || !ate || de > ate}
+              onClick={() => setImprimindo(rdos.filter((r) => r.data >= de && r.data <= ate).sort((a, b) => a.data.localeCompare(b.data)))}>
+              <Printer size={14} /> Imprimir período
+            </Button>
+          </div>
+        )}
         <ul className="divide-y divide-slate-200">
           {rdos?.map((r) => (
             <li key={r.id}>
@@ -83,6 +101,7 @@ export default function AbaDiario({ projeto, etapas, role }: { projeto: Projeto;
           rdo={aberto.rdo}
           etapas={etapas}
           podeFechar={fecha}
+          onImprimir={(r) => setImprimindo([r])}
           onFechar={() => setAberto(null)}
           onCriar={async (c) => {
             try {
@@ -114,16 +133,19 @@ export default function AbaDiario({ projeto, etapas, role }: { projeto: Projeto;
           }}
         />
       )}
+      <DocumentoRdo aberto={!!imprimindo} onFechar={() => setImprimindo(null)} rdos={imprimindo ?? []} projeto={projeto}
+        cliente={cliente} responsavel={responsavel} etapas={etapas} timbre={empresa ?? null} />
     </div>
   );
 }
 
-function ModalRdo({ projetoId, data, rdo, etapas, podeFechar, onFechar, onCriar, onSalvar, onExcluir, onFotos }: {
+function ModalRdo({ projetoId, data, rdo, etapas, podeFechar, onImprimir, onFechar, onCriar, onSalvar, onExcluir, onFotos }: {
   projetoId: string;
   data: string;
   rdo?: Rdo;
   etapas: EtapaCronograma[];
   podeFechar: boolean;
+  onImprimir: (r: Rdo) => void;
   onFechar: () => void;
   onCriar: (c: ConteudoRdo) => Promise<void>;
   onSalvar: (id: string, c: ConteudoRdo, fecharDepois: boolean) => Promise<void>;
@@ -156,8 +178,14 @@ function ModalRdo({ projetoId, data, rdo, etapas, podeFechar, onFechar, onCriar,
       <ModalForm
         onSubmit={(e) => { e.preventDefault(); if (!fechado) void enviar(false); }}
         className="space-y-5"
-        footer={fechado ? <Button variante="secundario" onClick={onFechar}>Fechar janela</Button> : (
+        footer={fechado ? (
           <>
+            <Button variante="secundario" onClick={() => onImprimir(rdo)}><Printer size={14} /> Imprimir</Button>
+            <Button variante="secundario" onClick={onFechar}>Fechar janela</Button>
+          </>
+        ) : (
+          <>
+            {rdo && <Button variante="fantasma" disabled={salvando} onClick={() => onImprimir(rdo)} title="Imprime o que está salvo"><Printer size={14} /> Imprimir</Button>}
             {rdo && podeFechar && <Button variante="fantasma" className="mr-auto" disabled={salvando} onClick={() => onExcluir(rdo.id)}>Excluir</Button>}
             <Button variante="fantasma" disabled={salvando} onClick={onFechar}>Cancelar</Button>
             {rdo && podeFechar && <Button variante="secundario" disabled={salvando} onClick={() => void enviar(true)}>Salvar e fechar</Button>}
