@@ -423,7 +423,7 @@ Saiu do "fora desta fase" do §7.5, agora que existem pedidos de compra.
 3. O realizado: custo lançado pela `data` (como hoje), ou pelo vencimento?
 4. Quem vê: admin, gestão e financeiro (o custo orçado a gestão já lê), ou só quem lê o caixa?
 
-### 7.8 RDO: diário de obra (08/dez)
+### 7.8 RDO: diário de obra (08/dez) — FEITO: migração 20261208155339 + seção Diário da obra
 
 Um relatório por obra por dia: clima, efetivo, equipamentos, atividades, ocorrências e fotos.
 Hoje nada disso existe; a chamada diária (`presencas`) é por funcionário e **não tem obra**, então não dá o efetivo da obra sozinha.

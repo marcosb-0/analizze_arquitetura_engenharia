@@ -1171,6 +1171,27 @@ type PresencaRow = {
 export type Database = {
   public: {
     Tables: {
+      // RDO (20261208155339). Situação/fechamento só por `rdo_fechar`; listas jsonb no formato de services/rdoService.
+      rdos: Table<{
+        id: string; projeto_id: string; data: string;
+        clima_manha: 'Ensolarado' | 'Nublado' | 'Chuvoso' | 'Impraticável' | null;
+        clima_tarde: 'Ensolarado' | 'Nublado' | 'Chuvoso' | 'Impraticável' | null;
+        efetivo: unknown; equipamentos: unknown; atividades: unknown; ocorrencias: string | null;
+        situacao: 'Rascunho' | 'Fechado'; criado_por: string | null; fechado_por: string | null; fechado_em: string | null;
+        created_at: string; updated_at: string;
+      }, {
+        projeto_id: string; data: string;
+        clima_manha?: 'Ensolarado' | 'Nublado' | 'Chuvoso' | 'Impraticável' | null;
+        clima_tarde?: 'Ensolarado' | 'Nublado' | 'Chuvoso' | 'Impraticável' | null;
+        efetivo?: unknown; equipamentos?: unknown; atividades?: unknown; ocorrencias?: string | null;
+      }, {
+        clima_manha?: 'Ensolarado' | 'Nublado' | 'Chuvoso' | 'Impraticável' | null;
+        clima_tarde?: 'Ensolarado' | 'Nublado' | 'Chuvoso' | 'Impraticável' | null;
+        efetivo?: unknown; equipamentos?: unknown; atividades?: unknown; ocorrencias?: string | null;
+      }>;
+      rdo_fotos: Table<{
+        id: string; rdo_id: string; storage_path: string; legenda: string | null; tirada_por: string | null; created_at: string;
+      }, { rdo_id: string; storage_path: string; legenda?: string | null }>;
       // Compras da obra (20261208145856). Situação só muda por RPC (sem grant de coluna).
       pedidos_compra: Table<{
         id: string; projeto_id: string; fornecedor_id: string | null; numero: string; data: string;
@@ -1758,6 +1779,7 @@ export type Database = {
       };
     };
     Functions: {
+      rdo_fechar: { Args: { p_rdo_id: string }; Returns: undefined };
       pedido_emitir: { Args: { p_pedido_id: string }; Returns: undefined };
       pedido_cancelar: { Args: { p_pedido_id: string; p_motivo: string }; Returns: undefined };
       pedido_receber: { Args: { p_pedido_id: string; p_data: string; p_itens: { item_id: string; quantidade: number }[]; p_observacoes?: string }; Returns: string };

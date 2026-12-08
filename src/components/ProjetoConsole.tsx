@@ -38,6 +38,7 @@ import AbaCronograma from './projeto-console/AbaCronograma';
 import AbaMedicoes from './projeto-console/AbaMedicoes';
 import AbaFisicoFinanceiro from './projeto-console/AbaFisicoFinanceiro';
 import AbaCompras from './projeto-console/compras/AbaCompras';
+import AbaDiario from './projeto-console/diario/AbaDiario';
 import AbaEquipe from './projeto-console/AbaEquipe';
 import ModalEditarObra from './projeto-console/ModalEditarObra';
 import { useDadosDaObra } from './projeto-console/useDadosDaObra';
@@ -110,7 +111,7 @@ interface ProjetoConsoleProps {
   onRemoveMembroEquipe: (id: string) => void;
 }
 
-type AbaDoConsole = 'geral' | 'orcamento' | 'cronograma' | 'medicoes' | 'fisicoFinanceiro' | 'compras' | 'documentos' | 'equipe';
+type AbaDoConsole = 'geral' | 'orcamento' | 'cronograma' | 'medicoes' | 'diario' | 'fisicoFinanceiro' | 'compras' | 'documentos' | 'equipe';
 
 function ProjetoConsole({
   projeto,
@@ -353,6 +354,7 @@ function ProjetoConsole({
           />
         )}
 
+        {aba === 'diario' && <AbaDiario projeto={projeto} etapas={dados.etapas} role={role} />}
         {aba === 'fisicoFinanceiro' && <AbaFisicoFinanceiro projeto={projeto} dados={dados} role={role} />}
         {aba === 'compras' && <AbaCompras projeto={projeto} fornecedores={fornecedores} role={role} />}
 
