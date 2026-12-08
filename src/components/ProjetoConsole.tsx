@@ -300,6 +300,7 @@ function ProjetoConsole({
         {aba === 'orcamento' && (
           <AbaOrcamento
             projetoId={projeto.id}
+            propostaId={projeto.propostaId}
             dados={dados}
             fornecedores={fornecedores}
             catalogo={catalogo}

@@ -14,6 +14,7 @@ import ConfiancaPreco from '../ConfiancaPreco';
 import InsumosObra from '../InsumosObra';
 import ConsumoInsumos from './ConsumoInsumos';
 import ControlePlanoObra from './ControlePlanoObra';
+import AditivosObra from './AditivosObra';
 import EmptyState from '../EmptyState';
 import ModalItemOrcamento from './ModalItemOrcamento';
 import ModalVinculo, { AlvoVinculo } from './ModalVinculo';
@@ -24,6 +25,8 @@ import { rotuloCategoriaCusto } from '../../constants/categorias';
 
 interface Props {
   projetoId: string;
+  /** Acha o contrato da obra pela proposta de origem (aditivos). */
+  propostaId?: string;
   dados: DadosDaObra;
   fornecedores: Fornecedor[];
   catalogo: InsumoCatalogo[];
@@ -39,6 +42,7 @@ interface Props {
 
 export default function AbaOrcamento({
   projetoId,
+  propostaId,
   dados,
   fornecedores,
   catalogo,
@@ -114,6 +118,8 @@ export default function AbaOrcamento({
           />
         </FaixaKpis>
       </Secao>
+
+      <AditivosObra projetoId={projetoId} propostaId={propostaId} itens={itens} podeGerenciar={podeGerenciar} />
 
       <ControlePlanoObra projetoId={projetoId} dados={dados} podeGerenciar={podeGerenciar} />
 

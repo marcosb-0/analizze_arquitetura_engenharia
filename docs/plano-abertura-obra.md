@@ -235,3 +235,28 @@ Desenho:
   - O link deixa de valer quando: foi revogado, venceu, já foi respondido, há revisão posterior ao link, o valor da proposta mudou, ou a proposta saiu de Enviada.
 - A folha do documento sai do modal como componente próprio (`FolhaProposta`). A prévia interna e a página pública usam a mesma folha.
 - A página `/aceite/<token>` é resolvida antes do login, fora dos provedores de dados.
+
+### 7.3 Aditivos da obra (08/dez)
+
+Decisões:
+- O aditivo muda **valor e prazo**: acrescenta ou suprime quantidade e valor de itens, inclui itens novos e estende o prazo.
+- O **cliente aceita pelo link público**, com nome e CPF/CNPJ, como na proposta. Aceito, o aditivo é **aplicado de uma vez**:
+  - itens da obra;
+  - valor e prazo do contrato;
+  - entrega da obra;
+  - nova revisão do plano, com o motivo.
+- A edição direta dos itens continua possível, mas o orçamento avisa que ela fica fora do contrato quando há contrato emitido ou assinado.
+
+Desenho:
+- O aditivo pertence à **obra**. O contrato é achado pela obra (`projeto_id`) ou pela proposta de origem, o mais recente que não esteja encerrado. Sem contrato, o aditivo muda só a obra.
+- Tabelas:
+  - `contrato_aditivos`: rascunho, enviado, aceito ou recusado. Guarda token, papel congelado e aceite.
+  - `contrato_aditivo_itens`: a variação de quantidade e de valor de venda de cada item, ou o item novo.
+  - Toda escrita passa por RPC. Fora do rascunho, nada muda.
+- No envio, o aditivo congela quantidade e valor de cada item, o valor e o prazo do contrato, e a entrega da obra. No aceite, se algo mudou nesse meio-tempo, o link fica **desatualizado** e não aplica nada.
+- A supressão não pode zerar o item nem deixá-lo abaixo do que já foi medido e aprovado. Item global muda só o valor.
+- Obra sem revisão do plano: antes de aplicar, o aceite grava a foto do plano original, para "original" continuar sendo o de antes do aditivo.
+- A foto do plano vira função interna (`fn_foto_plano_obra`), usada pela aprovação da gestão e pelo aceite anônimo.
+- shortcut: não há caminho para registrar um aceite em papel assinado. Se aparecer, uma RPC interna de "aceite manual" chama a mesma aplicação.
+
+Feito em 08/dez (migração `20261208131126_aditivos_obra`): seção "Aditivos" na aba Orçamento da obra (`projeto-console/AditivosObra.tsx`), página pública `/aditivo/<token>` (`aceite/PaginaAditivo.tsx`) e o formulário do cliente compartilhado com a proposta (`aceite/RespostaCliente.tsx`). Testado no banco (aceite anônimo revertido) e no navegador até o link, sem aceitar.

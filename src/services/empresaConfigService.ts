@@ -37,7 +37,7 @@ type LinhaEmpresa = {
  * O bucket é público, então a URL é estável e imprimível. URL assinada
  * expiraria, e uma proposta deixada aberta imprimiria sem cabeçalho.
  */
-function urlPublica(path: string | null): string {
+export function urlPublica(path: string | null): string {
   if (!path) return '';
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }

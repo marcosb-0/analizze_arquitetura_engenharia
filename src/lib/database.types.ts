@@ -484,6 +484,39 @@ type ItemRevisaoPropostaRow = {
   created_at: string;
 }
 
+// Aditivo da obra (§7.3). Escrita só pelas RPCs aditivo_*.
+type ContratoAditivoRow = {
+  id: string;
+  projeto_id: string;
+  contrato_id: string | null;
+  numero: number;
+  motivo: string;
+  prazo_dias: number;
+  status: 'Rascunho' | 'Enviado' | 'Aceito' | 'Recusado';
+  created_at: string;
+  token: string | null;
+  enviado_em: string | null;
+  expira_em: string | null;
+  valor_delta: number | null;
+  respondido_em: string | null;
+  aceite_nome: string | null;
+  aceite_documento: string | null;
+  motivo_recusa: string | null;
+  revisao_numero: number | null;
+}
+type ContratoAditivoItemRow = {
+  id: string;
+  aditivo_id: string;
+  ordem: number;
+  item_orcamento_id: string | null;
+  eh_novo: boolean;
+  descricao: string;
+  categoria: string;
+  unidade: string | null;
+  quantidade_delta: number | null;
+  valor_delta: number;
+}
+
 // Link público de aceite (§7.2). Escrita só pelas RPCs proposta_link_*.
 type PropostaLinkRow = {
   id: string;
@@ -1265,6 +1298,8 @@ export type Database = {
         Partial<Omit<PropostaSecaoRow, 'id' | 'proposta_id' | 'created_at' | 'updated_at'>>
       >;
       proposta_links: Table<PropostaLinkRow, never, never>;
+      contrato_aditivos: Table<ContratoAditivoRow, never, never>;
+      contrato_aditivo_itens: Table<ContratoAditivoItemRow, never, never>;
       proposta_grupos: Table<
         PropostaGrupoRow,
         ComDefaultDoBanco<WithOptionalId<PropostaGrupoRow, 'id' | 'created_at' | 'updated_at'>, 'ordem' | 'equipe' | 'duracao_dias' | 'inicio_dia'>,
@@ -1933,6 +1968,19 @@ export type Database = {
       etapa_hh: {
         Args: { p_etapa_id: string };
         Returns: EtapaHH[];
+      };
+      // Aditivos da obra (§7.3): gestão monta e envia; o cliente responde pelo link (anon).
+      aditivo_salvar: {
+        Args: { p_projeto_id: string; p_aditivo_id: string | null; p_motivo: string; p_prazo_dias: number; p_linhas: unknown };
+        Returns: string;
+      };
+      aditivo_excluir: { Args: { p_aditivo_id: string }; Returns: undefined };
+      aditivo_enviar: { Args: { p_aditivo_id: string }; Returns: string };
+      aditivo_cancelar_envio: { Args: { p_aditivo_id: string }; Returns: undefined };
+      aditivo_link_ler: { Args: { p_token: string }; Returns: unknown };
+      aditivo_link_responder: {
+        Args: { p_token: string; p_aceitar: boolean; p_nome: string; p_documento?: string; p_motivo?: string };
+        Returns: string;
       };
       // Link público de aceite (§7.2): criar é admin/gestão; ler e responder, anon pelo token.
       proposta_link_criar: {

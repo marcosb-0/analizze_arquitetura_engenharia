@@ -13,13 +13,15 @@ ligarCapturaGlobal();
 // dados do app. O token tem 64 caracteres hexadecimais (2 × uuid).
 const PaginaAceite = lazy(() => import('./components/aceite/PaginaAceite'));
 const tokenAceite = window.location.pathname.match(/^\/aceite\/([0-9a-f]{64})\/?$/)?.[1];
+const PaginaAditivo = lazy(() => import('./components/aceite/PaginaAditivo'));
+const tokenAditivo = window.location.pathname.match(/^\/aditivo\/([0-9a-f]{64})\/?$/)?.[1];
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <FeedbackProvider>
-      {tokenAceite ? (
+      {tokenAceite || tokenAditivo ? (
         <Suspense fallback={null}>
-          <PaginaAceite token={tokenAceite} />
+          {tokenAceite ? <PaginaAceite token={tokenAceite} /> : <PaginaAditivo token={tokenAditivo!} />}
         </Suspense>
       ) : (
         <AuthProvider>
