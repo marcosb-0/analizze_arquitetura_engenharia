@@ -404,3 +404,21 @@ Hoje existem quatro peças soltas, e nenhuma delas é um pedido de compra.
 - Comparar cotações dentro do pedido (mapa de cotação).
 - Pedido por e-mail ou PDF para o fornecedor.
 - Mover o `status` de `insumos_projeto` a partir do pedido.
+
+### 7.7 Desembolso previsto no físico-financeiro (08/dez)
+
+**Status: feito em 08/dez/2026, sem migração.** Decisões: (1) orçado + compromissos; (2) o pedido cai na previsão de entrega e, sem ela, na data do pedido; (3) o realizado fica pela `data` do lançamento; (4) admin, gestão e financeiro veem, e o custo lançado continua só para admin e financeiro. Conferido na OB-0001: o custo orçado acumulado fecha em R$ 26.834,97, igual ao banco.
+
+O lado do custo da curva: quanto a obra vai gastar por período, ao lado do que já gastou.
+Saiu do "fora desta fase" do §7.5, agora que existem pedidos de compra.
+
+**Fontes que já existem (sem migração):**
+- Custo orçado: `insumos_projeto.quantidade × custo_origem`, ligado ao item do orçamento (`item_orcamento_id`). Na OB-0001 os 12 insumos têm custo (R$ 26.834,97 de custo para R$ 35.533,51 de venda).
+- Pedidos emitidos ou recebidos em parte: o saldo não recebido (`v_pedidos_saldo`), com `previsao_entrega`.
+- Despesas lançadas da obra: `lancamentos_financeiros` (data, vencimento, pago).
+
+**Decisões (respondidas acima):**
+1. O que é o previsto: custo orçado espalhado como o previsto de venda (mesmas etapas e pesos), ou só os compromissos concretos (pedidos e contas a pagar)?
+2. Em que data o pedido cai: previsão de entrega, ou data do pedido?
+3. O realizado: custo lançado pela `data` (como hoje), ou pelo vencimento?
+4. Quem vê: admin, gestão e financeiro (o custo orçado a gestão já lê), ou só quem lê o caixa?

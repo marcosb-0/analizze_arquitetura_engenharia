@@ -19,6 +19,13 @@ export interface EntradaFF {
   itens: { id: string; valorOrcado: number }[];
   vinculos: { etapaId: string; itemOrcamentoId: string; pesoPercentual: number }[];
   medicoes: { dataMedicao: string; valorMedido: number; status: string }[];
+  /**
+   * Custo orçado (quantidade × custo de origem) por insumo. Com item, segue as
+   * etapas e pesos do item; sem item, vai linear pelo prazo da obra.
+   */
+  custos?: { itemOrcamentoId?: string; valor: number }[];
+  /** Pedidos emitidos ainda não recebidos: saldo na previsão de entrega. */
+  compromissos?: { data: string; valor: number }[];
   /** Ausente para quem não lê lançamentos: as colunas de caixa somem. */
   lancamentos?: { tipo: 'Receita' | 'Despesa'; valor: number; data: string }[];
   periodicidade: Periodicidade;
@@ -35,6 +42,13 @@ export interface PeriodoFF {
   medidoAcum: number;
   faturado: number;
   custo: number;
+  custoPrevisto: number;
+  custoPrevistoAcum: number;
+  comprometido: number;
+  /** Custo lançado acumulado. */
+  custoAcum: number;
+  /** Custo lançado + pedidos em aberto, acumulados. */
+  desembolsoAcum: number;
 }
 
 export interface CurvaFF {
@@ -45,6 +59,8 @@ export interface CurvaFF {
   /** Quanto ficou fora do previsto: sem etapa e obra sem datas. */
   semData: number;
   temBase: boolean;
+  /** Custo orçado total (soma de `custos`). */
+  custoOrcado: number;
 }
 
 const DIA = 86_400_000;
@@ -85,7 +101,7 @@ function espalhar(m: Mapa, valor: number, ini: number, fim: number, p: Periodici
   }
 }
 
-function previstoPor(e: EntradaFF, usarBase: boolean, dias: Set<number>) {
+function previstoPor(e: Pick<EntradaFF, 'obra' | 'etapas' | 'itens' | 'vinculos' | 'periodicidade'>, usarBase: boolean, dias: Set<number>) {
   const mapa: Mapa = new Map();
   const ini = dia(e.obra.dataInicio);
   const fim = dia(e.obra.dataFim);
@@ -125,6 +141,25 @@ export function curvaFisicoFinanceira(e: EntradaFF): CurvaFF {
   const base = previstoPor(e, true, dias);
   const atual = temBase ? previstoPor(e, false, dias) : undefined;
 
+  // Custo: o mesmo espalhamento da venda, com o custo do item no lugar do preço.
+  const custoItem = new Map<string, number>();
+  let custoSolto = 0;
+  for (const c of e.custos ?? []) {
+    if (c.itemOrcamentoId) custoItem.set(c.itemOrcamentoId, (custoItem.get(c.itemOrcamentoId) ?? 0) + c.valor);
+    else custoSolto += c.valor;
+  }
+  const custoPrev = previstoPor({
+    ...e,
+    itens: [...[...custoItem].map(([id, valorOrcado]) => ({ id, valorOrcado })), { id: '\0solto', valorOrcado: custoSolto }],
+  }, true, dias);
+  const comprometido: Mapa = new Map();
+  for (const c of e.compromissos ?? []) {
+    const d = dia(c.data);
+    if (d === undefined) continue;
+    somar(comprometido, periodoDe(d, e.periodicidade).chave, c.valor);
+    dias.add(d);
+  }
+
   const medido: Mapa = new Map();
   for (const m of e.medicoes) {
     const d = dia(m.dataMedicao);
@@ -142,7 +177,8 @@ export function curvaFisicoFinanceira(e: EntradaFF): CurvaFF {
   }
 
   const orcado = round2(e.itens.reduce((s, i) => s + i.valorOrcado, 0));
-  if (dias.size === 0) return { periodos: [], orcado, semEtapa: base.semEtapa, semData: base.semData, temBase };
+  const custoOrcado = round2((e.custos ?? []).reduce((s, c) => s + c.valor, 0));
+  if (dias.size === 0) return { periodos: [], orcado, semEtapa: base.semEtapa, semData: base.semData, temBase, custoOrcado };
 
   // Todos os períodos entre o primeiro e o último dia com dado, sem buracos.
   const primeiro = Math.min(...dias);
@@ -155,12 +191,16 @@ export function curvaFisicoFinanceira(e: EntradaFF): CurvaFF {
 
   // O acumulado é arredondado, e o do período sai da diferença: assim o último
   // acumulado fecha exatamente no total, sem centavo perdido no caminho.
-  let accBase = 0; let accAtual = 0; let accMedido = 0; let anterior = 0;
+  let accBase = 0; let accAtual = 0; let accMedido = 0; let anterior = 0; let accCusto = 0; let anteriorCusto = 0; let accLancado = 0; let accPedido = 0;
   const periodos = chaves.map(({ chave, rotulo }) => {
     accBase += base.mapa.get(chave) ?? 0;
     accAtual += atual?.mapa.get(chave) ?? 0;
     accMedido += medido.get(chave) ?? 0;
     const previstoAcum = round2(accBase);
+    accCusto += custoPrev.mapa.get(chave) ?? 0;
+    const custoPrevistoAcum = round2(accCusto);
+    accLancado += custo.get(chave) ?? 0;
+    accPedido += comprometido.get(chave) ?? 0;
     const linha: PeriodoFF = {
       chave,
       rotulo,
@@ -171,9 +211,15 @@ export function curvaFisicoFinanceira(e: EntradaFF): CurvaFF {
       medidoAcum: round2(accMedido),
       faturado: round2(faturado.get(chave) ?? 0),
       custo: round2(custo.get(chave) ?? 0),
+      custoPrevisto: round2(custoPrevistoAcum - anteriorCusto),
+      custoPrevistoAcum,
+      comprometido: round2(comprometido.get(chave) ?? 0),
+      custoAcum: round2(accLancado),
+      desembolsoAcum: round2(accLancado + accPedido),
     };
     anterior = previstoAcum;
+    anteriorCusto = custoPrevistoAcum;
     return linha;
   });
-  return { periodos, orcado, semEtapa: base.semEtapa, semData: base.semData, temBase };
+  return { periodos, orcado, semEtapa: base.semEtapa, semData: base.semData, temBase, custoOrcado };
 }

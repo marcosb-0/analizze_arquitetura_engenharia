@@ -6,6 +6,7 @@ import { curvaFisicoFinanceira, type Periodicidade } from '../../lib/fisicoFinan
 import { formatBRL } from '../../lib/preco';
 import { mensagemDeErro } from '../../lib/erros';
 import { financeiroService } from '../../services/financeiroService';
+import { comprasService, type PedidoCompra } from '../../services/comprasService';
 import BlocoGrafico from '../indicadores/BlocoGrafico';
 import { GraficoLinhas, type Serie } from '../indicadores/graficos';
 import { SERIE } from '../indicadores/cores';
@@ -30,6 +31,25 @@ export default function AbaFisicoFinanceiro({ projeto, dados, role }: {
   const leCaixa = !!role && LE_CAIXA.includes(role);
   const [lancamentos, setLancamentos] = useState<LancamentoFinanceiro[] | undefined>();
   const [erroCaixa, setErroCaixa] = useState<string | null>(null);
+  const [pedidos, setPedidos] = useState<PedidoCompra[]>([]);
+
+  useEffect(() => {
+    let vivo = true;
+    comprasService.daObra(projeto.id).then((p) => { if (vivo) setPedidos(p); }).catch(() => { if (vivo) setPedidos([]); });
+    return () => { vivo = false; };
+  }, [projeto.id]);
+
+  // Custo orçado por insumo (custo de origem); desconhecido fica fora e é avisado.
+  const custos = useMemo(() => dados.insumos.filter((i) => i.custoOrigem != null)
+    .map((i) => ({ itemOrcamentoId: i.itemOrcamentoId, valor: i.quantidade * (i.custoOrigem ?? 0) })), [dados.insumos]);
+  const semCusto = dados.insumos.length - custos.length;
+  // Pedido emitido: o saldo ainda não recebido, na previsão de entrega (sem ela, na data do pedido).
+  const compromissos = useMemo(() => pedidos
+    .filter((p) => p.situacao === 'Emitido' || p.situacao === 'Recebido parcial')
+    .map((p) => ({
+      data: p.previsaoEntrega ?? p.data,
+      valor: p.itens.reduce((s, i) => s + (i.quantidade - i.quantidadeRecebida) * (i.precoUnitario ?? 0), 0),
+    })), [pedidos]);
 
   useEffect(() => {
     if (!leCaixa) return;
@@ -47,14 +67,22 @@ export default function AbaFisicoFinanceiro({ projeto, dados, role }: {
     vinculos: dados.vinculos,
     medicoes: dados.medicoes,
     lancamentos,
+    custos,
+    compromissos,
     periodicidade,
-  }), [projeto.dataInicio, projeto.dataFim, dados.etapas, dados.itens, dados.vinculos, dados.medicoes, lancamentos, periodicidade]);
+  }), [projeto.dataInicio, projeto.dataFim, dados.etapas, dados.itens, dados.vinculos, dados.medicoes, lancamentos, custos, compromissos, periodicidade]);
 
-  const { periodos, orcado, semEtapa, semData, temBase } = curva;
+  const { periodos, orcado, semEtapa, semData, temBase, custoOrcado } = curva;
   const caixa = leCaixa && lancamentos !== undefined;
   const ultimo = periodos.at(-1);
   const faturadoTotal = periodos.reduce((s, p) => s + p.faturado, 0);
   const custoTotal = periodos.reduce((s, p) => s + p.custo, 0);
+  const comprometidoTotal = periodos.reduce((s, p) => s + p.comprometido, 0);
+  const seriesCusto: Serie<(typeof periodos)[number]>[] = [
+    { chave: 'custoPrevistoAcum', rotulo: 'Custo orçado', cor: SERIE.outros, tracejada: true },
+    { chave: 'desembolsoAcum', rotulo: caixa ? 'Lançado + pedidos em aberto' : 'Pedidos em aberto', cor: SERIE.terciaria },
+    ...(caixa ? [{ chave: 'custoAcum' as const, rotulo: 'Custo lançado', cor: SERIE.primaria }] : []),
+  ];
 
   const series: Serie<(typeof periodos)[number]>[] = [
     { chave: 'previstoAcum', rotulo: temBase ? 'Previsto (linha de base)' : 'Previsto', cor: SERIE.outros, tracejada: true },
@@ -70,6 +98,10 @@ export default function AbaFisicoFinanceiro({ projeto, dados, role }: {
         {caixa && <Kpi rotulo="Faturado" valor={formatBRL(faturadoTotal)} detalhe="Receitas lançadas para a obra" />}
         {caixa && <Kpi rotulo="Custo lançado" valor={formatBRL(custoTotal)} detalhe="Despesas lançadas para a obra" />}
       </FaixaKpis>
+      <FaixaKpis colunas={2}>
+        <Kpi rotulo="Custo orçado" valor={formatBRL(custoOrcado)} detalhe={`Custo de origem dos insumos · ${pct(custoOrcado, orcado)} da venda`} />
+        <Kpi rotulo="Pedidos em aberto" valor={formatBRL(comprometidoTotal)} detalhe="Saldo dos pedidos emitidos ainda não recebido" />
+      </FaixaKpis>
 
       {(semEtapa > 0 || semData > 0) && (
         <Aviso tom="atencao" icone={<AlertTriangle size={14} />}>
@@ -77,6 +109,11 @@ export default function AbaFisicoFinanceiro({ projeto, dados, role }: {
             {semEtapa > 0 && <>{formatBRL(semEtapa)} ({pct(semEtapa, orcado)}) do orçado não tem etapa datada e foi repartido linear pelo prazo da obra. Vincule os itens às etapas no Cronograma para o previsto seguir o planejamento. </>}
             {semData > 0 && <>{formatBRL(semData)} ficou fora do previsto: a obra não tem data de início e fim.</>}
           </span>
+        </Aviso>
+      )}
+      {semCusto > 0 && (
+        <Aviso tom="atencao" icone={<AlertTriangle size={14} />}>
+          <span className="text-sm">{semCusto} insumo(s) da obra sem custo de origem conhecido ficaram fora do custo orçado.</span>
         </Aviso>
       )}
       {erroCaixa && <Aviso tom="negativo">Não foi possível carregar os lançamentos da obra: {erroCaixa}</Aviso>}
@@ -104,6 +141,21 @@ export default function AbaFisicoFinanceiro({ projeto, dados, role }: {
         )}
       </BlocoGrafico>
 
+      <BlocoGrafico
+        titulo="Desembolso"
+        descricao="Custo orçado acumulado, pelas mesmas etapas da venda, contra o que já saiu e o que já está pedido."
+        vazio={periodos.length && (custoOrcado > 0 || comprometidoTotal > 0 || custoTotal > 0) ? null : 'Sem custo orçado, pedidos ou despesas para desenhar a curva.'}
+        tabela={{
+          colunas: ['Período', 'Custo orçado acumulado', ...(caixa ? ['Custo lançado acumulado'] : []), 'Com pedidos em aberto'],
+          linhas: periodos.map((d) => [d.rotulo, formatBRL(d.custoPrevistoAcum), ...(caixa ? [formatBRL(d.custoAcum)] : []), formatBRL(d.desembolsoAcum)]),
+        }}
+      >
+        {(tamanho) => (
+          <GraficoLinhas dados={periodos} categoria="rotulo" series={seriesCusto} tamanho={tamanho} formatar={formatBRL}
+            formatarEixo={(v) => `${Math.round(v / 1000)} mil`} />
+        )}
+      </BlocoGrafico>
+
       {periodos.length > 0 && (
         <Secao titulo="Por período" descricao="O previsto do período fecha, no último acumulado, exatamente no orçado.">
           <TableWrap>
@@ -116,6 +168,8 @@ export default function AbaFisicoFinanceiro({ projeto, dados, role }: {
                   <Th align="right">Medido acum.</Th>
                   <Th align="right">% medido</Th>
                   {caixa && <Th align="right">Faturado</Th>}
+                  <Th align="right">Custo orçado</Th>
+                  <Th align="right">Pedidos em aberto</Th>
                   {caixa && <Th align="right">Custo lançado</Th>}
                 </tr>
               </thead>
@@ -129,6 +183,8 @@ export default function AbaFisicoFinanceiro({ projeto, dados, role }: {
                     <Td align="right" mono>{formatBRL(p.medidoAcum)}</Td>
                     <Td align="right" mono>{pct(p.medidoAcum, orcado)}</Td>
                     {caixa && <Td align="right" mono>{formatBRL(p.faturado)}</Td>}
+                    <Td align="right" mono>{formatBRL(p.custoPrevisto)}</Td>
+                    <Td align="right" mono>{formatBRL(p.comprometido)}</Td>
                     {caixa && <Td align="right" mono>{formatBRL(p.custo)}</Td>}
                   </tr>
                 ))}

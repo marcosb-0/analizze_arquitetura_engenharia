@@ -80,3 +80,20 @@ describe('curva físico-financeira', () => {
     expect(c.periodos[0].rotulo).toBe('05/01');
   });
 });
+
+describe('desembolso previsto', () => {
+  it('custo do item segue a etapa; insumo sem item vai pelo prazo; pedido cai na previsão', () => {
+    const c = curvaFisicoFinanceira({
+      ...base,
+      custos: [{ itemOrcamentoId: 'a', valor: 600 }, { itemOrcamentoId: 'a', valor: 100 }, { valor: 90 }],
+      compromissos: [{ data: '2026-02-10', valor: 250 }],
+    });
+    const [jan, fev, mar] = c.periodos;
+    // a (700) inteiro em jan pela etapa; 90 soltos em 90 dias = 1/dia → jan 31, fev 28, mar 31.
+    expect([jan.custoPrevisto, fev.custoPrevisto, mar.custoPrevisto]).toEqual([731, 28, 31]);
+    expect(mar.custoPrevistoAcum).toBe(790);
+    expect(c.custoOrcado).toBe(790);
+    expect(fev.comprometido).toBe(250);
+    expect(mar.desembolsoAcum).toBe(250);
+  });
+});
