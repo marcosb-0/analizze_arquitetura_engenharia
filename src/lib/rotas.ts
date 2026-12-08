@@ -125,6 +125,7 @@ const SLUG_POR_SECAO: Record<string, string> = {
   cronograma: 'cronograma',
   medicoes: 'medicoes',
   fisicoFinanceiro: 'fisico-financeiro',
+  compras: 'compras',
   documentos: 'documentos',
   equipe: 'equipe',
 };

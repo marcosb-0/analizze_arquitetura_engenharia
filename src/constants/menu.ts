@@ -10,6 +10,7 @@ import {
   FolderOpen,
   Gauge,
   TrendingUp,
+  ShoppingCart,
   HardHat,
   LayoutDashboard,
   ListChecks,
@@ -120,6 +121,7 @@ export const MENU_OBRA: readonly ItemDeMenu[] = [
   { aba: 'cronograma', icone: CalendarRange },
   { aba: 'medicoes', icone: Ruler },
   { aba: 'fisicoFinanceiro', icone: TrendingUp },
+  { aba: 'compras', icone: ShoppingCart },
   { aba: 'documentos', icone: FolderOpen },
   { aba: 'equipe', icone: HardHat },
 ];
@@ -131,6 +133,7 @@ export const SECAO_LABELS: Record<string, string> = {
   cronograma: 'Cronograma',
   medicoes: 'Medições',
   fisicoFinanceiro: 'Físico-financeiro',
+  compras: 'Compras',
   documentos: 'Documentos',
   equipe: 'Equipe',
 };

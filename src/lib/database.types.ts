@@ -1171,6 +1171,23 @@ type PresencaRow = {
 export type Database = {
   public: {
     Tables: {
+      // Compras da obra (20261208145856). Situação só muda por RPC (sem grant de coluna).
+      pedidos_compra: Table<{
+        id: string; projeto_id: string; fornecedor_id: string | null; numero: string; data: string;
+        previsao_entrega: string | null; situacao: 'Rascunho' | 'Emitido' | 'Recebido parcial' | 'Recebido' | 'Cancelado';
+        observacoes: string | null; motivo_cancelamento: string | null; criado_por: string | null;
+        created_at: string; updated_at: string;
+      }, { projeto_id: string; fornecedor_id?: string | null; data?: string; previsao_entrega?: string | null; observacoes?: string | null },
+      { fornecedor_id?: string | null; data?: string; previsao_entrega?: string | null; observacoes?: string | null }>;
+      pedido_compra_itens: Table<{
+        id: string; pedido_id: string; catalogo_insumo_id: string | null; descricao: string; unidade: string;
+        quantidade: number; preco_unitario: number; quantidade_recebida: number; ordem: number; created_at: string;
+      }, { pedido_id: string; catalogo_insumo_id?: string | null; descricao: string; unidade: string; quantidade: number; preco_unitario: number; ordem?: number }>;
+      pedido_recebimentos: Table<{
+        id: string; pedido_id: string; data: string; observacoes: string | null; recebido_por: string | null;
+        lancamento_id: string | null; created_at: string;
+      }, never>;
+      pedido_recebimento_itens: Table<{ recebimento_id: string; item_id: string; quantidade: number }, never>;
       compromissos_custo: Table<{
         id: string; projeto_id: string; etapa_id: string; descricao: string; valor: number;
         situacao: 'Ativo' | 'Cancelado'; criado_por: string | null; criado_em: string;
@@ -1467,6 +1484,10 @@ export type Database = {
       >;
     };
     Views: {
+      v_pedidos_saldo: {
+        Row: { id: string; projeto_id: string; numero: string; data: string; saldo: number };
+        Relationships: never[];
+      };
       /**
        * A árvore de centros achatada (20260920015643): `nivel` para indentar,
        * `caminho` para ordenar em ordem de árvore, `tem_filhos` para decidir o
@@ -1737,6 +1758,11 @@ export type Database = {
       };
     };
     Functions: {
+      pedido_emitir: { Args: { p_pedido_id: string }; Returns: undefined };
+      pedido_cancelar: { Args: { p_pedido_id: string; p_motivo: string }; Returns: undefined };
+      pedido_receber: { Args: { p_pedido_id: string; p_data: string; p_itens: { item_id: string; quantidade: number }[]; p_observacoes?: string }; Returns: string };
+      pedido_recebimento_lancar: { Args: { p_recebimento_id: string; p_conta_id: string; p_vencimento: string }; Returns: LancamentoFinanceiroRow };
+      pedidos_a_receber: { Args: { p_projeto_id: string }; Returns: unknown };
       // Custo realizado por centro (20260920015643). SECURITY DEFINER pelo mesmo
       // motivo de fn_resultado_obra: `gestao` não lê lancamentos_financeiros e
       // uma view invoker somaria ZERO para ela em vez de recusar. As colunas

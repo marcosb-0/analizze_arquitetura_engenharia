@@ -122,7 +122,7 @@ export function podeMedirObra(role: Role | undefined): boolean {
  * financeiro acompanha prazo pelo dashboard, não edita cronograma no console),
  * exatamente como em `medicoes`.
  *
- * `campo` segue com a view reduzida (Geral + Medições) que o app mobile espelha.
+ * `campo` segue com a view reduzida (Geral + Medições + Compras, só o recebimento) que o app mobile espelha.
  */
 const CONSOLE_TAB_ROLES: Record<string, Role[]> = {
   geral: ['admin', 'gestao', 'financeiro', 'campo'],
@@ -131,6 +131,8 @@ const CONSOLE_TAB_ROLES: Record<string, Role[]> = {
   medicoes: ['admin', 'gestao', 'campo'],
   // Caixa (faturado/custo) só aparece a quem lê lançamentos: admin e financeiro.
   fisicoFinanceiro: ['admin', 'gestao', 'financeiro'],
+  // Gestão compra, campo recebe (sem preço), financeiro lança o recebimento.
+  compras: ['admin', 'gestao', 'financeiro', 'campo'],
   documentos: ['admin', 'gestao'],
   equipe: ['admin', 'gestao'],
 };

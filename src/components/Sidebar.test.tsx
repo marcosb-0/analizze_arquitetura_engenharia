@@ -148,7 +148,7 @@ describe('o bloco da obra aberta', () => {
     expect(secoes()).toEqual([]);
   });
 
-  it('abre com o nome da obra e as sete seções', () => {
+  it('abre com o nome da obra e as oito seções', () => {
     comObra();
     expect(screen.getByText('Residencial Vila Rica')).toBeTruthy();
     expect(secoes()).toEqual([
@@ -157,6 +157,7 @@ describe('o bloco da obra aberta', () => {
       'cronograma',
       'medicoes',
       'fisicoFinanceiro',
+      'compras',
       'documentos',
       'equipe',
     ]);
@@ -175,12 +176,12 @@ describe('o bloco da obra aberta', () => {
   /** A matriz do console é escolha de produto e NÃO espelha a RLS — ver tabAccess. */
   it('a seção que o papel não alcança não aparece', () => {
     comObra('campo');
-    expect(secoes()).toEqual(['geral', 'medicoes']);
+    expect(secoes()).toEqual(['geral', 'medicoes', 'compras']);
   });
 
-  it('financeiro vê a obra pelo orçamento e pelo físico-financeiro, sem cronograma nem medições', () => {
+  it('financeiro vê a obra pelo orçamento, físico-financeiro e compras, sem cronograma nem medições', () => {
     comObra('financeiro');
-    expect(secoes()).toEqual(['geral', 'orcamento', 'fisicoFinanceiro']);
+    expect(secoes()).toEqual(['geral', 'orcamento', 'fisicoFinanceiro', 'compras']);
   });
 
   it('marca a seção aberta, e só ela', () => {

@@ -363,7 +363,7 @@ Tudo é calculado no cliente, com dado que a obra já carrega. Não há tabela n
 - Visão consolidada da empresa (todas as obras).
 - Exportar em PDF ou planilha.
 
-### 7.6 Compras (08/dez)
+### 7.6 Compras (08/dez) — FEITO: migração 20261208145856 + seção Compras da obra
 
 **Status: plano aprovado em 08/dez/2026. A decisão 4 segue a recomendação (não foi perguntada).**
 
