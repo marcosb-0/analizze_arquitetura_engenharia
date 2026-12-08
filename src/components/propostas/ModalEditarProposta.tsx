@@ -189,13 +189,19 @@ function Formulario({
             />
           )}
         </Field>
-        <Field id="edit-prop-bdi" label="BDI (%)" erro={erros.bdi} hint="Aplicado sobre a soma dos itens.">
+        <Field
+          id="edit-prop-bdi"
+          label="BDI (%)"
+          erro={erros.bdi}
+          hint={proposta.bdiComposicao ? 'Composto por camadas: ajuste em "Camadas", no orçamento.' : 'Aplicado sobre a soma dos itens.'}
+        >
           {(props) => (
             <Input
               {...props}
               type="number"
               step="any"
-              disabled={salvando}
+              // Composto: o banco recusa o percentual escrito direto.
+              disabled={salvando || !!proposta.bdiComposicao}
               placeholder="Ex: 25"
               value={bdi}
               onChange={(e) => { setBdi(e.target.value); limparErro('bdi'); }} mono

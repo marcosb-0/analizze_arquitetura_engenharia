@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabaseClient';
 import { garantirEscrita, semPermissao } from './escrita';
 import { EmpresaConfig } from '../types';
+import { lerComposicaoBdi } from '../lib/bdi';
 
 /**
  * Identidade da empresa emissora — o papel timbrado das propostas.
@@ -31,6 +32,7 @@ type LinhaEmpresa = {
   encargos_sociais_percentual: number | null;
   encargos_modo: 'Direto' | 'Rubricas';
   jornada_mensal_horas: number; jornada_diaria_horas: number;
+  bdi_padrao: unknown;
 };
 
 /**
@@ -62,6 +64,7 @@ function fromRow(row: LinhaEmpresa): EmpresaConfig {
     encargosModo: row.encargos_modo ?? 'Direto',
     jornadaMensalHoras: row.jornada_mensal_horas,
     jornadaDiariaHoras: row.jornada_diaria_horas,
+    bdiPadrao: lerComposicaoBdi(row.bdi_padrao) ?? null,
     logoPath: row.logo_path ?? '',
     logoUrl: urlPublica(row.logo_path),
   };
@@ -99,6 +102,7 @@ export const empresaConfigService = {
           encargos_modo: config.encargosModo,
           jornada_mensal_horas: config.jornadaMensalHoras,
           jornada_diaria_horas: config.jornadaDiariaHoras,
+          bdi_padrao: config.bdiPadrao,
           logo_path: config.logoPath || null,
         },
         { onConflict: 'singleton' }

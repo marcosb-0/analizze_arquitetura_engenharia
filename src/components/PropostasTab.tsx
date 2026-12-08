@@ -1,4 +1,5 @@
 import type { DocumentoCongelado } from '../lib/documentoCongelado';
+import type { ComposicaoBdi } from '../lib/bdi';
 import type { ApresentacaoDocumento } from '../lib/apresentacaoProposta';
 import { memo, useEffect, useMemo, useState } from 'react';
 import {
@@ -74,7 +75,7 @@ interface PropostasTabProps {
   onUpdateStatus: (id: string, status: Proposta['status'], motivoRejeicao?: string) => Promise<boolean>;
   /** Abre a obra gerada por esta proposta na aba de projetos. */
   onAbrirObra: (projetoId: string) => void;
-  onUpdateBdi: (id: string, bdi: number) => Promise<void>;
+  onUpdateBdi: (id: string, bdi: number, composicao?: ComposicaoBdi | null) => Promise<void>;
   onUpdateModalidade: (id: string, modalidade: ModalidadeProposta) => Promise<boolean>;
   onUpdateBdiVisivelPdf: (id: string, visivel: boolean) => Promise<void>;
   onUpdateApresentacao: (id: string, apresentacao: ApresentacaoDocumento) => Promise<void>;

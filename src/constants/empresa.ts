@@ -30,6 +30,7 @@ export const EMPRESA_FALLBACK: EmpresaConfig = {
   encargosModo: 'Direto',
   jornadaMensalHoras: 220,
   jornadaDiariaHoras: 8,
+  bdiPadrao: null,
   logoPath: '',
   logoUrl: '',
 };

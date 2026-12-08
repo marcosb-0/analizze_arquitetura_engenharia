@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
-import { BookOpen, Building2, Calculator, FolderTree, ShieldCheck } from 'lucide-react';
+import { BookOpen, Building2, Calculator, FolderTree, Percent, ShieldCheck } from 'lucide-react';
 import { useEmpresaConfigDados, useModelosTextoDados } from '../../contexts/DadosContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { rolesForTab } from '../../constants/tabAccess';
@@ -9,12 +9,13 @@ import { Abas, CabecalhoPagina, PaginaAba, PainelAba, type AbaDef } from '../ui'
 
 const EmpresaIdentidade = lazy(() => import('../EmpresaIdentidade'));
 const ParametrosMaoDeObra = lazy(() => import('../equipe/ParametrosMaoDeObra'));
+const BdiPadrao = lazy(() => import('../configuracoes/BdiPadrao'));
 const Estrutura = lazy(() => import('../configuracoes/Estrutura'));
 const BibliotecaModelos = lazy(() => import('../configuracoes/BibliotecaModelos'));
 const AcessosConectado = lazy(() => import('./AcessosConectado'));
 
-type SecaoConfig = 'empresa' | 'custos' | 'estrutura' | 'modelos' | 'acessos';
-const SECOES: SecaoConfig[] = ['empresa', 'custos', 'estrutura', 'modelos', 'acessos'];
+type SecaoConfig = 'empresa' | 'custos' | 'preco' | 'estrutura' | 'modelos' | 'acessos';
+const SECOES: SecaoConfig[] = ['empresa', 'custos', 'preco', 'estrutura', 'modelos', 'acessos'];
 
 /** `?secao=custos` é o mesmo parâmetro que a seção teve aqui até 25/set, então favoritos antigos voltam a valer. */
 function secaoDaUrl(): SecaoConfig {
@@ -24,10 +25,10 @@ function secaoDaUrl(): SecaoConfig {
 
 /**
  * Configurações centralizadas (plano-abertura-obra.md, Fase 5, 07/dez/2026):
- * timbre, parâmetros da mão de obra, cadastros de estrutura, biblioteca de
+ * timbre, parâmetros da mão de obra, BDI padrão, cadastros de estrutura, biblioteca de
  * modelos e acessos. Contas e centros de custo ficam no Financeiro, porque a
- * gestão não lê essas tabelas. Só a seção aberta monta: Empresa e Mão de obra
- * gravam o mesmo `empresa_config` inteiro, e um formulário montado com estado
+ * gestão não lê essas tabelas. Só a seção aberta monta: Empresa, Mão de obra e
+ * Preço gravam o mesmo `empresa_config` inteiro, e um formulário montado com estado
  * velho sobrescreveria o que o outro acabou de salvar.
  */
 export default function ConfiguracoesConectadas() {
@@ -59,6 +60,7 @@ function Configuracoes() {
   const abas: AbaDef<SecaoConfig>[] = [
     { id: 'empresa', rotulo: 'Empresa', icone: <Building2 size={14} /> },
     { id: 'custos', rotulo: 'Mão de obra', icone: <Calculator size={14} /> },
+    { id: 'preco', rotulo: 'Preço', icone: <Percent size={14} /> },
     { id: 'estrutura', rotulo: 'Estrutura', icone: <FolderTree size={14} /> },
     { id: 'modelos', rotulo: 'Modelos', icone: <BookOpen size={14} />, contagem: modelos.length },
     // Acessos é só do admin, como a policy de `profiles`.
@@ -69,7 +71,7 @@ function Configuracoes() {
 
   return (
     <PaginaAba largura="painel">
-      <CabecalhoPagina titulo="Configurações" descricao="Dados da empresa, parâmetros de custo, cadastros de apoio, modelos de texto e acessos." />
+      <CabecalhoPagina titulo="Configurações" descricao="Dados da empresa, parâmetros de custo, BDI padrão, cadastros de apoio, modelos de texto e acessos." />
       <Abas abas={abas} ativa={ativa} onTrocar={trocar} rotulo="Seções das configurações" prefixo="config" />
       {/* Suspense próprio: sem ele a seção carregada sob demanda escondia a página toda, abas
           incluídas, e o indicador da aba media posição com a lista invisível e ficava para trás. */}
@@ -93,6 +95,7 @@ function Configuracoes() {
             onExcluirGrupo={handleExcluirGrupoEncargo}
           />
         ))}
+        {ativa === 'preco' && (loading ? carregando : <BdiPadrao empresa={empresa} onSave={handleSaveEmpresa} />)}
         {ativa === 'estrutura' && <Estrutura />}
         {ativa === 'modelos' && (
           <BibliotecaModelos modelos={modelos} onAddModelo={handleAddModelo} onUpdateModelo={handleUpdateModelo} onAposentarModelo={handleAposentarModelo} />

@@ -1,4 +1,5 @@
 import type { DocumentoCongelado } from '../../lib/documentoCongelado';
+import type { ComposicaoBdi } from '../../lib/bdi';
 import type { ApresentacaoDocumento } from '../../lib/apresentacaoProposta';
 import { useMemo, useState } from 'react';
 import { AlertCircle, ArrowRight, Calculator, FileSignature, FileText, Printer, ScrollText, Send, Sparkles } from 'lucide-react';
@@ -68,7 +69,7 @@ interface Props {
   onGerarContrato: () => void;
   onAbrirContrato: () => void;
   onAddRevision: (id: string, alteracoes: string, valor?: number) => Promise<boolean>;
-  onUpdateBdi: (id: string, bdi: number) => Promise<void>;
+  onUpdateBdi: (id: string, bdi: number, composicao?: ComposicaoBdi | null) => Promise<void>;
   onUpdateModalidade: (id: string, modalidade: ModalidadeProposta) => Promise<boolean>;
   onUpdateBdiVisivelPdf: (id: string, visivel: boolean) => Promise<void>;
   onUpdateApresentacao: (id: string, apresentacao: ApresentacaoDocumento) => Promise<void>;

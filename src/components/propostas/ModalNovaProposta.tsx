@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertCircle, FileText } from 'lucide-react';
 import { Cliente, NovaProposta, Proposta } from '../../types';
 import { useFeedback } from '../FeedbackContext';
+import { useEmpresaConfigDados } from '../../contexts/DadosContext';
 import Spinner from '../Spinner';
 import { Aviso, Button, Field, Modal, Select, Textarea, Typography } from '../ui';
 import { useValidacao } from '../../hooks/useValidacao';
@@ -52,6 +53,7 @@ function Formulario({
   setSalvando: (v: boolean) => void;
 }) {
   const { toast } = useFeedback();
+  const { empresa } = useEmpresaConfigDados();
   const { erros, validar, limparErro, areaRef } = useValidacao<'cliente' | 'descricao'>();
   const [clienteId, setClienteId] = useState('');
   const [descricao, setDescricao] = useState('');
@@ -86,7 +88,9 @@ function Formulario({
       // Nasce zerada: sem itens e sem valor digitado, a proposta vale zero — e
       // um zero visível é mais honesto do que um palpite pedido no cadastro.
       valorManual: 0,
+      // Com padrão na empresa, nasce com uma cópia das camadas; o banco deriva o percentual.
       bdiPercentual: 0,
+      bdiComposicao: empresa?.bdiPadrao ?? undefined,
       prazoExecucaoDias: undefined,
       dataValidade: '',
       status: 'Elaboração',

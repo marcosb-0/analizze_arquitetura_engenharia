@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabaseClient';
 import { buscarTudo } from './paginacao';
 import { garantirEscrita, semPermissao } from './escrita';
 import { hojeISO } from '../lib/data';
+import { lerComposicaoBdi, type ComposicaoBdi } from '../lib/bdi';
 import { lerApresentacao, type ApresentacaoDocumento } from '../lib/apresentacaoProposta';
 import {
   ItemRevisaoProposta, NovaProposta, Proposta, RevisaoProposta, SecaoRevisaoProposta,
@@ -10,7 +11,7 @@ import {
 function fromRow(row: {
   id: string; numero: string; cliente_id: string; descricao: string; valor_estimado: number;
   valor_manual?: number;
-  bdi_percentual: number; bdi_visivel_pdf?: boolean; apresentacao_documento?: unknown;
+  bdi_percentual: number; bdi_composicao?: unknown; bdi_visivel_pdf?: boolean; apresentacao_documento?: unknown;
   prazo_execucao_dias: number | null; data_validade: string | null;
   status: Proposta['status']; data_envio?: string | null; motivo_rejeicao?: string | null;
   qtd_itens?: number; valor_itens?: number; valor_calculado?: number; qtd_secoes?: number;
@@ -24,6 +25,7 @@ function fromRow(row: {
     valorEstimado: row.valor_estimado,
     valorManual: row.valor_manual ?? row.valor_estimado,
     bdiPercentual: row.bdi_percentual ?? 0,
+    bdiComposicao: lerComposicaoBdi(row.bdi_composicao),
     bdiVisivelPdf: row.bdi_visivel_pdf ?? true,
     apresentacao: lerApresentacao(row.apresentacao_documento),
     qtdItens: row.qtd_itens ?? 0,
@@ -110,6 +112,8 @@ export const propostasService = {
         // partir daqui, e daí em diante ele pertence aos itens.
         valor_manual: proposta.valorManual,
         bdi_percentual: proposta.bdiPercentual,
+        // Com camadas, o trigger trg_proposta_bdi_composicao deriva o percentual.
+        bdi_composicao: proposta.bdiComposicao ?? null,
         prazo_execucao_dias: proposta.prazoExecucaoDias ?? null,
         data_validade: proposta.dataValidade || null,
         status: proposta.status,
@@ -241,19 +245,26 @@ export const propostasService = {
    * trg_proposta_bdi_sync) quando a proposta tem itens. Devolve o valor
    * recalculado para o estado local não precisar adivinhar.
    */
-  async updateBdi(id: string, bdiPercentual: number): Promise<{ valorEstimado: number; valorCalculado: number }> {
+  async updateBdi(
+    id: string, bdiPercentual: number, composicao?: ComposicaoBdi | null,
+  ): Promise<{ valorEstimado: number; valorCalculado: number; bdiPercentual: number }> {
+    // `composicao` ausente = só o percentual (recusado pelo banco se a proposta é
+    // composta); `null` = volta ao percentual direto; objeto = o banco deriva.
+    const patch = composicao === undefined
+      ? { bdi_percentual: bdiPercentual }
+      : { bdi_percentual: bdiPercentual, bdi_composicao: composicao };
     const { data: alteradas, error } = await supabase
-      .from('propostas').update({ bdi_percentual: bdiPercentual }).eq('id', id).select('id');
+      .from('propostas').update(patch).eq('id', id).select('id');
     if (error) throw error;
     garantirEscrita(alteradas, semPermissao('alterar o BDI desta proposta'));
 
     const { data, error: readError } = await supabase
       .from('v_propostas')
-      .select('valor_estimado, valor_calculado')
+      .select('valor_estimado, valor_calculado, bdi_percentual')
       .eq('id', id)
       .single();
     if (readError) throw readError;
-    return { valorEstimado: data.valor_estimado, valorCalculado: data.valor_calculado };
+    return { valorEstimado: data.valor_estimado, valorCalculado: data.valor_calculado, bdiPercentual: data.bdi_percentual };
   },
 
   /**

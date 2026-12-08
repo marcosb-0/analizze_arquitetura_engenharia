@@ -164,6 +164,8 @@ type EmpresaConfigRow = {
   jornada_mensal_horas: number;
   /** Só na conversão coeficiente (H/un) ⇄ produtividade (un/dia). Não é custo. */
   jornada_diaria_horas: number;
+  /** Camadas padrão do BDI (20261208140122); null = sem padrão. */
+  bdi_padrao: Record<string, number> | null;
   created_at: string;
   updated_at: string;
 }
@@ -281,6 +283,8 @@ type PropostaRow = {
   /** O número digitado pelo usuário; vale quando a proposta não tem itens. */
   valor_manual: number;
   bdi_percentual: number;
+  /** Camadas do BDI (20261208140122). Presente = `bdi_percentual` derivado por trigger. */
+  bdi_composicao: Record<string, number> | null;
   bdi_visivel_pdf: boolean;
   /**
    * Como o documento impresso mostra o orçamento (20260930000051). Objeto
@@ -378,6 +382,7 @@ type RevisaoPropostaRow = {
   valor: number;
   valor_itens: number;
   bdi_percentual: number;
+  bdi_composicao: Record<string, number> | null;
   alteracoes: string | null;
   created_at: string;
 }
@@ -1222,7 +1227,7 @@ export type Database = {
         EmpresaConfigRow,
         ComDefaultDoBanco<
           WithOptionalId<EmpresaConfigRow, 'id' | 'singleton' | 'condicoes' | 'created_at' | 'updated_at'>,
-          'jornada_mensal_horas' | 'jornada_diaria_horas' | 'encargos_modo'
+          'jornada_mensal_horas' | 'jornada_diaria_horas' | 'encargos_modo' | 'bdi_padrao'
         > & {
           singleton?: boolean;
           condicoes?: string[];
@@ -1242,10 +1247,10 @@ export type Database = {
         PropostaRow,
         ComDefaultDoBanco<
           WithOptionalId<PropostaRow, 'id' | 'created_at' | 'updated_at'>,
-          'numero' | 'valor_estimado' | 'bdi_percentual' | 'bdi_visivel_pdf' | 'apresentacao_documento' | 'modalidade'
+          'numero' | 'valor_estimado' | 'bdi_percentual' | 'bdi_composicao' | 'bdi_visivel_pdf' | 'apresentacao_documento' | 'modalidade'
         >
       >;
-      revisoes_proposta: Table<RevisaoPropostaRow, WithOptionalId<RevisaoPropostaRow, 'id' | 'created_at'>>;
+      revisoes_proposta: Table<RevisaoPropostaRow, ComDefaultDoBanco<WithOptionalId<RevisaoPropostaRow, 'id' | 'created_at'>, 'bdi_composicao'>>;
       // Escrita apenas via fn_registrar_revisao_proposta; o Insert existe para
       // completude do tipo, não porque a UI deva montar snapshot à mão.
       itens_revisao_proposta: Table<ItemRevisaoPropostaRow, WithOptionalId<ItemRevisaoPropostaRow, 'id' | 'created_at'>>;

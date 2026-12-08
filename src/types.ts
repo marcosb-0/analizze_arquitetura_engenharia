@@ -1,3 +1,4 @@
+import type { ComposicaoBdi } from './lib/bdi';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -229,6 +230,11 @@ export interface Proposta {
   valorManual: number;
   /** Benefícios e Despesas Indiretas, aplicado sobre a soma dos itens. */
   bdiPercentual: number;
+  /**
+   * Camadas do BDI (`lib/bdi.ts`). Presente = `bdiPercentual` é derivado delas pelo
+   * banco e não se escreve direto; ausente = BDI digitado.
+   */
+  bdiComposicao?: ComposicaoBdi;
   /**
    * No documento impresso, o BDI sai como linha própria (true) ou embutido
    * nos preços unitários (false). O total é o mesmo nos dois casos.
@@ -1659,6 +1665,8 @@ export interface EmpresaConfig {
   encargosModo: 'Direto' | 'Rubricas';
   jornadaMensalHoras: number;
   jornadaDiariaHoras: number;
+  /** Camadas padrão do BDI; a proposta nova nasce com uma cópia. Null = sem padrão. */
+  bdiPadrao: ComposicaoBdi | null;
   /*
    * `textoEscopo` e `condicoes[]` saíram daqui em 20260810100000. Eram lidos ao
    * vivo na impressão, então toda proposta saía com o mesmo texto e editá-los

@@ -3,6 +3,7 @@ import {
   NovaProposta, Proposta, ItemProposta, GrupoProposta, AjustePreco, ModeloTexto, PosicaoSecao, SecaoProposta,
 } from '../types';
 import { propostasService } from '../services/propostasService';
+import type { ComposicaoBdi } from '../lib/bdi';
 import { formatBRL } from '../lib/preco';
 import {
   itensPropostaService,
@@ -247,12 +248,15 @@ export function usePropostas(ativo = true) {
     }
   }, [toast]);
 
-  const handleUpdateBdi = useCallback(async (id: string, bdiPercentual: number) => {
+  /** `composicao`: ausente = só o percentual; null = volta ao direto; objeto = BDI por camadas. */
+  const handleUpdateBdi = useCallback(async (id: string, bdiPercentual: number, composicao?: ComposicaoBdi | null) => {
     const { aplicar, desfazer } = comRollback(setPropostas);
-    aplicar((prev) => prev.map((p) => (p.id === id ? { ...p, bdiPercentual } : p)));
+    const comp = (p: Proposta) => (composicao === undefined ? p.bdiComposicao : composicao ?? undefined);
+    aplicar((prev) => prev.map((p) => (p.id === id ? { ...p, bdiPercentual, bdiComposicao: comp(p) } : p)));
     try {
-      const totais = await propostasService.updateBdi(id, bdiPercentual);
-      setPropostas((prev) => prev.map((p) => (p.id === id ? { ...p, bdiPercentual, ...totais } : p)));
+      // O percentual que volta é o do banco: com camadas, é ele quem deriva.
+      const totais = await propostasService.updateBdi(id, bdiPercentual, composicao);
+      setPropostas((prev) => prev.map((p) => (p.id === id ? { ...p, bdiComposicao: comp(p), ...totais } : p)));
     } catch (err: any) {
       desfazer();
       toast.error('Falha ao atualizar o BDI.', err.message);

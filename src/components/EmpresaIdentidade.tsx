@@ -79,6 +79,7 @@ export default function EmpresaIdentidade({
       encargosModo: empresa?.encargosModo ?? 'Direto',
       jornadaMensalHoras: empresa?.jornadaMensalHoras ?? 220,
       jornadaDiariaHoras: empresa?.jornadaDiariaHoras ?? 8,
+      bdiPadrao: empresa?.bdiPadrao ?? null,
       razaoSocial,
       cnpj,
       crea,

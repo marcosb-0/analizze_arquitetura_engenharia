@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import type { ComposicaoBdi } from '../lib/bdi';
 import {
   Calculator, Plus, Trash2, Search, Percent, Package, Lock,
   ChevronDown, ChevronRight, Layers, FolderPlus, Pencil,
@@ -17,6 +18,7 @@ import {
 import { NovoItemProposta, NovoComponenteItemProposta } from '../services/itensPropostaService';
 import { FiltroCatalogo } from '../services/catalogoService';
 import ComposicaoItemProposta from './propostas/ComposicaoItemProposta';
+import ModalCamadasBdi from './propostas/ModalCamadasBdi';
 import {
   ajusteParaPrecoAlvo,
   deltaAjuste,
@@ -111,7 +113,7 @@ interface PropostaItensProps {
   onAjustarItem: (id: string, ajuste: AjustePreco) => Promise<ItemProposta | null>;
   onAjustarQuantidade: (id: string, quantidade: number) => Promise<ItemProposta | null>;
   onRemoveItem: (id: string) => Promise<void>;
-  onUpdateBdi: (id: string, bdi: number) => Promise<void>;
+  onUpdateBdi: (id: string, bdi: number, composicao?: ComposicaoBdi | null) => Promise<void>;
   /** Modalidade de contratação: na "só mão de obra" o material sai do valor. */
   modalidade?: ModalidadeProposta;
 }
@@ -350,6 +352,7 @@ export default function PropostaItens({
   };
 
   const [salvandoBdi, setSalvandoBdi] = useState(false);
+  const [comporBdi, setComporBdi] = useState(false);
 
   const salvarBdi = async () => {
     const bdi = parseFloat(bdiLocal);
@@ -760,7 +763,8 @@ export default function PropostaItens({
                     {...props}
                     type="number"
                     step="any"
-                    disabled={bloqueado || salvandoBdi}
+                    // Composto: o percentual é derivado das camadas e se edita em "Compor".
+                    disabled={bloqueado || salvandoBdi || !!proposta.bdiComposicao}
                     value={bdiLocal}
                     onChange={(e) => { setBdiLocal(e.target.value); limparErroBdi('bdi'); }}
                     onBlur={salvarBdi}
@@ -772,6 +776,12 @@ export default function PropostaItens({
                   )}
                   </Field>
                   <span className="text-slate-500">%</span>
+                  {!bloqueado && (
+                    <Button variante="fantasma" tamanho="sm" onClick={() => setComporBdi(true)}>
+                      {proposta.bdiComposicao ? 'Camadas' : 'Compor'}
+                    </Button>
+                  )}
+                  <ModalCamadasBdi aberto={comporBdi} onFechar={() => setComporBdi(false)} proposta={proposta} onUpdateBdi={onUpdateBdi} />
                   <span className="font-mono text-slate-500 w-24 text-right">{formatBRL(bdiValor)}</span>
                 </div>
               </div>

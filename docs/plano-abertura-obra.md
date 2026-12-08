@@ -260,3 +260,57 @@ Desenho:
 - shortcut: não há caminho para registrar um aceite em papel assinado. Se aparecer, uma RPC interna de "aceite manual" chama a mesma aplicação.
 
 Feito em 08/dez (migração `20261208131126_aditivos_obra`): seção "Aditivos" na aba Orçamento da obra (`projeto-console/AditivosObra.tsx`), página pública `/aditivo/<token>` (`aceite/PaginaAditivo.tsx`) e o formulário do cliente compartilhado com a proposta (`aceite/RespostaCliente.tsx`). Testado no banco (aceite anônimo revertido) e no navegador até o link, sem aceitar.
+
+### 7.4 BDI por camadas (08/dez)
+
+**Status: feito em 08/dez/2026** (migração 20261208140122). Testada antes numa transação desfeita em produção (branch exige plano Pro): fórmula 22,226 no caso de referência, escrita direta recusada em proposta composta, cópia e revisão levam as camadas, as 5 propostas sem mudança. Configurações › Preço (`configuracoes/BdiPadrao.tsx`), "Compor" no painel de totais (`propostas/ModalCamadasBdi.tsx`), formulário comum em `propostas/CamadasBdi.tsx` e espelho em `lib/bdi.ts`. Conferido no navegador sem salvar.
+
+#### Inventário (08/dez)
+
+O BDI de hoje é um escalar só, `propostas.bdi_percentual numeric(6,3)`, aplicado sobre a soma dos itens. Quem o consome:
+- **Valor:** `fn_sync_valor_proposta`, disparada por `fn_proposta_bdi_sync` (BDI, valor manual ou modalidade mudou).
+- **Tela:** `PropostaItens` (campo solto no painel de totais), `ModalEditarProposta`, `IndicadoresProposta`, `CabecalhoProposta`.
+- **Papel:** `documentoProposta`, `FolhaProposta`, `documentoCongelado` (embutido ou em linha, `bdi_visivel_pdf`).
+- **Revisões:** `revisoes_proposta.bdi_percentual` (foto) e `diffRevisao`/`ComparadorRevisoes`.
+- **Obra:** `ConverterObraWizard` embute o BDI no preço de cada item (`bdi_aplicado`), e `margem.ts`/`v_margem_obra`/`resultado_por_obra` o leem.
+- **Cópia:** `duplicar_proposta` copia o escalar.
+- `ModalNovaProposta` cria a proposta com BDI 0.
+- Não há padrão de BDI na empresa (`empresa_config` não tem campo de BDI).
+
+#### Princípio (o mesmo dos encargos, 20/set)
+
+A composição é uma **calculadora que produz o mesmo escalar**. `bdi_percentual` mantém tipo e sentido, e nenhum dos consumidores acima muda. Proposta sem composição continua com o BDI digitado, exatamente como hoje.
+
+#### Fórmula (TCU, Acórdão 2.622/2013)
+
+BDI = [(1 + AC + S + R + G) × (1 + DF) × (1 + L) ÷ (1 − I)] − 1
+
+Onde AC = administração central, S = seguro, R = risco, G = garantia, DF = despesas financeiras, L = lucro e I = tributos sobre o faturamento (PIS + COFINS + ISS + CPRB). Todas as camadas são percentuais em `numeric`. A soma de I tem de ficar abaixo de 100%.
+
+#### Desenho
+
+- **Banco:**
+  - `empresa_config.bdi_padrao jsonb`: as camadas padrão da empresa, ou null.
+  - `propostas.bdi_composicao jsonb`: as camadas da proposta, ou null (BDI digitado).
+  - `fn_bdi_da_composicao(jsonb) → numeric`: imutável e com checagem das chaves e das faixas.
+  - Trigger BEFORE `trg_z_proposta_bdi_composicao`: com composição, ele **sobrescreve** `bdi_percentual`. Depois disso, o `fn_proposta_bdi_sync` que já existe refaz o valor.
+  - `v_propostas` é recriada (`select p.*` congela colunas).
+  - `duplicar_proposta` copia a composição.
+  - `revisoes_proposta` ganha `bdi_composicao` na foto.
+- **Conta:** `lib/bdi.ts` espelha a fórmula para a tela ao vivo. Um teste de paridade fixa o resultado cliente = banco num caso conhecido.
+- **Configurações › Preço** (seção nova, `?secao=preco`): as camadas padrão da empresa, com o BDI resultante ao vivo.
+- **Proposta:** o campo de BDI do painel de totais ganha "Compor". Esse botão abre as camadas, que já vêm preenchidas com o padrão da empresa. "Usar percentual direto" apaga a composição.
+- **Papel:** nada muda. A composição é interna e não vai ao cliente.
+
+#### Decisões (08/dez)
+
+1. **Composição:** a empresa tem um padrão, e cada proposta recebe uma cópia editável.
+2. **Administração local:** fica **fora do BDI**, como item ou grupo do orçamento (custo direto). Não há nada a construir para ela.
+3. **Proposta nova:** nasce com a composição padrão da empresa, quando houver. Sem padrão, nasce com 0.
+4. **Tributos:** quatro campos livres em % (PIS, COFINS, ISS, CPRB). As alíquotas não são derivadas do regime tributário.
+
+#### Fora desta fase
+
+- Faixas de referência do TCU por tipo de obra (1º quartil, médio, 3º quartil), com aviso de fora da faixa.
+- BDI diferenciado para material e equipamento (o BDI reduzido do TCU).
+- Rateio de custos indiretos entre obras.
