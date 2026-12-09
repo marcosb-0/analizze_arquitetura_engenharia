@@ -33,6 +33,8 @@ import { MODALIDADES, TITULO_MODALIDADE, type ModalidadeProposta } from '../../l
 import ModalRevisao from './ModalRevisao';
 import CronogramaProposta from './CronogramaProposta';
 import LinkAceite from './LinkAceite';
+import TrilhaProposta from './TrilhaProposta';
+import { jornadaDaProposta } from '../../lib/jornadaProposta';
 import { Abas, PainelAba, Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
 
 interface Props {
@@ -215,6 +217,23 @@ export default function DetalheProposta({
         onDuplicar={onDuplicar}
         onExcluir={onExcluir}
       />
+
+      {/* Rejeitada não tem próximo passo: o caminho acabou. */}
+      {proposta.status !== 'Rejeitada' && !carregando && (
+        <TrilhaProposta
+          passos={jornadaDaProposta({ proposta, qtdItens: itens.length, grupos: gruposOrcamento, contrato, temObra: convertida })}
+          onIr={{
+            orcamento: () => setAba('orcamento'),
+            // Sem grupos o cronograma nem é desenhado; a aba do orçamento é onde se criam.
+            cronograma: () => setAba('orcamento'),
+            descritivo: () => setAba('descritivo'),
+            envio: () => setAba('envio'),
+            aceite: () => setAba('envio'),
+            contrato: contrato ? onAbrirContrato : undefined,
+            obra: obra ? () => onAbrirObra(obra.id) : undefined,
+          }}
+        />
+      )}
 
       <IndicadoresProposta
         proposta={proposta}
