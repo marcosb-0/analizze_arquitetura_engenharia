@@ -2,7 +2,7 @@ import type { DocumentoCongelado } from '../../lib/documentoCongelado';
 import type { ComposicaoBdi } from '../../lib/bdi';
 import type { ApresentacaoDocumento } from '../../lib/apresentacaoProposta';
 import { useMemo, useState } from 'react';
-import { AlertCircle, ArrowRight, Calculator, FileSignature, FileText, Printer, ScrollText, Send, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, FileSignature, FileText, Printer, Send, Sparkles } from 'lucide-react';
 import {
   AjustePreco,
   Cliente,
@@ -34,8 +34,8 @@ import ModalRevisao from './ModalRevisao';
 import CronogramaProposta from './CronogramaProposta';
 import LinkAceite from './LinkAceite';
 import TrilhaProposta from './TrilhaProposta';
-import { jornadaDaProposta } from '../../lib/jornadaProposta';
-import { Abas, PainelAba, Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
+import { jornadaDaProposta, type PassoId } from '../../lib/jornadaProposta';
+import { Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
 
 interface Props {
   proposta: Proposta;
@@ -136,10 +136,12 @@ export default function DetalheProposta({
 }: Props) {
   const [mostrarDocumento, setMostrarDocumento] = useState(false);
   const [novaRevisao, setNovaRevisao] = useState(false);
-  const [aba, setAba] = useState<'orcamento' | 'descritivo' | 'envio'>(
-    // Depois de enviada, o que se consulta é o documento e as revisões.
-    proposta.status === 'Elaboração' ? 'orcamento' : 'envio',
-  );
+  // Só o ponto de partida: completar um passo não troca o painel sob quem está editando.
+  const [aba, setAba] = useState<PassoId>(() => {
+    if (proposta.status === 'Elaboração') return 'orcamento';
+    if (proposta.status !== 'Aprovada') return 'aceite';
+    return contrato?.status === 'Assinado' || contrato?.status === 'Encerrado' ? 'obra' : 'contrato';
+  });
 
   const convertida = !!obra;
   const temItens = itens.length > 0;
@@ -218,23 +220,6 @@ export default function DetalheProposta({
         onExcluir={onExcluir}
       />
 
-      {/* Rejeitada não tem próximo passo: o caminho acabou. */}
-      {proposta.status !== 'Rejeitada' && !carregando && (
-        <TrilhaProposta
-          passos={jornadaDaProposta({ proposta, qtdItens: itens.length, grupos: gruposOrcamento, contrato, temObra: convertida })}
-          onIr={{
-            orcamento: () => setAba('orcamento'),
-            // Sem grupos o cronograma nem é desenhado; a aba do orçamento é onde se criam.
-            cronograma: () => setAba('orcamento'),
-            descritivo: () => setAba('descritivo'),
-            envio: () => setAba('envio'),
-            aceite: () => setAba('envio'),
-            contrato: contrato ? onAbrirContrato : undefined,
-            obra: obra ? () => onAbrirObra(obra.id) : undefined,
-          }}
-        />
-      )}
-
       <IndicadoresProposta
         proposta={proposta}
         qtdItens={itens.length}
@@ -283,35 +268,6 @@ export default function DetalheProposta({
         </Aviso>
       )}
 
-      {/* Marcos do ciclo comercial. Antes o status era um rótulo sem data e sem
-          porquê: não dava para saber há quanto tempo o cliente estava com a
-          proposta nem por que recusou. */}
-      {proposta.dataEnvio && proposta.status !== 'Rejeitada' && (
-        <Aviso tom="neutro" icone={<Send size={14} />}>
-          <span>
-            Enviada ao cliente em{' '}
-            <strong className="font-mono font-semibold">{formatarDataBR(proposta.dataEnvio)}</strong>
-            {proposta.status === 'Enviada' && diasDesdeEnvio !== null && (
-              <>
-                {' '}
-                —{' '}
-                {diasDesdeEnvio === 0
-                  ? 'hoje'
-                  : `há ${diasDesdeEnvio} ${diasDesdeEnvio === 1 ? 'dia' : 'dias'}`}{' '}
-                aguardando resposta.
-              </>
-            )}
-          </span>
-        </Aviso>
-      )}
-
-      {proposta.status === 'Rejeitada' && proposta.motivoRejeicao && (
-        <Aviso tom="negativo" icone={<AlertCircle size={14} />}>
-          <span className="block font-semibold">Motivo da recusa</span>
-          <p className="leading-relaxed italic">"{proposta.motivoRejeicao}"</p>
-        </Aviso>
-      )}
-
       {/* Vencer não bloqueia nada — prorrogar prazo é rotina comercial. Mas
           seguir para aprovação sem perceber que expirou, não. */}
       {situacao === 'vencida' && (
@@ -325,113 +281,13 @@ export default function DetalheProposta({
         </Aviso>
       )}
 
-      {/* Já convertida — o caminho acabou aqui; a RPC recusaria uma segunda obra. */}
-      {obra && (
-        <Aviso
-          tom="neutro"
-          icone={<Sparkles size={14} />}
-          className="anim-fade-entra"
-          /* O banner nomeava a obra sem oferecer caminho até ela. */
-          acoes={
-            <Button variante="secundario" tamanho="sm" onClick={() => onAbrirObra(obra.id)}>
-              Abrir obra <ArrowRight size={12} />
-            </Button>
-          }
-        >
-          <span id="proposal-converted-banner" className="leading-relaxed">
-            Convertida na obra <strong className="font-semibold">{obra.nome}</strong>. O orçamento desta
-            proposta ficou congelado como registro do que foi vendido — alterações de escopo passam a
-            ser feitas na obra.
-          </span>
-        </Aviso>
-      )}
-
-      {proposta.status === 'Aprovada' && !convertida && (
-        /* O CONVITE do fluxo comercial, e por isso o painel `destaque`.
-           Era um bloco verde com dois botões verdes de tons diferentes e um
-           terceiro verde sólido — quatro verdes, nenhum deles significando
-           "aprovado" (o status já diz isso três blocos acima); era só a cor do
-           estado vazando para os controles, que a Regra do Papel proíbe. O
-           `variante="destaque"` é o mesmo bloco que o mockup usa para CTA
-           financeiro: um lugar do app com fundo saturado, e este é do mesmo
-           tamanho — "a proposta virou negócio, comece a obra". */
-        <Card
-          id="proposal-conversion-banner"
-          variante="destaque"
-          className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-left"
-        >
-          <div className="space-y-0.5">
-            <Titulo papel="item" como="h3" className="flex items-center gap-1.5">
-              <Sparkles size={14} aria-hidden="true" />
-              <span>Pronto para conversão</span>
-            </Titulo>
-            <Typography type="body-xs" className="leading-relaxed max-w-lg opacity-90">
-              Esta proposta foi aprovada pelo cliente. Inicie a obra revisando o orçamento e o
-              cronograma antes de confirmar — os valores partem da proposta, mas você ajusta tudo.
-            </Typography>
-          </div>
-          {/* Duas saídas independentes, e a ordem entre elas é do negócio:
-              obra que começa antes da assinatura acontece, e contrato assinado
-              sem obra aberta também. Nenhuma das duas exige a outra. */}
-          <div className="flex items-center gap-2 shrink-0">
-            {contrato ? (
-              <Button variante="secundario" onClick={onAbrirContrato}>
-                <span>Contrato {contrato.numero}</span>
-                <ArrowRight size={12} />
-              </Button>
-            ) : (
-              <Button
-                id={`generate-contract-btn-${proposta.id}`}
-                variante="secundario"
-                onClick={onGerarContrato}
-              >
-                Gerar contrato
-              </Button>
-            )}
-            <Button id={`convert-proposal-btn-${proposta.id}`} onClick={onIniciarConversao}>
-              Iniciar obra
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      {/* Convertida em obra mas ainda sem contrato: o banner de conversão sumiu
-          e o caminho para gerar o contrato sumiria com ele. */}
-      {proposta.status === 'Aprovada' && convertida && !contrato && (
-        <Aviso
-          tom="neutro"
-          icone={<FileSignature size={14} />}
-          acoes={
-            <Button
-              id={`generate-contract-btn-${proposta.id}`}
-              variante="secundario"
-              tamanho="sm"
-              onClick={onGerarContrato}
-            >
-              Gerar contrato
-            </Button>
-          }
-        >
-          Esta proposta ainda não tem contrato. As cláusulas nascem do descritivo já negociado aqui.
-        </Aviso>
-      )}
-
-      {/* As etapas na ordem em que a proposta se monta: o que se fornece e
-          quanto custa, o texto que explica, e o documento que vai ao cliente.
-          A modalidade abre o orçamento porque muda o valor dele. */}
-      <Abas
-        abas={[
-          { id: 'orcamento', rotulo: 'Orçamento', icone: <Calculator size={14} />, contagem: itens.length },
-          { id: 'descritivo', rotulo: 'Descritivo técnico', icone: <ScrollText size={14} />, contagem: proposta.qtdSecoes },
-          { id: 'envio', rotulo: 'Documento e revisões', icone: <Printer size={14} />, contagem: proposta.revisoes.length },
-        ]}
-        ativa={aba}
-        onTrocar={setAba}
-        rotulo="Etapas da proposta"
-        prefixo="proposta"
+      <TrilhaProposta
+        passos={jornadaDaProposta({ proposta, qtdItens: itens.length, grupos: gruposOrcamento, contrato, temObra: convertida })}
+        aberto={aba}
+        onAbrir={setAba}
       />
 
-      <PainelAba prefixo="proposta" ativa={aba} className="space-y-6">
+      <div className="space-y-6">
         {aba === 'orcamento' && (
           <>
             <ModalidadeContratacao
@@ -475,7 +331,16 @@ export default function DetalheProposta({
               modalidade={proposta.modalidade}
             />
 
-            {gruposOrcamento.length > 0 && (
+            <div className="flex justify-end">
+              <Button variante="secundario" onClick={() => setAba('cronograma')}>
+                Próximo: cronograma <ArrowRight size={14} />
+              </Button>
+            </div>
+          </>
+        )}
+        {aba === 'cronograma' && (
+          <>
+            {gruposOrcamento.length > 0 ? (
               <CronogramaProposta
                 propostaId={proposta.id}
                 grupos={gruposOrcamento}
@@ -485,8 +350,19 @@ export default function DetalheProposta({
                 bloqueado={bloqueado}
                 onCronograma={grupos.onCronograma}
               />
+            ) : (
+              <Aviso
+                tom="neutro"
+                icone={<AlertCircle size={14} />}
+                acoes={
+                  <Button variante="secundario" tamanho="sm" onClick={() => setAba('orcamento')}>
+                    Ir ao orçamento
+                  </Button>
+                }
+              >
+                O cronograma é opcional e se monta sobre os grupos do orçamento. Esta proposta ainda não tem grupos.
+              </Aviso>
             )}
-
             <div className="flex justify-end">
               <Button variante="secundario" onClick={() => setAba('descritivo')}>
                 Próximo: descritivo técnico <ArrowRight size={14} />
@@ -508,13 +384,35 @@ export default function DetalheProposta({
 
             <div className="flex justify-end">
               <Button variante="secundario" onClick={() => setAba('envio')}>
-                Próximo: documento <ArrowRight size={14} />
+                Próximo: envio <ArrowRight size={14} />
               </Button>
             </div>
           </>
         )}
         {aba === 'envio' && (
           <>
+            {/* Marcos do ciclo comercial. Antes o status era um rótulo sem data e sem
+                porquê: não dava para saber há quanto tempo o cliente estava com a
+                proposta nem por que recusou. */}
+            {proposta.dataEnvio && proposta.status !== 'Rejeitada' && (
+              <Aviso tom="neutro" icone={<Send size={14} />}>
+                <span>
+                  Enviada ao cliente em{' '}
+                  <strong className="font-mono font-semibold">{formatarDataBR(proposta.dataEnvio)}</strong>
+                  {proposta.status === 'Enviada' && diasDesdeEnvio !== null && (
+                    <>
+                      {' '}
+                      —{' '}
+                      {diasDesdeEnvio === 0
+                        ? 'hoje'
+                        : `há ${diasDesdeEnvio} ${diasDesdeEnvio === 1 ? 'dia' : 'dias'}`}{' '}
+                      aguardando resposta.
+                    </>
+                  )}
+                </span>
+              </Aviso>
+            )}
+
             <Card className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-left">
               <div className="flex items-start gap-3 min-w-0">
                 <span className="p-1.5 bg-blue-50 rounded-lg text-blue-600 shrink-0" aria-hidden="true">
@@ -544,9 +442,129 @@ export default function DetalheProposta({
               carregando={carregando}
               onNovaRevisao={() => setNovaRevisao(true)}
             />
+            <div className="flex justify-end">
+              <Button variante="secundario" onClick={() => setAba('aceite')}>
+                Próximo: aprovação <ArrowRight size={14} />
+              </Button>
+            </div>
           </>
         )}
-      </PainelAba>
+        {aba === 'aceite' && (
+          <>
+            {proposta.status === 'Rejeitada' && proposta.motivoRejeicao && (
+              <Aviso tom="negativo" icone={<AlertCircle size={14} />}>
+                <span className="block font-semibold">Motivo da recusa</span>
+                <p className="leading-relaxed italic">"{proposta.motivoRejeicao}"</p>
+              </Aviso>
+            )}
+
+            <Aviso
+              tom={proposta.status === 'Aprovada' ? 'positivo' : 'neutro'}
+              icone={<Send size={14} />}
+              acoes={
+                !convertida && (proposta.status === 'Elaboração' || proposta.status === 'Enviada') ? (
+                  <>
+                    {proposta.status === 'Elaboração' && (
+                      <Button variante="secundario" tamanho="sm" onClick={() => onMudarStatus('Enviada')}>
+                        Marcar como enviada
+                      </Button>
+                    )}
+                    <Button variante="secundario" tamanho="sm" onClick={() => onMudarStatus('Rejeitada')}>
+                      Cliente recusou
+                    </Button>
+                    <Button tamanho="sm" onClick={() => onMudarStatus('Aprovada')}>
+                      Cliente aprovou
+                    </Button>
+                  </>
+                ) : undefined
+              }
+            >
+              {proposta.status === 'Aprovada'
+                ? 'Proposta aprovada pelo cliente.'
+                : proposta.status === 'Rejeitada'
+                  ? 'Proposta rejeitada.'
+                  : 'Registre aqui a resposta do cliente.'}
+            </Aviso>
+            <div className="flex justify-end">
+              <Button variante="secundario" onClick={() => setAba('contrato')}>
+                Próximo: contrato <ArrowRight size={14} />
+              </Button>
+            </div>
+          </>
+        )}
+        {aba === 'contrato' && (
+          <>
+            <Aviso
+              tom="neutro"
+              icone={<FileSignature size={14} />}
+              acoes={
+                contrato ? (
+                  <Button variante="secundario" tamanho="sm" onClick={onAbrirContrato}>
+                    Contrato {contrato.numero} <ArrowRight size={12} />
+                  </Button>
+                ) : proposta.status === 'Aprovada' ? (
+                  <Button id={`generate-contract-btn-${proposta.id}`} tamanho="sm" onClick={onGerarContrato}>
+                    Gerar contrato
+                  </Button>
+                ) : undefined
+              }
+            >
+              {contrato
+                ? `Contrato na situação "${contrato.status}".`
+                : proposta.status === 'Aprovada'
+                  ? 'Esta proposta ainda não tem contrato. As cláusulas nascem do descritivo já negociado aqui.'
+                  : 'O contrato é gerado depois que a proposta for aprovada.'}
+            </Aviso>
+            <div className="flex justify-end">
+              <Button variante="secundario" onClick={() => setAba('obra')}>
+                Próximo: obra <ArrowRight size={14} />
+              </Button>
+            </div>
+          </>
+        )}
+        {aba === 'obra' && (
+          <>
+            {/* Já convertida — o caminho acabou aqui; a RPC recusaria uma segunda obra. */}
+            {obra && (
+              <Aviso
+                tom="neutro"
+                icone={<Sparkles size={14} />}
+                className="anim-fade-entra"
+                /* O banner nomeava a obra sem oferecer caminho até ela. */
+                acoes={
+                  <Button variante="secundario" tamanho="sm" onClick={() => onAbrirObra(obra.id)}>
+                    Abrir obra <ArrowRight size={12} />
+                  </Button>
+                }
+              >
+                <span id="proposal-converted-banner" className="leading-relaxed">
+                  Convertida na obra <strong className="font-semibold">{obra.nome}</strong>. O orçamento desta
+                  proposta ficou congelado como registro do que foi vendido — alterações de escopo passam a
+                  ser feitas na obra.
+                </span>
+              </Aviso>
+            )}
+
+            {!obra && (
+              <Aviso
+                tom="neutro"
+                icone={<Sparkles size={14} />}
+                acoes={
+                  proposta.status === 'Aprovada' ? (
+                    <Button id={`convert-proposal-btn-${proposta.id}`} tamanho="sm" onClick={onIniciarConversao}>
+                      Iniciar obra
+                    </Button>
+                  ) : undefined
+                }
+              >
+                {proposta.status === 'Aprovada'
+                  ? 'Inicie a obra revisando o orçamento e o cronograma antes de confirmar.'
+                  : 'A obra é iniciada depois que a proposta for aprovada.'}
+              </Aviso>
+            )}
+          </>
+        )}
+      </div>
 
       <DocumentoProposta
         aberto={mostrarDocumento}

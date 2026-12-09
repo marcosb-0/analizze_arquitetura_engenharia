@@ -5,26 +5,28 @@ import { Card, FOCO, PREENCHIMENTO } from '../ui';
 const TEXTO = { feito: 'Concluído', atual: 'Próximo passo', pendente: 'Pendente' } as const;
 
 /**
- * Stepper horizontal da proposta (layout de referência: ReUI; o HeroUI não tem
- * um). Passo sem destino em `onIr` é só leitura.
+ * Stepper horizontal e navegação da proposta: cada passo abre o seu painel
+ * (layout de referência: ReUI; o HeroUI não tem um).
  */
-export default function TrilhaProposta({ passos, onIr }: {
+export default function TrilhaProposta({ passos, aberto, onAbrir }: {
   passos: Passo[];
-  onIr: Partial<Record<PassoId, () => void>>;
+  aberto: PassoId;
+  onAbrir: (id: PassoId) => void;
 }) {
   return (
     <Card>
-      <ol aria-label="Andamento da proposta" className="flex gap-3 overflow-x-auto">
+      <ol aria-label="Etapas da proposta" className="flex gap-3 overflow-x-auto">
         {passos.map((passo, i) => {
           const feito = passo.situacao === 'feito';
           const atual = passo.situacao === 'atual';
-          const ir = onIr[passo.id];
-          const Alvo = ir ? 'button' : 'div';
           return (
             <li key={passo.id} aria-current={atual ? 'step' : undefined} className="flex-1 min-w-28">
-              <Alvo
-                {...(ir ? { type: 'button' as const, onClick: ir } : {})}
-                className={`flex w-full flex-col items-start gap-2 text-left rounded-lg ${ir ? `cursor-pointer hover:bg-slate-50 ${FOCO}` : ''}`}
+              <button
+                type="button"
+                id={`proposta-passo-${passo.id}`}
+                aria-pressed={passo.id === aberto}
+                onClick={() => onAbrir(passo.id)}
+                className={`flex w-full cursor-pointer flex-col items-start gap-2 rounded-lg p-2 text-left ${FOCO} ${passo.id === aberto ? 'bg-slate-100' : 'hover:bg-slate-50'}`}
               >
                 <span className="flex w-full items-center gap-2">
                   <span
@@ -49,7 +51,7 @@ export default function TrilhaProposta({ passos, onIr }: {
                 <span className={`text-xs ${atual ? 'text-blue-700' : 'text-slate-500'}`}>
                   {passo.opcional && !feito ? 'Opcional' : TEXTO[passo.situacao]}
                 </span>
-              </Alvo>
+              </button>
             </li>
           );
         })}
