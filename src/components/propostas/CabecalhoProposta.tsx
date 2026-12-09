@@ -1,19 +1,19 @@
 import { ChevronLeft, Copy, Pencil, Trash2 } from 'lucide-react';
 import { Proposta } from '../../types';
-import { ALVO, Chip, IconButton, Select, Titulo, Typography } from '../ui';
+import { ALVO, Chip, IconButton, Titulo, Typography } from '../ui';
+import { StatusBadge } from '../../constants/status';
 
 interface Props {
   proposta: Proposta;
   nomeCliente: string;
   /** Fecha a proposta e devolve a carteira. */
   onVoltar: () => void;
-  /** Convertida em obra: o status vira registro histórico e não muda mais. */
+  /** Convertida em obra: não pode mais ser excluída. */
   convertida: boolean;
   /** Convertida, aprovada ou rejeitada — orçamento e cabeçalho ficam travados. */
   bloqueado: boolean;
   motivoBloqueio?: string;
   duplicando: boolean;
-  onMudarStatus: (status: Proposta['status']) => void;
   onEditar: () => void;
   onDuplicar: () => void;
   onExcluir: () => void;
@@ -27,7 +27,6 @@ export default function CabecalhoProposta({
   bloqueado,
   motivoBloqueio,
   duplicando,
-  onMudarStatus,
   onEditar,
   onDuplicar,
   onExcluir,
@@ -66,17 +65,7 @@ export default function CabecalhoProposta({
 
       <div className="flex flex-col gap-1 items-end shrink-0">
         <div className="flex items-center gap-1.5">
-          <Select
-            id="proposta-detail-status-select"
-            value={proposta.status}
-            disabled={convertida}
-            onChange={(e) => onMudarStatus(e.target.value as Proposta['status'])} fundo="suave" className="font-semibold hover:bg-slate-100 cursor-pointer disabled:bg-slate-100"
-          >
-            <option value="Elaboração">Status: Elaboração</option>
-            <option value="Enviada">Status: Enviada</option>
-            <option value="Aprovada">Status: Aprovada</option>
-            <option value="Rejeitada">Status: Rejeitada</option>
-          </Select>
+          <StatusBadge type="proposta" status={proposta.status} />
           {/* Valor, BDI, prazo e validade deixaram de ser pedidos no cadastro;
               é por aqui que eles entram — e é o caminho que faltava para
               acertar os dados de uma proposta duplicada, que nasce com o
@@ -117,9 +106,6 @@ export default function CabecalhoProposta({
             <Trash2 size={16} />
           </IconButton>
         </div>
-        <span className="text-sm text-slate-500">
-          {convertida ? 'Status travado pela obra vinculada' : 'Clique para alterar status'}
-        </span>
       </div>
     </div>
   );

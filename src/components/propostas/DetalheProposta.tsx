@@ -2,7 +2,7 @@ import type { DocumentoCongelado } from '../../lib/documentoCongelado';
 import type { ComposicaoBdi } from '../../lib/bdi';
 import type { ApresentacaoDocumento } from '../../lib/apresentacaoProposta';
 import { useMemo, useState } from 'react';
-import { AlertCircle, ArrowRight, FileSignature, FileText, Printer, Send, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, FileSignature, FileText, Handshake, Printer, Send, Sparkles } from 'lucide-react';
 import {
   AjustePreco,
   Cliente,
@@ -34,7 +34,7 @@ import ModalRevisao from './ModalRevisao';
 import CronogramaProposta from './CronogramaProposta';
 import LinkAceite from './LinkAceite';
 import TrilhaProposta from './TrilhaProposta';
-import { jornadaDaProposta, type PassoId } from '../../lib/jornadaProposta';
+import { comercialConcluido, jornadaDaProposta, type PassoId } from '../../lib/jornadaProposta';
 import { Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
 
 interface Props {
@@ -137,11 +137,15 @@ export default function DetalheProposta({
   const [mostrarDocumento, setMostrarDocumento] = useState(false);
   const [novaRevisao, setNovaRevisao] = useState(false);
   // Só o ponto de partida: completar um passo não troca o painel sob quem está editando.
-  const [aba, setAba] = useState<PassoId>(() => {
-    if (proposta.status === 'Elaboração') return 'orcamento';
-    if (proposta.status !== 'Aprovada') return 'aceite';
-    return contrato?.status === 'Assinado' || contrato?.status === 'Encerrado' ? 'obra' : 'contrato';
-  });
+  const [aba, setAba] = useState<PassoId>(() =>
+    proposta.status === 'Elaboração' ? 'orcamento' : proposta.status === 'Aprovada' ? 'contrato' : 'negociacao');
+  const passos = jornadaDaProposta({ proposta, qtdItens: itens.length, grupos: gruposOrcamento, contrato });
+  const concluido = comercialConcluido(passos);
+  // Revisar (ou reabrir) devolve a proposta à elaboração: os passos de envio em diante reabrem.
+  const revisar = () => {
+    onMudarStatus('Elaboração');
+    setAba('orcamento');
+  };
 
   const convertida = !!obra;
   const temItens = itens.length > 0;
@@ -159,9 +163,9 @@ export default function DetalheProposta({
   const motivoBloqueio = convertida
     ? `Proposta já convertida na obra "${obra.nome}". O orçamento ficou congelado como registro do que foi vendido.`
     : proposta.status === 'Aprovada'
-      ? 'Proposta aprovada pelo cliente. Para reabrir o orçamento, volte o status para Elaboração.'
+      ? 'Proposta aprovada pelo cliente. Para mudar o orçamento, use Revisar proposta no passo Negociação.'
       : proposta.status === 'Rejeitada'
-        ? 'Proposta rejeitada. O orçamento fica preservado como histórico.'
+        ? 'Negociação encerrada. Para retomar, use Reabrir negociação no passo Negociação.'
         : undefined;
 
   /**
@@ -214,7 +218,6 @@ export default function DetalheProposta({
         bloqueado={bloqueado}
         motivoBloqueio={motivoBloqueio}
         duplicando={duplicando}
-        onMudarStatus={onMudarStatus}
         onEditar={onEditar}
         onDuplicar={onDuplicar}
         onExcluir={onExcluir}
@@ -282,7 +285,7 @@ export default function DetalheProposta({
       )}
 
       <TrilhaProposta
-        passos={jornadaDaProposta({ proposta, qtdItens: itens.length, grupos: gruposOrcamento, contrato, temObra: convertida })}
+        passos={passos}
         aberto={aba}
         onAbrir={setAba}
       />
@@ -391,6 +394,20 @@ export default function DetalheProposta({
         )}
         {aba === 'envio' && (
           <>
+            {proposta.status === 'Elaboração' && (
+              <Aviso
+                tom="informativo"
+                icone={<Send size={14} />}
+                acoes={
+                  <Button tamanho="sm" onClick={() => onMudarStatus('Enviada')}>
+                    Marcar como enviada
+                  </Button>
+                }
+              >
+                Gere o documento, entregue ao cliente e marque como enviada.
+              </Aviso>
+            )}
+
             {/* Marcos do ciclo comercial. Antes o status era um rótulo sem data e sem
                 porquê: não dava para saber há quanto tempo o cliente estava com a
                 proposta nem por que recusou. */}
@@ -443,94 +460,119 @@ export default function DetalheProposta({
               onNovaRevisao={() => setNovaRevisao(true)}
             />
             <div className="flex justify-end">
-              <Button variante="secundario" onClick={() => setAba('aceite')}>
-                Próximo: aprovação <ArrowRight size={14} />
+              <Button variante="secundario" onClick={() => setAba('negociacao')}>
+                Próximo: negociação <ArrowRight size={14} />
               </Button>
             </div>
           </>
         )}
-        {aba === 'aceite' && (
+        {aba === 'negociacao' && (
           <>
             {proposta.status === 'Rejeitada' && proposta.motivoRejeicao && (
               <Aviso tom="negativo" icone={<AlertCircle size={14} />}>
-                <span className="block font-semibold">Motivo da recusa</span>
+                <span className="block font-semibold">Motivo do encerramento</span>
                 <p className="leading-relaxed italic">"{proposta.motivoRejeicao}"</p>
               </Aviso>
             )}
 
             <Aviso
-              tom={proposta.status === 'Aprovada' ? 'positivo' : 'neutro'}
-              icone={<Send size={14} />}
+              tom={proposta.status === 'Aprovada' ? 'positivo' : proposta.status === 'Rejeitada' ? 'negativo' : 'neutro'}
+              icone={<Handshake size={14} />}
               acoes={
-                !convertida && (proposta.status === 'Elaboração' || proposta.status === 'Enviada') ? (
+                proposta.status === 'Enviada' ? (
                   <>
-                    {proposta.status === 'Elaboração' && (
-                      <Button variante="secundario" tamanho="sm" onClick={() => onMudarStatus('Enviada')}>
-                        Marcar como enviada
-                      </Button>
-                    )}
                     <Button variante="secundario" tamanho="sm" onClick={() => onMudarStatus('Rejeitada')}>
-                      Cliente recusou
+                      Encerrar negociação
+                    </Button>
+                    <Button variante="secundario" tamanho="sm" onClick={revisar}>
+                      Revisar proposta
                     </Button>
                     <Button tamanho="sm" onClick={() => onMudarStatus('Aprovada')}>
                       Cliente aprovou
                     </Button>
                   </>
+                ) : proposta.status === 'Aprovada' && !contrato && !convertida ? (
+                  <Button variante="secundario" tamanho="sm" onClick={revisar}>
+                    Revisar proposta
+                  </Button>
+                ) : proposta.status === 'Rejeitada' ? (
+                  <Button variante="secundario" tamanho="sm" onClick={revisar}>
+                    Reabrir negociação
+                  </Button>
+                ) : proposta.status === 'Elaboração' ? (
+                  <Button variante="secundario" tamanho="sm" onClick={() => setAba('envio')}>
+                    Ir ao envio
+                  </Button>
                 ) : undefined
               }
             >
               {proposta.status === 'Aprovada'
-                ? 'Proposta aprovada pelo cliente.'
+                ? 'Proposta aprovada pelo cliente. O próximo passo é o contrato.'
                 : proposta.status === 'Rejeitada'
-                  ? 'Proposta rejeitada.'
-                  : 'Registre aqui a resposta do cliente.'}
+                  ? 'Negociação encerrada.'
+                  : proposta.status === 'Enviada'
+                    ? 'Registre a resposta do cliente. Revisar devolve a proposta para elaboração e pede um novo envio.'
+                    : 'A proposta ainda não foi enviada ao cliente.'}
             </Aviso>
-            <div className="flex justify-end">
-              <Button variante="secundario" onClick={() => setAba('contrato')}>
-                Próximo: contrato <ArrowRight size={14} />
-              </Button>
-            </div>
+            {proposta.status === 'Aprovada' && (
+              <div className="flex justify-end">
+                <Button variante="secundario" onClick={() => setAba('contrato')}>
+                  Próximo: contrato <ArrowRight size={14} />
+                </Button>
+              </div>
+            )}
           </>
         )}
         {aba === 'contrato' && (
           <>
-            <Aviso
-              tom="neutro"
-              icone={<FileSignature size={14} />}
-              acoes={
-                contrato ? (
-                  <Button variante="secundario" tamanho="sm" onClick={onAbrirContrato}>
-                    Contrato {contrato.numero} <ArrowRight size={12} />
-                  </Button>
-                ) : proposta.status === 'Aprovada' ? (
-                  <Button id={`generate-contract-btn-${proposta.id}`} tamanho="sm" onClick={onGerarContrato}>
-                    Gerar contrato
-                  </Button>
-                ) : undefined
-              }
-            >
-              {contrato
-                ? `Contrato na situação "${contrato.status}".`
-                : proposta.status === 'Aprovada'
-                  ? 'Esta proposta ainda não tem contrato. As cláusulas nascem do descritivo já negociado aqui.'
-                  : 'O contrato é gerado depois que a proposta for aprovada.'}
-            </Aviso>
-            <div className="flex justify-end">
-              <Button variante="secundario" onClick={() => setAba('obra')}>
-                Próximo: obra <ArrowRight size={14} />
-              </Button>
-            </div>
-          </>
-        )}
-        {aba === 'obra' && (
-          <>
-            {/* Já convertida — o caminho acabou aqui; a RPC recusaria uma segunda obra. */}
-            {obra && (
+            {concluido ? (
+              <Aviso
+                tom="positivo"
+                icone={<CheckCircle2 size={14} />}
+                acoes={
+                  obra ? (
+                    <Button variante="secundario" tamanho="sm" onClick={() => onAbrirObra(obra.id)}>
+                      Abrir obra <ArrowRight size={12} />
+                    </Button>
+                  ) : (
+                    <Button id={`convert-proposal-btn-${proposta.id}`} tamanho="sm" onClick={onIniciarConversao}>
+                      Ir para o planejamento da obra <ArrowRight size={12} />
+                    </Button>
+                  )
+                }
+              >
+                <span className="block font-semibold">Comercial concluído</span>
+                Contrato {contrato?.numero} assinado. O planejamento continua na obra.
+              </Aviso>
+            ) : (
+              <Aviso
+                tom="neutro"
+                icone={<FileSignature size={14} />}
+                acoes={
+                  contrato ? (
+                    <Button variante="secundario" tamanho="sm" onClick={onAbrirContrato}>
+                      Contrato {contrato.numero} <ArrowRight size={12} />
+                    </Button>
+                  ) : proposta.status === 'Aprovada' ? (
+                    <Button id={`generate-contract-btn-${proposta.id}`} tamanho="sm" onClick={onGerarContrato}>
+                      Gerar contrato
+                    </Button>
+                  ) : undefined
+                }
+              >
+                {contrato
+                  ? `Contrato na situação "${contrato.status}". Marque a assinatura na aba Contratos.`
+                  : proposta.status === 'Aprovada'
+                    ? 'Esta proposta ainda não tem contrato. As cláusulas nascem do descritivo já negociado aqui.'
+                    : 'O contrato é gerado depois que o cliente aprovar a proposta.'}
+              </Aviso>
+            )}
+
+            {/* Obra aberta antes da assinatura acontece; o caminho até ela não some. */}
+            {obra && !concluido && (
               <Aviso
                 tom="neutro"
                 icone={<Sparkles size={14} />}
-                className="anim-fade-entra"
-                /* O banner nomeava a obra sem oferecer caminho até ela. */
                 acoes={
                   <Button variante="secundario" tamanho="sm" onClick={() => onAbrirObra(obra.id)}>
                     Abrir obra <ArrowRight size={12} />
@@ -539,27 +581,8 @@ export default function DetalheProposta({
               >
                 <span id="proposal-converted-banner" className="leading-relaxed">
                   Convertida na obra <strong className="font-semibold">{obra.nome}</strong>. O orçamento desta
-                  proposta ficou congelado como registro do que foi vendido — alterações de escopo passam a
-                  ser feitas na obra.
+                  proposta ficou congelado como registro do que foi vendido.
                 </span>
-              </Aviso>
-            )}
-
-            {!obra && (
-              <Aviso
-                tom="neutro"
-                icone={<Sparkles size={14} />}
-                acoes={
-                  proposta.status === 'Aprovada' ? (
-                    <Button id={`convert-proposal-btn-${proposta.id}`} tamanho="sm" onClick={onIniciarConversao}>
-                      Iniciar obra
-                    </Button>
-                  ) : undefined
-                }
-              >
-                {proposta.status === 'Aprovada'
-                  ? 'Inicie a obra revisando o orçamento e o cronograma antes de confirmar.'
-                  : 'A obra é iniciada depois que a proposta for aprovada.'}
               </Aviso>
             )}
           </>

@@ -1,12 +1,35 @@
-import { Check } from 'lucide-react';
-import type { Passo, PassoId } from '../../lib/jornadaProposta';
-import { Card, FOCO, PREENCHIMENTO } from '../ui';
+import { Calculator, CalendarRange, Check, FileSignature, Handshake, ScrollText, Send, X, type LucideIcon } from 'lucide-react';
+import type { Passo, PassoId, SituacaoPasso } from '../../lib/jornadaProposta';
+import type { TomChip } from '../ui/tokens';
+import { Card, Chip, FOCO, PREENCHIMENTO } from '../ui';
 
-const TEXTO = { feito: 'Concluído', atual: 'Próximo passo', pendente: 'Pendente' } as const;
+const ICONE: Record<PassoId, LucideIcon> = {
+  orcamento: Calculator,
+  cronograma: CalendarRange,
+  descritivo: ScrollText,
+  envio: Send,
+  negociacao: Handshake,
+  contrato: FileSignature,
+};
+
+const SELO: Record<SituacaoPasso, { texto: string; tom: TomChip }> = {
+  feito: { texto: 'Concluído', tom: 'positivo' },
+  atual: { texto: 'Em andamento', tom: 'informativo' },
+  pendente: { texto: 'Pendente', tom: 'neutro' },
+  encerrado: { texto: 'Encerrada', tom: 'negativo' },
+};
+
+const INDICADOR: Record<SituacaoPasso, string> = {
+  feito: `${PREENCHIMENTO.positivo} text-white`,
+  atual: `${PREENCHIMENTO.acao} text-white`,
+  pendente: 'border-2 border-slate-200 text-slate-500',
+  encerrado: `${PREENCHIMENTO.negativo} text-white`,
+};
 
 /**
- * Stepper horizontal e navegação da proposta: cada passo abre o seu painel
- * (layout de referência: ReUI; o HeroUI não tem um).
+ * Stepper da proposta, e a navegação dela: cada passo abre o seu painel.
+ * O HeroUI v3 não tem Stepper; o desenho segue a referência do ReUI montada
+ * sobre o Card e o Chip (HeroUI) com os tons de `tokens.ts`.
  */
 export default function TrilhaProposta({ passos, aberto, onAbrir }: {
   passos: Passo[];
@@ -14,44 +37,41 @@ export default function TrilhaProposta({ passos, aberto, onAbrir }: {
   onAbrir: (id: PassoId) => void;
 }) {
   return (
-    <Card>
-      <ol aria-label="Etapas da proposta" className="flex gap-3 overflow-x-auto">
+    <Card className="p-3">
+      <ol aria-label="Etapas da proposta" className="flex gap-1 overflow-x-auto">
         {passos.map((passo, i) => {
-          const feito = passo.situacao === 'feito';
-          const atual = passo.situacao === 'atual';
+          const Icone = passo.situacao === 'feito' ? Check : passo.situacao === 'encerrado' ? X : ICONE[passo.id];
+          const selecionado = passo.id === aberto;
           return (
-            <li key={passo.id} aria-current={atual ? 'step' : undefined} className="flex-1 min-w-28">
+            <li key={passo.id} aria-current={passo.situacao === 'atual' ? 'step' : undefined} className="relative flex-1 min-w-36">
               <button
                 type="button"
                 id={`proposta-passo-${passo.id}`}
-                aria-pressed={passo.id === aberto}
+                aria-pressed={selecionado}
                 onClick={() => onAbrir(passo.id)}
-                className={`flex w-full cursor-pointer flex-col items-start gap-2 rounded-lg p-2 text-left ${FOCO} ${passo.id === aberto ? 'bg-slate-100' : 'hover:bg-slate-50'}`}
+                className={`flex w-full cursor-pointer flex-col items-start gap-2 rounded-xl p-3 text-left transition-colors ${FOCO} ${
+                  selecionado ? 'bg-slate-100' : 'hover:bg-slate-50'
+                }`}
               >
-                <span className="flex w-full items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                      feito
-                        ? `${PREENCHIMENTO.positivo} text-white`
-                        : atual
-                          ? `${PREENCHIMENTO.acao} text-white`
-                          : 'border border-slate-200 text-slate-500'
-                    }`}
-                  >
-                    {feito ? <Check size={16} /> : i + 1}
+                <span aria-hidden="true" className={`flex size-8 items-center justify-center rounded-full ${INDICADOR[passo.situacao]}`}>
+                  <Icone size={16} />
+                </span>
+                <span className="flex flex-col items-start gap-1">
+                  <span className="text-xs text-slate-500">Passo {i + 1}</span>
+                  <span className={`text-base font-semibold ${passo.situacao === 'pendente' ? 'text-slate-500' : 'text-slate-900'}`}>
+                    {passo.rotulo}
                   </span>
-                  {i < passos.length - 1 && (
-                    <span aria-hidden="true" className={`h-0.5 flex-1 ${feito ? PREENCHIMENTO.positivo : 'bg-slate-200'}`} />
-                  )}
-                </span>
-                <span className={`text-sm font-semibold ${passo.situacao === 'pendente' ? 'text-slate-500' : 'text-slate-900'}`}>
-                  {passo.rotulo}
-                </span>
-                <span className={`text-xs ${atual ? 'text-blue-700' : 'text-slate-500'}`}>
-                  {passo.opcional && !feito ? 'Opcional' : TEXTO[passo.situacao]}
+                  <Chip tom={SELO[passo.situacao].tom}>{SELO[passo.situacao].texto}</Chip>
                 </span>
               </button>
+              {i < passos.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute top-7 left-14 right-2 h-0.5 rounded-full ${
+                    passo.situacao === 'feito' ? PREENCHIMENTO.positivo : 'bg-slate-200'
+                  }`}
+                />
+              )}
             </li>
           );
         })}

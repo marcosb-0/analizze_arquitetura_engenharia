@@ -58,9 +58,9 @@ describe('o que cada papel enxerga', () => {
     montar('admin');
     expect(destinos()).toEqual([
       'dashboard',
+      'clientes',
       'propostas',
       'contratos',
-      'clientes',
       'projetos',
       'tarefas',
       'equipe',

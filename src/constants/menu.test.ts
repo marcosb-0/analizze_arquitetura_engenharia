@@ -22,7 +22,7 @@ describe('o menu concorda com as outras tabelas de aba', () => {
   it('organiza os destinos pelos pilares sem duplicar abas', () => {
     expect(MENU.map((grupo) => [grupo.titulo, grupo.itens.map((item) => item.aba)])).toEqual([
       [null, ['dashboard']],
-      ['Comercial', ['propostas', 'contratos', 'clientes']],
+      ['Comercial', ['clientes', 'propostas', 'contratos']],
       ['Operação', ['projetos', 'tarefas', 'equipe', 'fornecedores', 'catalogo']],
       ['Financeiro', ['empresa']],
       ['Administração', ['documentos', 'configuracoes']],

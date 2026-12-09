@@ -407,7 +407,7 @@ function PropostasTab({
         proposta={propostaParaAprovar}
         onFechar={() => setPropostaParaAprovar(null)}
         onAprovar={onUpdateStatus}
-        onConverter={setPropostaParaConverter}
+        onGerarContrato={(p) => void onGerarContrato(p)}
       />
 
       {/* Assistente de conversão — revisa orçamento e cronograma antes de criar a obra */}

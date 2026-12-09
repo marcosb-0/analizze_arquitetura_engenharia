@@ -72,9 +72,10 @@ export const MENU: readonly GrupoDeMenu[] = [
   {
     titulo: 'Comercial',
     itens: [
+      // A ordem do trabalho: cliente, proposta, contrato.
+      { aba: 'clientes', icone: Users },
       { aba: 'propostas', icone: FileText },
       { aba: 'contratos', icone: FileSignature },
-      { aba: 'clientes', icone: Users },
     ],
   },
   {

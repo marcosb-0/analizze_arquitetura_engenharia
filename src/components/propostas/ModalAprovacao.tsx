@@ -8,11 +8,11 @@ interface Props {
   proposta: Proposta | null;
   onFechar: () => void;
   onAprovar: (id: string, status: Proposta['status']) => Promise<boolean>;
-  /** Abre o assistente de conversão com a proposta já aprovada. */
-  onConverter: (proposta: Proposta) => void;
+  /** Gera o contrato da proposta já aprovada — o passo seguinte do comercial. */
+  onGerarContrato: (proposta: Proposta) => void;
 }
 
-export default function ModalAprovacao({ proposta, onFechar, onAprovar, onConverter }: Props) {
+export default function ModalAprovacao({ proposta, onFechar, onAprovar, onGerarContrato }: Props) {
   const { toast } = useFeedback();
 
   const apenasAprovar = async () => {
@@ -22,16 +22,13 @@ export default function ModalAprovacao({ proposta, onFechar, onAprovar, onConver
     if (ok) toast.success('Proposta aprovada com sucesso.');
   };
 
-  const aprovarEConverter = async () => {
+  const aprovarEGerarContrato = async () => {
     if (!proposta) return;
-    // A aprovação é gravada ANTES de abrir o assistente: a RPC confere o status
-    // da proposta no servidor na hora de confirmar, e sem isso o assistente só
-    // levaria a uma recusa no fim.
+    // A aprovação é gravada ANTES: o contrato só nasce de proposta aprovada no servidor.
     const ok = await onAprovar(proposta.id, 'Aprovada');
     if (!ok) return;
-    const aprovada = { ...proposta, status: 'Aprovada' as const };
     onFechar();
-    onConverter(aprovada);
+    onGerarContrato({ ...proposta, status: 'Aprovada' as const });
   };
 
   return (
@@ -39,7 +36,7 @@ export default function ModalAprovacao({ proposta, onFechar, onAprovar, onConver
       id="proposal-conversion-modal"
       open={!!proposta}
       onClose={onFechar}
-      title="Criação Automática de Obra"
+      title="Proposta aprovada"
       size="md"
     >
       {proposta && (
@@ -50,13 +47,13 @@ export default function ModalAprovacao({ proposta, onFechar, onAprovar, onConver
               <strong className="font-mono text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded-lg">
                 {proposta.numero}
               </strong>{' '}
-              foi marcada como <strong>Aprovada</strong>!
+              será marcada como <strong>Aprovada</strong>.
             </Typography>
             <Aviso tom="informativo" icone={<FileText size={14} />}>
-              <span className="block font-semibold">Deseja inicializar o Projeto/Obra automaticamente?</span>
+              <span className="block font-semibold">Gerar o contrato agora?</span>
               <Typography type="body-xs" className="leading-normal">
-                Abriremos o assistente de início de obra: você revisa o orçamento por categoria e o
-                cronograma de etapas (pré-preenchidos a partir da proposta) antes de confirmar.
+                As cláusulas nascem do descritivo negociado na proposta. A obra é planejada depois
+                que o contrato for assinado.
               </Typography>
             </Aviso>
           </div>
@@ -75,9 +72,9 @@ export default function ModalAprovacao({ proposta, onFechar, onAprovar, onConver
             <Button
               id="btn-convert-fully"
               type="button"
-              onClick={aprovarEConverter}
+              onClick={aprovarEGerarContrato}
             >
-              Iniciar Obra
+              Aprovar e gerar contrato
             </Button>
           </div>
         </>
