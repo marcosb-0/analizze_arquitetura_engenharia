@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { CalendarRange } from 'lucide-react';
 import { GrupoProposta, ItemProposta } from '../../types';
 import { HHGrupoProposta, itensPropostaService } from '../../services/itensPropostaService';
@@ -70,7 +70,8 @@ export default function CronogramaProposta({ propostaId, grupos, itens, jornadaD
             {cronograma.linhas.map((l) => {
               const g = grupoPorId.get(l.grupoId)!;
               return (
-                <tr key={l.grupoId}>
+                <Fragment key={l.grupoId}>
+                <tr>
                   <Td>
                     <span className="font-semibold text-slate-800">{l.nome}</span>
                     {(semHH[l.grupoId] ?? 0) > 0 && (
@@ -103,6 +104,18 @@ export default function CronogramaProposta({ propostaId, grupos, itens, jornadaD
                   </Td>
                   <Td align="right" mono>{l.fim ?? '—'}</Td>
                 </tr>
+                {/* As atividades do grupo: os itens do orçamento. */}
+                {itens.filter((i) => i.grupoId === l.grupoId).map((i) => (
+                  <tr key={i.id}>
+                    <Td colSpan={6}>
+                      <span className="flex justify-between gap-3 pl-4 text-xs text-slate-500">
+                        <span>{i.descricao}</span>
+                        <span className="shrink-0 font-mono">{i.quantidade.toLocaleString('pt-BR')} {i.unidade}</span>
+                      </span>
+                    </Td>
+                  </tr>
+                ))}
+                </Fragment>
               );
             })}
           </tbody>
