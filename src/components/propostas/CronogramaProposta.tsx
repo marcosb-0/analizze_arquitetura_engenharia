@@ -106,7 +106,10 @@ export default function CronogramaProposta({ hhPorItem, erro, grupos, itens, jor
                           {i.descricao}
                           {porItem[i.id] === 0 && <Chip tom="atencao" className="ml-2">Sem HH</Chip>}
                         </span>
-                        <span className="shrink-0 font-mono">{i.quantidade.toLocaleString('pt-BR')} {i.unidade}</span>
+                        <span className="shrink-0 font-mono">
+                          {i.quantidade.toLocaleString('pt-BR')} {i.unidade}
+                          {(porItem[i.id] ?? 0) > 0 && ` · ${fmtHH(porItem[i.id])} HH`}
+                        </span>
                       </span>
                     </Td>
                   </tr>
