@@ -1,4 +1,4 @@
-import { GrupoProposta } from '../types';
+import { GrupoProposta, ItemProposta } from '../types';
 
 /**
  * Cronograma da proposta em dias corridos (plano-abertura-obra.md, §7.1).
@@ -18,6 +18,20 @@ export const DIAS_TRABALHO_SEMANA = 5;
  * que a equipe entrega.
  */
 export const horasPorDiaCorrido = (jornadaDiaria: number) => (jornadaDiaria * DIAS_TRABALHO_SEMANA) / 7;
+
+const CATEGORIAS_DE_EXECUCAO: ItemProposta['categoria'][] = ['Mão de Obra', 'Serviços', 'Terceiros'];
+
+type ItemDoCronograma = Pick<ItemProposta, 'id' | 'categoria' | 'grupoId'>;
+
+/** Atividade é o que se executa; material e afins são insumo e não entram na lista. */
+export const ehAtividade = (item: ItemDoCronograma, hhPorItem: Record<string, number>) =>
+  (hhPorItem[item.id] ?? 0) > 0 || CATEGORIAS_DE_EXECUCAO.includes(item.categoria);
+
+export function hhDosGrupos(itens: ItemDoCronograma[], hhPorItem: Record<string, number>) {
+  const soma: Record<string, number> = {};
+  for (const i of itens) if (i.grupoId) soma[i.grupoId] = (soma[i.grupoId] ?? 0) + (hhPorItem[i.id] ?? 0);
+  return soma;
+}
 
 export interface LinhaCronograma {
   grupoId: string;

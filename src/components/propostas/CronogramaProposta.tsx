@@ -1,16 +1,15 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { CalendarRange } from 'lucide-react';
 import { GrupoProposta, ItemProposta } from '../../types';
-import { HHGrupoProposta, itensPropostaService } from '../../services/itensPropostaService';
-import { DIAS_TRABALHO_SEMANA, montarCronograma } from '../../lib/cronogramaProposta';
-import { mensagemDeErro } from '../../lib/erros';
+import { DIAS_TRABALHO_SEMANA, ehAtividade, hhDosGrupos, montarCronograma } from '../../lib/cronogramaProposta';
 import { AcoesGruposProposta } from '../PropostaItens';
-import { Aviso, Input, Secao, TableWrap, Td, Th, Typography } from '../ui';
+import { Aviso, Chip, Input, Secao, TableWrap, Td, Th, Typography } from '../ui';
 
 interface Props {
-  propostaId: string;
+  /** HH de cada item; `null` enquanto carrega ou se a leitura falhou. */
+  hhPorItem: Record<string, number> | null;
+  erro: string | null;
   grupos: GrupoProposta[];
-  /** Muda quando o orçamento muda: o HH é relido. */
   itens: ItemProposta[];
   jornadaDiaria: number;
   prazoDias?: number;
@@ -25,23 +24,11 @@ const fmtHH = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 
  * início em dias corridos. A duração sai do HH dos itens; a pessoa pode corrigir
  * a duração e o início. Na conversão em obra, vira as datas das etapas.
  */
-export default function CronogramaProposta({ propostaId, grupos, itens, jornadaDiaria, prazoDias, bloqueado, onCronograma }: Props) {
-  const [hh, setHH] = useState<HHGrupoProposta[]>([]);
-  const [erro, setErro] = useState<string | null>(null);
-
-  useEffect(() => {
-    let vivo = true;
-    itensPropostaService
-      .hhPorGrupo(propostaId)
-      .then((r) => { if (vivo) { setHH(r); setErro(null); } })
-      .catch((e) => { if (vivo) setErro(mensagemDeErro(e)); });
-    return () => { vivo = false; };
-  }, [propostaId, itens]);
-
-  const hhPorGrupo = useMemo(() => Object.fromEntries(hh.filter((h) => h.grupoId).map((h) => [h.grupoId!, h.hh])), [hh]);
-  const semHH = useMemo(() => Object.fromEntries(hh.filter((h) => h.grupoId).map((h) => [h.grupoId!, h.itensSemHH])), [hh]);
-  const cronograma = useMemo(() => montarCronograma(grupos, hhPorGrupo, jornadaDiaria), [grupos, hhPorGrupo, jornadaDiaria]);
-  const semGrupo = hh.find((h) => !h.grupoId);
+export default function CronogramaProposta({ hhPorItem, erro, grupos, itens, jornadaDiaria, prazoDias, bloqueado, onCronograma }: Props) {
+  const porItem = hhPorItem ?? {};
+  const cronograma = montarCronograma(grupos, hhDosGrupos(itens, porItem), jornadaDiaria);
+  const soltos = itens.filter((i) => !i.grupoId);
+  const hhSolto = soltos.reduce((total, i) => total + (porItem[i.id] ?? 0), 0);
   const grupoPorId = new Map(grupos.map((g) => [g.id, g]));
 
   return (
@@ -69,15 +56,22 @@ export default function CronogramaProposta({ propostaId, grupos, itens, jornadaD
           <tbody>
             {cronograma.linhas.map((l) => {
               const g = grupoPorId.get(l.grupoId)!;
+              const doGrupo = itens.filter((i) => i.grupoId === l.grupoId);
+              const atividades = doGrupo.filter((i) => ehAtividade(i, porItem));
+              const insumos = doGrupo.length - atividades.length;
+              const semHH = atividades.filter((i) => porItem[i.id] === 0).length;
               return (
                 <Fragment key={l.grupoId}>
                 <tr>
                   <Td>
                     <span className="font-semibold text-slate-800">{l.nome}</span>
-                    {(semHH[l.grupoId] ?? 0) > 0 && (
+                    {semHH > 0 && (
                       <Typography type="body-xs" color="muted">
-                        {semHH[l.grupoId]} {semHH[l.grupoId] === 1 ? 'item sem' : 'itens sem'} HH: a duração pode estar curta.
+                        {semHH} {semHH === 1 ? 'atividade sem' : 'atividades sem'} HH: a duração pode estar curta.
                       </Typography>
+                    )}
+                    {hhPorItem && atividades.length === 0 && l.duracao === null && (
+                      <Typography type="body-xs" color="muted">Sem atividade com HH: informe a duração.</Typography>
                     )}
                   </Td>
                   <Td align="right" mono>{fmtHH(l.hh)}</Td>
@@ -104,25 +98,36 @@ export default function CronogramaProposta({ propostaId, grupos, itens, jornadaD
                   </Td>
                   <Td align="right" mono>{l.fim ?? '—'}</Td>
                 </tr>
-                {/* As atividades do grupo: os itens do orçamento. */}
-                {itens.filter((i) => i.grupoId === l.grupoId).map((i) => (
+                {atividades.map((i) => (
                   <tr key={i.id}>
                     <Td colSpan={6}>
-                      <span className="flex justify-between gap-3 pl-4 text-xs text-slate-500">
-                        <span>{i.descricao}</span>
+                      <span className="flex items-center justify-between gap-3 pl-4 text-xs text-slate-500">
+                        <span>
+                          {i.descricao}
+                          {porItem[i.id] === 0 && <Chip tom="atencao" className="ml-2">Sem HH</Chip>}
+                        </span>
                         <span className="shrink-0 font-mono">{i.quantidade.toLocaleString('pt-BR')} {i.unidade}</span>
                       </span>
                     </Td>
                   </tr>
                 ))}
+                {insumos > 0 && (
+                  <tr>
+                    <Td colSpan={6}>
+                      <span className="pl-4 text-xs text-slate-500">
+                        {insumos} {insumos === 1 ? 'insumo não listado' : 'insumos não listados'} (material ou equipamento)
+                      </span>
+                    </Td>
+                  </tr>
+                )}
                 </Fragment>
               );
             })}
           </tbody>
         </TableWrap>
-        {semGrupo && semGrupo.itens > 0 && (
+        {soltos.length > 0 && (
           <Typography type="body-xs" color="muted">
-            {semGrupo.itens} {semGrupo.itens === 1 ? 'item sem grupo fica' : 'itens sem grupo ficam'} fora do cronograma ({fmtHH(semGrupo.hh)} HH).
+            {soltos.length} {soltos.length === 1 ? 'item sem grupo fica' : 'itens sem grupo ficam'} fora do cronograma ({fmtHH(hhSolto)} HH).
           </Typography>
         )}
         {!cronograma.completo && (

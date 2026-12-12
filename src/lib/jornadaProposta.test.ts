@@ -4,7 +4,7 @@ import { comercialConcluido, jornadaDaProposta } from './jornadaProposta';
 const base = {
   proposta: { status: 'Elaboração' as const, valorManual: 0, qtdSecoes: 0 },
   qtdItens: 0,
-  grupos: [],
+  cronogramaCompleto: false,
 };
 const situacao = (p: ReturnType<typeof jornadaDaProposta>, id: string) => p.find((x) => x.id === id)?.situacao;
 const atual = (p: ReturnType<typeof jornadaDaProposta>) => p.find((x) => x.situacao === 'atual')?.id;
@@ -14,8 +14,8 @@ describe('jornadaDaProposta', () => {
     expect(atual(jornadaDaProposta(base))).toBe('orcamento');
   });
 
-  it('cronograma é passo normal: sem duração nos grupos, é o atual', () => {
-    expect(atual(jornadaDaProposta({ ...base, qtdItens: 1, grupos: [{ equipe: 2 }, {}] }))).toBe('cronograma');
+  it('cronograma é passo normal: incompleto, é o atual', () => {
+    expect(atual(jornadaDaProposta({ ...base, qtdItens: 1 }))).toBe('cronograma');
   });
 
   it('passo pulado lá atrás fica pendente e o atual segue adiante', () => {

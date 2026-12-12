@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { horasPorDiaCorrido, montarCronograma } from './cronogramaProposta';
+import { horasPorDiaCorrido, ehAtividade, hhDosGrupos, montarCronograma } from './cronogramaProposta';
 
 const g = (id: string, ordem: number, extra: { equipe?: number; duracaoDias?: number; inicioDia?: number } = {}) => ({ id, nome: id, ordem, ...extra });
 
@@ -28,5 +28,22 @@ describe('cronograma da proposta', () => {
     const c = montarCronograma([g('a', 0, { equipe: 2 }), g('b', 1, { duracaoDias: 5 }), g('c', 2, { duracaoDias: 2, inicioDia: 20 })], {}, 8);
     expect(c.linhas.map((l) => [l.duracao, l.inicio])).toEqual([[null, 1], [5, null], [2, 20]]);
     expect(c).toMatchObject({ completo: false, total: null });
+  });
+});
+
+describe('atividades do cronograma', () => {
+  const areia = { id: 'a', categoria: 'Materiais' as const, grupoId: 'g' };
+  const parede = { id: 'p', categoria: 'Serviços' as const, grupoId: 'g' };
+
+  it('material sem HH é insumo; serviço sem HH continua atividade', () => {
+    expect(ehAtividade(areia, { a: 0 })).toBe(false);
+    expect(ehAtividade(parede, { p: 0 })).toBe(true);
+    expect(ehAtividade(areia, { a: 3 })).toBe(true);
+  });
+
+  it('soma o HH por grupo e grupo só de material não fica completo', () => {
+    expect(hhDosGrupos([areia, parede], { a: 0, p: 10 })).toEqual({ g: 10 });
+    const grupo = { id: 'g', nome: 'Fundação', ordem: 1, equipe: 2 };
+    expect(montarCronograma([grupo], hhDosGrupos([areia], { a: 0 }), 8).completo).toBe(false);
   });
 });

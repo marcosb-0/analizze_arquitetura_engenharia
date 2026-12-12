@@ -1,7 +1,7 @@
 import type { DocumentoCongelado } from '../../lib/documentoCongelado';
 import type { ComposicaoBdi } from '../../lib/bdi';
 import type { ApresentacaoDocumento } from '../../lib/apresentacaoProposta';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ArrowRight, CheckCircle2, FileSignature, FileText, Handshake, Printer, Send, Sparkles } from 'lucide-react';
 import {
   AjustePreco,
@@ -35,6 +35,9 @@ import CronogramaProposta from './CronogramaProposta';
 import LinkAceite from './LinkAceite';
 import TrilhaProposta from './TrilhaProposta';
 import DatasProposta from './DatasProposta';
+import { hhDosGrupos, montarCronograma } from '../../lib/cronogramaProposta';
+import { itensPropostaService } from '../../services/itensPropostaService';
+import { mensagemDeErro } from '../../lib/erros';
 import { comercialConcluido, jornadaDaProposta, type PassoId } from '../../lib/jornadaProposta';
 import { Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
 
@@ -139,7 +142,18 @@ export default function DetalheProposta({
   const [novaRevisao, setNovaRevisao] = useState(false);
   // O resumo não é um passo da jornada: fica de fora de `PassoId`.
   const [aba, setAba] = useState<'resumo' | PassoId>('resumo');
-  const passos = jornadaDaProposta({ proposta, qtdItens: itens.length, grupos: gruposOrcamento, contrato });
+  // HH por item: a trilha e o cronograma leem a mesma conta. O erro só aparece no cronograma.
+  const [hh, setHH] = useState<{ porItem: Record<string, number> | null; erro: string | null }>({ porItem: null, erro: null });
+  useEffect(() => {
+    let vivo = true;
+    itensPropostaService
+      .hhPorItem(proposta.id)
+      .then((porItem) => { if (vivo) setHH({ porItem, erro: null }); })
+      .catch((e) => { if (vivo) setHH({ porItem: null, erro: mensagemDeErro(e) }); });
+    return () => { vivo = false; };
+  }, [proposta.id, itens]);
+  const cronogramaCompleto = montarCronograma(gruposOrcamento, hhDosGrupos(itens, hh.porItem ?? {}), timbre.jornadaDiariaHoras).completo;
+  const passos = jornadaDaProposta({ proposta, qtdItens: itens.length, cronogramaCompleto, contrato });
   const concluido = comercialConcluido(passos);
   // Revisar (ou reabrir) devolve a proposta à elaboração: os passos de envio em diante reabrem.
   const revisar = () => {
@@ -346,7 +360,8 @@ export default function DetalheProposta({
           <>
             {gruposOrcamento.length > 0 ? (
               <CronogramaProposta
-                propostaId={proposta.id}
+                hhPorItem={hh.porItem}
+                erro={hh.erro}
                 grupos={gruposOrcamento}
                 itens={itens}
                 jornadaDiaria={timbre.jornadaDiariaHoras}

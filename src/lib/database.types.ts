@@ -2061,6 +2061,10 @@ export type Database = {
         Args: { p_token: string; p_aceitar: boolean; p_nome: string; p_documento?: string; p_motivo?: string };
         Returns: string;
       };
+      proposta_hh_por_item: {
+        Args: { p_proposta_id: string };
+        Returns: { item_id: string; grupo_id: string | null; hh: number }[];
+      };
       // HH de mão de obra por grupo da proposta (cronograma_proposta, §7.1).
       proposta_hh_por_grupo: {
         Args: { p_proposta_id: string };

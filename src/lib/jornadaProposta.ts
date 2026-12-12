@@ -1,4 +1,4 @@
-import type { Contrato, GrupoProposta, Proposta } from '../types';
+import type { Contrato, Proposta } from '../types';
 
 export type PassoId = 'orcamento' | 'cronograma' | 'descritivo' | 'envio' | 'negociacao' | 'contrato';
 export type SituacaoPasso = 'feito' | 'atual' | 'pendente' | 'encerrado';
@@ -12,7 +12,8 @@ export interface Passo {
 interface Entrada {
   proposta: Pick<Proposta, 'status' | 'dataEnvio' | 'valorManual' | 'qtdSecoes'>;
   qtdItens: number;
-  grupos: Pick<GrupoProposta, 'equipe' | 'duracaoDias'>[];
+  /** `montarCronograma(...).completo`: todo grupo tem início e duração. */
+  cronogramaCompleto: boolean;
   contrato?: Pick<Contrato, 'status'>;
 }
 
@@ -21,12 +22,12 @@ interface Entrada {
  * planeja na aba Obras). Cada passo se marca pelo que existe nos dados e ela só
  * GUIA: nada aqui trava a ordem.
  */
-export function jornadaDaProposta({ proposta, qtdItens, grupos, contrato }: Entrada): Passo[] {
+export function jornadaDaProposta({ proposta, qtdItens, cronogramaCompleto, contrato }: Entrada): Passo[] {
   const { status } = proposta;
   const encerrada = status === 'Rejeitada';
   const passos: [PassoId, string, boolean][] = [
     ['orcamento', 'Orçamento', qtdItens > 0 || proposta.valorManual > 0],
-    ['cronograma', 'Cronograma', grupos.length > 0 && grupos.every((g) => !!(g.equipe || g.duracaoDias))],
+    ['cronograma', 'Cronograma', cronogramaCompleto],
     ['descritivo', 'Descritivo', proposta.qtdSecoes > 0],
     // Pelo status, e não pela data: revisar volta para Elaboração e pede reenvio.
     ['envio', 'Envio', status === 'Enviada' || status === 'Aprovada' || (encerrada && !!proposta.dataEnvio)],

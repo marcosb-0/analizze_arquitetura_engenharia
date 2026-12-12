@@ -304,6 +304,13 @@ export const itensPropostaService = {
     return (data ?? []).map((r) => ({ grupoId: r.grupo_id, hh: Number(r.hh_total), itens: r.itens, itensSemHH: r.itens_sem_hh }));
   },
 
+  /** HH de cada item (id → horas). Só admin e gestão. */
+  async hhPorItem(propostaId: string): Promise<Record<string, number>> {
+    const { data, error } = await supabase.rpc('proposta_hh_por_item', { p_proposta_id: propostaId });
+    if (error) throw error;
+    return Object.fromEntries((data ?? []).map((r) => [r.item_id, Number(r.hh)]));
+  },
+
   /** Os itens do grupo voltam a "Sem grupo" (FK `on delete set null`). */
   async excluirGrupo(id: string): Promise<void> {
     const { data, error } = await supabase.from('proposta_grupos').delete().eq('id', id).select('id');
