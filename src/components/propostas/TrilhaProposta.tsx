@@ -1,4 +1,4 @@
-import { Check, X } from 'lucide-react';
+import { Check, LayoutDashboard, X } from 'lucide-react';
 import type { Passo, PassoId, SituacaoPasso } from '../../lib/jornadaProposta';
 import { FOCO, PREENCHIMENTO } from '../ui';
 
@@ -23,44 +23,59 @@ const INDICADOR: Record<SituacaoPasso, string> = {
  */
 export default function TrilhaProposta({ passos, aberto, onAbrir }: {
   passos: Passo[];
-  aberto: PassoId;
-  onAbrir: (id: PassoId) => void;
+  aberto: 'resumo' | PassoId;
+  onAbrir: (id: 'resumo' | PassoId) => void;
 }) {
   return (
-    <ol aria-label="Etapas da proposta" className="flex items-center overflow-x-auto py-1">
-      {passos.map((passo, i) => (
-        <li
-          key={passo.id}
-          aria-current={passo.situacao === 'atual' ? 'step' : undefined}
-          className="flex flex-1 items-center last:flex-none"
-        >
-          <button
-            type="button"
-            id={`proposta-passo-${passo.id}`}
-            aria-pressed={passo.id === aberto}
-            onClick={() => onAbrir(passo.id)}
-            className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-xl p-2 text-left transition-colors ${FOCO} ${
-              passo.id === aberto ? 'bg-slate-100' : 'hover:bg-slate-50'
-            }`}
+    <div className="flex items-center gap-2 py-1">
+      <button
+        type="button"
+        id="proposta-resumo"
+        aria-pressed={aberto === 'resumo'}
+        onClick={() => onAbrir('resumo')}
+        className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-xl p-2 text-sm font-medium text-slate-900 transition-colors ${FOCO} ${
+          aberto === 'resumo' ? 'bg-slate-100' : 'hover:bg-slate-50'
+        }`}
+      >
+        <LayoutDashboard size={16} aria-hidden="true" />
+        Resumo
+      </button>
+      <span aria-hidden="true" className="h-8 w-px shrink-0 bg-slate-200" />
+      <ol aria-label="Etapas da proposta" className="flex min-w-0 flex-1 items-center overflow-x-auto">
+        {passos.map((passo, i) => (
+          <li
+            key={passo.id}
+            aria-current={passo.situacao === 'atual' ? 'step' : undefined}
+            className="flex flex-1 items-center last:flex-none"
           >
-            <span aria-hidden="true" className={`flex size-6 items-center justify-center rounded-full text-xs font-medium ${INDICADOR[passo.situacao]}`}>
-              {passo.situacao === 'feito' ? <Check size={14} /> : passo.situacao === 'encerrado' ? <X size={14} /> : i + 1}
-            </span>
-            <span className="flex flex-col whitespace-nowrap">
-              <span className={`text-sm font-medium ${passo.situacao === 'pendente' ? 'text-slate-500' : 'text-slate-900'}`}>
-                {passo.rotulo}
+            <button
+              type="button"
+              id={`proposta-passo-${passo.id}`}
+              aria-pressed={passo.id === aberto}
+              onClick={() => onAbrir(passo.id)}
+              className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-xl p-2 text-left transition-colors ${FOCO} ${
+                passo.id === aberto ? 'bg-slate-100' : 'hover:bg-slate-50'
+              }`}
+            >
+              <span aria-hidden="true" className={`flex size-6 items-center justify-center rounded-full text-xs font-medium ${INDICADOR[passo.situacao]}`}>
+                {passo.situacao === 'feito' ? <Check size={14} /> : passo.situacao === 'encerrado' ? <X size={14} /> : i + 1}
               </span>
-              <span className="text-xs text-slate-500">{LEGENDA[passo.situacao]}</span>
-            </span>
-          </button>
-          {i < passos.length - 1 && (
-            <span
-              aria-hidden="true"
-              className={`mx-2 h-0.5 min-w-4 flex-1 rounded-full ${passo.situacao === 'feito' ? PREENCHIMENTO.positivo : 'bg-slate-200'}`}
-            />
-          )}
-        </li>
-      ))}
-    </ol>
+              <span className="flex flex-col whitespace-nowrap">
+                <span className={`text-sm font-medium ${passo.situacao === 'pendente' ? 'text-slate-500' : 'text-slate-900'}`}>
+                  {passo.rotulo}
+                </span>
+                <span className="text-xs text-slate-500">{LEGENDA[passo.situacao]}</span>
+              </span>
+            </button>
+            {i < passos.length - 1 && (
+              <span
+                aria-hidden="true"
+                className={`mx-2 h-0.5 min-w-4 flex-1 rounded-full ${passo.situacao === 'feito' ? PREENCHIMENTO.positivo : 'bg-slate-200'}`}
+              />
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

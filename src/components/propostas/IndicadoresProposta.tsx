@@ -57,7 +57,7 @@ export default function IndicadoresProposta({ proposta, qtdItens, bloqueado, onE
             ? `Calculado: ${qtdItens} ${qtdItens === 1 ? 'item' : 'itens'} + BDI de ${proposta.bdiPercentual}%`
             : proposta.valorManual > 0
               ? 'Valor digitado — passa a ser calculado ao montar o orçamento'
-              : 'Monte o orçamento abaixo ou digite um valor em Editar'
+              : 'Monte o orçamento no passo Orçamento ou digite um valor em Editar'
         }
       />
 

@@ -136,9 +136,8 @@ export default function DetalheProposta({
 }: Props) {
   const [mostrarDocumento, setMostrarDocumento] = useState(false);
   const [novaRevisao, setNovaRevisao] = useState(false);
-  // Só o ponto de partida: completar um passo não troca o painel sob quem está editando.
-  const [aba, setAba] = useState<PassoId>(() =>
-    proposta.status === 'Elaboração' ? 'orcamento' : proposta.status === 'Aprovada' ? 'contrato' : 'negociacao');
+  // O resumo não é um passo da jornada: fica de fora de `PassoId`.
+  const [aba, setAba] = useState<'resumo' | PassoId>('resumo');
   const passos = jornadaDaProposta({ proposta, qtdItens: itens.length, grupos: gruposOrcamento, contrato });
   const concluido = comercialConcluido(passos);
   // Revisar (ou reabrir) devolve a proposta à elaboração: os passos de envio em diante reabrem.
@@ -223,13 +222,6 @@ export default function DetalheProposta({
         onExcluir={onExcluir}
       />
 
-      <IndicadoresProposta
-        proposta={proposta}
-        qtdItens={itens.length}
-        bloqueado={bloqueado}
-        onEditar={onEditar}
-      />
-
       <LinkAceite proposta={proposta} onRespostaDoCliente={onRespostaDoCliente} />
 
       {/* O que falta antes de enviar. Com valor, prazo e validade saindo do
@@ -291,6 +283,18 @@ export default function DetalheProposta({
       />
 
       <div className="space-y-6">
+        {aba === 'resumo' && (
+          <>
+            <IndicadoresProposta
+              proposta={proposta}
+              qtdItens={itens.length}
+              bloqueado={bloqueado}
+              onEditar={onEditar}
+            />
+            {/* Quanto desta proposta é preço firme e quanto é estimativa. */}
+            {temItens && <ConfiancaPreco propostaId={proposta.id} recarregarEm={itens} />}
+          </>
+        )}
         {aba === 'orcamento' && (
           <>
             <ModalidadeContratacao
@@ -307,11 +311,6 @@ export default function DetalheProposta({
                   : !!await descritivo.onAdd(proposta.id, TITULO_MODALIDADE, 'antes', corpo);
               }}
             />
-
-            {/* Quanto desta proposta é preço firme e quanto é estimativa. Fica junto
-                do orçamento porque é aqui que se decide o BDI: mandar rápido, sem
-                cotar, é legítimo — decidir a margem no escuro não. */}
-            {temItens && <ConfiancaPreco propostaId={proposta.id} recarregarEm={itens} />}
 
             {/* Orçamento da proposta — itens vindos do catálogo + BDI */}
             <PropostaItens
