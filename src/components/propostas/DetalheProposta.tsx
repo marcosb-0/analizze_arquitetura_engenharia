@@ -34,6 +34,7 @@ import ModalRevisao from './ModalRevisao';
 import CronogramaProposta from './CronogramaProposta';
 import LinkAceite from './LinkAceite';
 import TrilhaProposta from './TrilhaProposta';
+import DatasProposta from './DatasProposta';
 import { comercialConcluido, jornadaDaProposta, type PassoId } from '../../lib/jornadaProposta';
 import { Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
 
@@ -291,6 +292,7 @@ export default function DetalheProposta({
               bloqueado={bloqueado}
               onEditar={onEditar}
             />
+            <DatasProposta proposta={proposta} contrato={contrato} />
             {/* Quanto desta proposta é preço firme e quanto é estimativa. */}
             {temItens && <ConfiancaPreco propostaId={proposta.id} recarregarEm={itens} />}
           </>

@@ -269,6 +269,8 @@ export interface Proposta {
   prazoExecucaoDias?: number;
   dataValidade: string;
   status: 'Elaboração' | 'Enviada' | 'Aprovada' | 'Rejeitada';
+  /** `created_at` (timestamptz). Só leitura. */
+  dataCriacao?: string;
   /** Quando foi enviada ao cliente — mede há quanto tempo espera resposta. */
   dataEnvio?: string;
   /** Por que o cliente recusou. */
@@ -286,6 +288,7 @@ export type NovaProposta = Omit<
   Proposta,
   | 'numero'
   | 'revisoes'
+  | 'dataCriacao'
   | 'qtdItens'
   | 'valorItens'
   | 'valorCalculado'

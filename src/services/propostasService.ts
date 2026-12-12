@@ -13,7 +13,7 @@ function fromRow(row: {
   valor_manual?: number;
   bdi_percentual: number; bdi_composicao?: unknown; bdi_visivel_pdf?: boolean; apresentacao_documento?: unknown;
   prazo_execucao_dias: number | null; data_validade: string | null;
-  status: Proposta['status']; data_envio?: string | null; motivo_rejeicao?: string | null;
+  status: Proposta['status']; created_at?: string; data_envio?: string | null; motivo_rejeicao?: string | null;
   qtd_itens?: number; valor_itens?: number; valor_calculado?: number; qtd_secoes?: number;
   modalidade?: Proposta['modalidade'] | null; valor_itens_completo?: number;
 }, revisoes: RevisaoProposta[]): Proposta {
@@ -40,6 +40,7 @@ function fromRow(row: {
     prazoExecucaoDias: row.prazo_execucao_dias ?? undefined,
     dataValidade: row.data_validade ?? '',
     status: row.status,
+    dataCriacao: row.created_at,
     dataEnvio: row.data_envio ?? undefined,
     motivoRejeicao: row.motivo_rejeicao ?? undefined,
     revisoes,
