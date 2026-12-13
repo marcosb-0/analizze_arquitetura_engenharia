@@ -8,6 +8,7 @@ import { useFeedback } from './FeedbackContext';
 import ListaContratos from './contratos/ListaContratos';
 import DetalheContrato from './contratos/DetalheContrato';
 import AditivosContrato from './contratos/AditivosContrato';
+import GerarObra from './contratos/GerarObra';
 import ModalContrato from './contratos/ModalContrato';
 import { CabecalhoPagina, PaginaAba, Typography } from './ui';
 
@@ -70,6 +71,7 @@ function ContratosTab({
   const { toast } = useFeedback();
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
   const [editando, setEditando] = useState(false);
+  const [gerandoObra, setGerandoObra] = useState<string | null>(null);
 
   const selecionado = useMemo(
     () => contratos.find((c) => c.id === selecionadoId) ?? contratos[0],
@@ -142,6 +144,7 @@ function ContratosTab({
             onEditar={() => setEditando(true)}
             onExcluir={() => void excluir()}
             onAbrirObra={onAbrirObra}
+            onGerarObra={() => setGerandoObra(selecionado.propostaId ?? null)}
             clausulasProps={clausulasProps}
           />
           {selecionado.status === 'Assinado' && (
@@ -164,6 +167,8 @@ function ContratosTab({
           )
         )}
       </div>
+
+      {gerandoObra && <GerarObra propostaId={gerandoObra} onFechar={() => setGerandoObra(null)} />}
 
       {selecionado && (
         <ModalContrato

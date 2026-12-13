@@ -23,6 +23,7 @@ interface Props {
   onEditar: () => void;
   onExcluir: () => void;
   onAbrirObra: (projetoId: string) => void;
+  onGerarObra: () => void;
   clausulasProps: Omit<
     Parameters<typeof PainelClausulas>[0],
     'contratoId' | 'clausulas' | 'modelos' | 'carregando' | 'bloqueado' | 'motivoBloqueio'
@@ -50,6 +51,7 @@ export default function DetalheContrato({
   onEditar,
   onExcluir,
   onAbrirObra,
+  onGerarObra,
   clausulasProps,
 }: Props) {
   const [mostrarDocumento, setMostrarDocumento] = useState(false);
@@ -152,6 +154,17 @@ export default function DetalheContrato({
           </Typography>
           <Button variante="secundario" tamanho="sm" onClick={() => onAbrirObra(obra.id)} className="shrink-0">
             Abrir obra <ArrowRight size={12} />
+          </Button>
+        </div>
+      )}
+
+      {!obra && contrato.status !== 'Encerrado' && (
+        <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3">
+          <Typography type="body-sm" color="muted" className="leading-relaxed">
+            Este contrato ainda não tem obra.
+          </Typography>
+          <Button tamanho="sm" onClick={onGerarObra} className="shrink-0">
+            Gerar obra <ArrowRight size={12} />
           </Button>
         </div>
       )}

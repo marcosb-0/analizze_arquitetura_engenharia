@@ -110,7 +110,7 @@ export const DADOS_POR_ABA: Record<string, readonly string[]> = {
   // `propostas` e `projetos` entram para nomear a origem e a obra do contrato —
   // ele guarda só os ids. `modelosTexto` é a MESMA biblioteca das propostas: as
   // cláusulas saem de lá, filtradas por escopo.
-  contratos: ['contratos', 'clientes', 'propostas', 'projetos', 'modelosTexto', 'empresaConfig'],
+  contratos: ['contratos', 'clientes', 'propostas', 'projetos', 'modelosTexto', 'empresaConfig', 'funcionarios'],
   clientes: ['clientes', 'clienteDocumentos', 'projetos', 'propostas'],
   // `centrosCusto` entra porque o pedido de compra vira lançamento no razão: o
   // seletor de centro do diálogo não monta sem a árvore.
