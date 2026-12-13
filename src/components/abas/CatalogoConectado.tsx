@@ -14,6 +14,7 @@ export default function CatalogoConectado() {
   const {
     catalogo,
     total,
+    versaoDados,
     loading,
     filtro,
     paginas,
@@ -46,6 +47,7 @@ export default function CatalogoConectado() {
     <CatalogoTab
       catalogo={catalogo}
       total={total}
+      versaoDados={versaoDados}
       loading={loading}
       filtro={filtro}
       paginas={paginas}

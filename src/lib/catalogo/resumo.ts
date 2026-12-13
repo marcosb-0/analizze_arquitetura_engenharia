@@ -1,19 +1,9 @@
 import type { InsumoCatalogo } from '../../types';
 
-/** O mínimo de cada item para o painel do catálogo — nada de preço por linha nem cotação. */
-export interface LinhaResumoCatalogo {
-  tipoItem: InsumoCatalogo['tipoItem'];
-  categoria: InsumoCatalogo['categoria'];
-  ativo: boolean;
-  precoNivel: InsumoCatalogo['precoNivel'];
-  precoDiasIdade: number | null;
-  obrasUtilizando: number;
-  grupoId: string | null;
-}
-
-/** Preço praticado ou cotado mais velho que isto pede revalidação. */
+/** Preço praticado ou cotado mais velho que isto pede revalidação. O número vale em `catalogo_resumo()`, no banco. */
 export const DIAS_PRECO_ANTIGO = 180;
 
+/** Totais do painel. Tudo conta só itens ATIVOS, menos `inativos`. */
 export interface ResumoCatalogo {
   ativos: number;
   insumos: number;
@@ -33,23 +23,16 @@ export interface ResumoCatalogo {
   porGrupo: Map<string | null, number>;
 }
 
-/** Tudo conta só itens ATIVOS, menos `inativos` — o inativo não entra em orçamento novo. */
-export function resumoCatalogo(linhas: LinhaResumoCatalogo[]): ResumoCatalogo {
-  const r: ResumoCatalogo = {
-    ativos: 0, insumos: 0, composicoes: 0, inativos: 0, firmes: 0, soReferencia: 0, antigos: 0, emUso: 0,
-    porCategoria: new Map(), porNivel: [0, 0, 0, 0], porGrupo: new Map(),
+/** O JSON de `catalogo_resumo()`: os dois mapas chegam como objetos. */
+export type ResumoCatalogoJson = Omit<ResumoCatalogo, 'porCategoria' | 'porGrupo'> & {
+  porCategoria: Record<string, number>;
+  porGrupo: Record<string, number>;
+};
+
+export function lerResumo(j: ResumoCatalogoJson): ResumoCatalogo {
+  return {
+    ...j,
+    porCategoria: new Map(Object.entries(j.porCategoria) as [InsumoCatalogo['categoria'], number][]),
+    porGrupo: new Map(Object.entries(j.porGrupo).map(([id, n]) => [id || null, n])),
   };
-  for (const l of linhas) {
-    if (!l.ativo) { r.inativos += 1; continue; }
-    r.ativos += 1;
-    if (l.tipoItem === 'Composicao') r.composicoes += 1; else r.insumos += 1;
-    if (l.precoNivel === 1) r.firmes += 1;
-    if (l.precoNivel === 4) r.soReferencia += 1;
-    if (l.precoNivel <= 2 && (l.precoDiasIdade ?? 0) > DIAS_PRECO_ANTIGO) r.antigos += 1;
-    if (l.obrasUtilizando > 0) r.emUso += 1;
-    r.porNivel[l.precoNivel - 1] += 1;
-    r.porCategoria.set(l.categoria, (r.porCategoria.get(l.categoria) ?? 0) + 1);
-    r.porGrupo.set(l.grupoId, (r.porGrupo.get(l.grupoId) ?? 0) + 1);
-  }
-  return r;
 }

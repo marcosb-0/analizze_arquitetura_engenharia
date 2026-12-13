@@ -28,6 +28,9 @@ export function useCatalogo(ativo = true) {
   const { session, role } = useAuth();
   const [catalogo, setCatalogo] = useState<InsumoCatalogo[]>([]);
   const [total, setTotal] = useState(0);
+  /** Sobe a cada escrita: é o que manda o painel reler os totais (carregar e filtrar não mudam nada neles). */
+  const [versaoDados, setVersaoDados] = useState(0);
+  const mudou = useCallback(() => setVersaoDados((v) => v + 1), []);
   const [loading, setLoading] = useState(true);
   const [filtro, setFiltro] = useState<FiltroCatalogo>({ ativo: true, pagina: 0 });
 
@@ -98,7 +101,7 @@ export function useCatalogo(ativo = true) {
     setFiltro((prev) => ({ ...prev, ...patch, pagina: patch.pagina ?? 0 }));
   }, []);
 
-  const recarregar = useCallback(() => carregar(filtro), [carregar, filtro]);
+  const recarregar = useCallback(() => { mudou(); return carregar(filtro); }, [carregar, filtro, mudou]);
 
   /**
    * Os itens ativos de UM grupo (`null` = sem grupo), para a árvore de grupos.
@@ -151,13 +154,14 @@ export function useCatalogo(ativo = true) {
     try {
       const atualizado = await catalogoService.update(item);
       substituir({ ...item, ...atualizado });
+      mudou();
       return atualizado;
     } catch (err: any) {
       desfazer();
       toast.error('Falha ao atualizar insumo.', err.message);
       return null;
     }
-  }, [substituir, toast]);
+  }, [substituir, toast, mudou]);
 
   /**
    * Soft-delete: DELETE está revogado no banco para não destruir procedência.
@@ -173,13 +177,14 @@ export function useCatalogo(ativo = true) {
     );
     try {
       await catalogoService.setAtivo(id, ativo);
+      mudou();
       return true;
     } catch (err: any) {
       desfazer();
       toast.error('Falha ao atualizar situação do insumo.', err.message);
       return false;
     }
-  }, [filtro, toast]);
+  }, [filtro, toast, mudou]);
 
   /** Consulta de apoio para a confirmação de exclusão. */
   const carregarUsos = useCallback(async (id: string) => {
@@ -211,6 +216,7 @@ export function useCatalogo(ativo = true) {
   const handleAddCotacao = useCallback(async (insumoId: string, quote: CotacaoFornecedor) => {
     try {
       const criada = await catalogoService.addCotacao(insumoId, quote);
+      mudou();
       setCatalogo((prev) =>
         prev.map((i) =>
           i.id === insumoId
@@ -231,7 +237,7 @@ export function useCatalogo(ativo = true) {
       toast.error('Falha ao registrar cotação.', err.message);
       return null;
     }
-  }, [toast]);
+  }, [toast, mudou]);
 
   const handleDesativarCotacao = useCallback(async (insumoId: string, cotacaoId: string) => {
     const { aplicar, desfazer } = comRollback(setCatalogo);
@@ -244,16 +250,18 @@ export function useCatalogo(ativo = true) {
     );
     try {
       await catalogoService.desativarCotacao(cotacaoId);
+      mudou();
     } catch (err: any) {
       desfazer();
       toast.error('Falha ao desativar cotação.', err.message);
     }
-  }, [toast]);
+  }, [toast, mudou]);
 
   /** Promove o preço de uma cotação a referência global — registra no histórico. */
   const handleAdotarPrecoCotacao = useCallback(async (insumoId: string, preco: number) => {
     try {
       const atualizado = await catalogoService.adotarPrecoDaCotacao(insumoId, preco);
+      mudou();
       substituir(atualizado);
       toast.success('Preço de referência atualizado.', 'O ponto foi registrado no histórico do insumo.');
       return atualizado;
@@ -261,7 +269,7 @@ export function useCatalogo(ativo = true) {
       toast.error('Falha ao atualizar preço de referência.', err.message);
       return null;
     }
-  }, [substituir, toast]);
+  }, [substituir, toast, mudou]);
 
   const carregarDetalhe = useCallback(async (insumoId: string, incluirComponentes = false) => {
     try {
@@ -284,9 +292,10 @@ export function useCatalogo(ativo = true) {
       // card da listagem atualiza preço, HH e quebra por categoria na mesma
       // troca — não há janela em que um esteja novo e o outro velho.
       substituir(estado.composicao);
+      mudou();
       return estado;
     },
-    [substituir]
+    [substituir, mudou]
   );
 
   /**
@@ -390,6 +399,7 @@ export function useCatalogo(ativo = true) {
   return useMemo(() => ({
     catalogo,
     total,
+    versaoDados,
     loading,
     filtro,
     paginas: Math.max(1, Math.ceil(total / CATALOGO_PAGINA)),
@@ -416,6 +426,7 @@ export function useCatalogo(ativo = true) {
   }), [
     catalogo,
     total,
+    versaoDados,
     loading,
     filtro,
     aplicarFiltro,

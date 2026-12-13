@@ -6,8 +6,7 @@ import {
   LinhaComposicaoExpandida, AgregadosComposicao, LinhaHH, GrupoCatalogo,
 } from '../types';
 import { normalizaBusca } from '../lib/preco';
-import { buscarTudo } from './paginacao';
-import type { LinhaResumoCatalogo } from '../lib/catalogo/resumo';
+import { lerResumo, type ResumoCatalogo, type ResumoCatalogoJson } from '../lib/catalogo/resumo';
 
 /**
  * Catálogo de insumos.
@@ -240,10 +239,16 @@ export const catalogoService = {
     if (!data || data.length === 0) return { itens: [], total: count ?? 0 };
 
     const ids = data.map((i) => i.id);
-    const { data: cotacoes, error: cotacoesError } = await supabase
-      .from('v_cotacoes_atuais')
-      .select('*')
-      .in('catalogo_id', ids);
+    // HH e quebra por categoria só existem para composição povoada: sem o filtro,
+    // uma página de insumos simples dispararia uma RPC recursiva para nada.
+    const idsComposicao = data
+      .filter((i) => i.tipo_item === 'Composicao' && (i.qtd_componentes ?? 0) > 0)
+      .map((i) => i.id);
+    // Em paralelo: as duas leituras só dependem da página, não uma da outra.
+    const [{ data: cotacoes, error: cotacoesError }, agregados] = await Promise.all([
+      supabase.from('v_cotacoes_atuais').select('*').in('catalogo_id', ids),
+      this.agregadosComposicao(idsComposicao),
+    ]);
     if (cotacoesError) throw cotacoesError;
 
     const cotacoesPorInsumo = new Map<string, CotacaoFornecedor[]>();
@@ -254,19 +259,9 @@ export const catalogoService = {
     }
 
     const itens = data.map((i) => fromRow(i, cotacoesPorInsumo.get(i.id) ?? []));
-
-    // Terceira ida ao servidor, CONDICIONAL: HH e quebra por categoria só
-    // existem para composição povoada. Sem o filtro, uma página de 60 insumos
-    // simples dispararia uma RPC recursiva para nada.
-    const idsComposicao = itens
-      .filter((i) => i.tipoItem === 'Composicao' && i.qtdComponentes > 0)
-      .map((i) => i.id);
-    if (idsComposicao.length > 0) {
-      const agregados = await this.agregadosComposicao(idsComposicao);
-      for (const item of itens) {
-        const a = agregados.get(item.id);
-        if (a) item.agregados = a;
-      }
+    for (const item of itens) {
+      const a = agregados.get(item.id);
+      if (a) item.agregados = a;
     }
 
     return { itens, total: count ?? data.length };
@@ -789,23 +784,10 @@ export const catalogoService = {
    * lista é paginada no servidor e a tela não conhece o resto; esta leitura é
    * estreita para caber inteira mesmo com milhares de itens.
    */
-  async resumo(): Promise<LinhaResumoCatalogo[]> {
-    const linhas = await buscarTudo((de, ate) =>
-      supabase
-        .from('v_catalogo_insumos')
-        .select('id, tipo_item, categoria, ativo, preco_nivel, preco_dias_idade, obras_utilizando, grupo_id')
-        .order('id', { ascending: true })
-        .range(de, ate)
-    );
-    return linhas.map((l) => ({
-      tipoItem: l.tipo_item,
-      categoria: l.categoria,
-      ativo: l.ativo,
-      precoNivel: l.preco_nivel ?? 4,
-      precoDiasIdade: l.preco_dias_idade ?? null,
-      obrasUtilizando: l.obras_utilizando ?? 0,
-      grupoId: l.grupo_id ?? null,
-    }));
+  async resumo(): Promise<ResumoCatalogo> {
+    const { data, error } = await supabase.rpc('catalogo_resumo');
+    if (error) throw error;
+    return lerResumo(data as ResumoCatalogoJson);
   },
 
   /** Grupos de serviço, em ordem alfabética. Poucas dezenas — cabe numa leitura só. */

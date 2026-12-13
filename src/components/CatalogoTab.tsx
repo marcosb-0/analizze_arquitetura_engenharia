@@ -25,7 +25,7 @@ import { useExclusaoInsumo } from './catalogo/useExclusaoInsumo';
 import { Abas, Aviso, Button, CabecalhoPagina, FaixaKpis, Input, PaginaAba, PainelAba, Titulo, Typography } from './ui';
 import { useGruposCatalogo } from '../hooks/useGruposCatalogo';
 import { mensagemDeErro } from '../lib/erros';
-import { DIAS_PRECO_ANTIGO, resumoCatalogo, type LinhaResumoCatalogo } from '../lib/catalogo/resumo';
+import { DIAS_PRECO_ANTIGO, type ResumoCatalogo } from '../lib/catalogo/resumo';
 import { inteiro, percentual, plural } from '../lib/indicadores/formato';
 import { rotuloCategoriaInsumo } from '../constants/categorias';
 import { rotuloProcedencia } from './catalogo/acoesInsumo';
@@ -50,6 +50,8 @@ const NIVEIS = [
 interface CatalogoTabProps {
   catalogo: InsumoCatalogo[];
   total: number;
+  /** Muda a cada escrita no catálogo: hora de reler os totais. */
+  versaoDados: number;
   loading: boolean;
   filtro: FiltroCatalogo;
   paginas: number;
@@ -99,7 +101,7 @@ interface CatalogoTabProps {
   /** De `empresa_config` — a ponte entre coeficiente (h/un) e produtividade (un/dia). */
   jornadaDiaria: number;
   /** O banco inteiro em colunas mínimas — KPIs, gráficos e contagem por grupo. `null` = falhou. */
-  carregarResumo: () => Promise<LinhaResumoCatalogo[] | null>;
+  carregarResumo: () => Promise<ResumoCatalogo | null>;
   /** Itens ativos de um grupo (`null` = sem grupo) para a árvore. `null` = falhou. */
   listarDoGrupo: (grupoId: string | null) => Promise<{ itens: InsumoCatalogo[]; total: number } | null>;
 }
@@ -112,6 +114,7 @@ interface CatalogoTabProps {
 function CatalogoTab({
   catalogo,
   total,
+  versaoDados,
   loading,
   filtro,
   paginas,
@@ -144,18 +147,14 @@ function CatalogoTab({
   const { grupos, criarGrupo } = useGruposCatalogo();
   const [subAba, setSubAba] = useState<SubAba>('geral');
 
-  /**
-   * O resumo é refeito quando a lista recarrega: toda escrita (cadastro,
-   * cotação, ativar) termina recarregando a página, então é o sinal de que os
-   * números do topo podem ter mudado. `undefined` = carregando, `null` = falhou.
-   */
-  const [linhasResumo, setLinhasResumo] = useState<LinhaResumoCatalogo[] | null | undefined>(undefined);
+  /** Totais do painel, relidos só depois de uma escrita. `undefined` = carregando, `null` = falhou. */
+  const [resumoLido, setResumoLido] = useState<ResumoCatalogo | null | undefined>(undefined);
   useEffect(() => {
     let vivo = true;
-    void carregarResumo().then((linhas) => { if (vivo) setLinhasResumo(linhas); });
+    void carregarResumo().then((r) => { if (vivo) setResumoLido(r); });
     return () => { vivo = false; };
-  }, [carregarResumo, catalogo]);
-  const resumo = useMemo(() => (linhasResumo ? resumoCatalogo(linhasResumo) : null), [linhasResumo]);
+  }, [carregarResumo, versaoDados]);
+  const resumo = resumoLido ?? null;
 
   /**
    * As seleções são guardadas por ID, e o insumo sai da listagem a cada render:
@@ -296,7 +295,7 @@ function CatalogoTab({
       />
 
       <PainelAba prefixo="catalogo" ativa={subAba} className="space-y-6">
-        {subAba === 'geral' && (linhasResumo === null ? (
+        {subAba === 'geral' && (resumoLido === null ? (
           <Aviso tom="negativo" icone={<AlertTriangle size={16} />}>
             O resumo do banco de custos não carregou. A lista abaixo continua valendo.
           </Aviso>
