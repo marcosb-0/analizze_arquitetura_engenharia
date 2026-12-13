@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { ComposicaoBdi } from '../lib/bdi';
 import {
   Calculator, Plus, Trash2, Search, Percent, Package, Lock,
-  ChevronDown, ChevronRight, Layers, FolderPlus, Pencil, GripVertical,
+  ChevronDown, ChevronRight, Layers, FolderPlus, Pencil, GripVertical, RefreshCw,
 } from 'lucide-react';
 import {
   Proposta,
@@ -19,6 +19,8 @@ import { NovoItemProposta, NovoComponenteItemProposta } from '../services/itensP
 import { FiltroCatalogo } from '../services/catalogoService';
 import ComposicaoItemProposta from './propostas/ComposicaoItemProposta';
 import ModalCamadasBdi from './propostas/ModalCamadasBdi';
+import ModalAtualizarPrecos from './propostas/ModalAtualizarPrecos';
+import type { MudancaPreco } from '../services/itensPropostaService';
 import {
   ajusteParaPrecoAlvo,
   deltaAjuste,
@@ -50,6 +52,8 @@ import { CATEGORIAS_CUSTO, rotuloCategoriaCusto, rotuloCategoriaInsumo } from '.
  * devolveria o prop-drilling que a §1.2 da auditoria fechou.
  */
 export interface AcoesComposicaoProposta {
+  /** Preço atual do banco contra o do orçamento; `aplicar` false = só a prévia. */
+  onAtualizarPrecos: (propostaId: string, aplicar: boolean) => Promise<MudancaPreco[]>;
   onCarregar: (itemId: string) => Promise<ComponenteItemProposta[] | null>;
   /** Insumos finais das composições do catálogo — para o quantitativo de materiais. */
   onCarregarFolhas: (ids: string[]) => Promise<FolhaComposicao[] | null>;
@@ -152,6 +156,7 @@ export default function PropostaItens({
   const [bdiLocal, setBdiLocal] = useState(String(proposta.bdiPercentual));
   /** Grupo em edição no diálogo: `null` = fechado, `'novo'` = criando. */
   const [grupoEditado, setGrupoEditado] = useState<GrupoProposta | 'novo' | null>(null);
+  const [atualizandoPrecos, setAtualizandoPrecos] = useState(false);
   const [arrastando, setArrastando] = useState<string | null>(null);
   /** Onde o item cairia: o id de uma linha ou de um cabeçalho de grupo, e o lado. */
   const [alvo, setAlvo] = useState<{ id: string; depois: boolean } | null>(null);
@@ -397,6 +402,19 @@ export default function PropostaItens({
         </Titulo>
         {carregando ? null : !bloqueado ? (
           <div className="flex gap-2">
+            {proposta.status === 'Elaboração' && itens.some((i) => i.catalogoInsumoId || i.qtdComponentes > 0) && (
+              <Button
+                variante="secundario"
+                tamanho="sm"
+                onClick={() => {
+                  // A composição aberta mostraria os preços de antes.
+                  setItemAberto(null);
+                  setAtualizandoPrecos(true);
+                }}
+              >
+                <RefreshCw size={12} /> Atualizar preços
+              </Button>
+            )}
             <Button variante="secundario" tamanho="sm" onClick={() => setGrupoEditado('novo')}>
               <FolderPlus size={12} /> Novo grupo
             </Button>
@@ -469,7 +487,11 @@ export default function PropostaItens({
                   >
                   {gruposOrcamento.length > 0 && (
                     <tr
-                      className={alvo?.id === (secao.grupo?.id ?? 'sem-grupo') ? 'bg-blue-50' : 'bg-slate-50'}
+                      className={
+                        alvo?.id === (secao.grupo?.id ?? 'sem-grupo') ? 'bg-blue-100'
+                          : secao.grupo ? 'bg-blue-50 [&>td:first-child]:border-l-4 [&>td:first-child]:border-blue-600'
+                          : 'bg-slate-100'
+                      }
                       onDragOver={(e) => {
                         if (!arrastando) return;
                         e.preventDefault();
@@ -1089,6 +1111,12 @@ export default function PropostaItens({
                 </div>
               </div>
       </Modal>
+
+      <ModalAtualizarPrecos
+        aberto={atualizandoPrecos}
+        onFechar={() => setAtualizandoPrecos(false)}
+        revisar={(aplicar) => composicao.onAtualizarPrecos(proposta.id, aplicar)}
+      />
 
       <Modal
         open={grupoEditado !== null}

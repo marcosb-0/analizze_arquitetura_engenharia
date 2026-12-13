@@ -60,6 +60,7 @@ export default function PropostasConectado() {
     handleMoverItemParaGrupo,
     handleReordenarItem,
     handleReordenarGrupo,
+    handleAtualizarPrecos,
   } = usePropostasDados();
   const {
     modelos,
@@ -135,10 +136,11 @@ export default function PropostasConectado() {
       onAddComponente: handleAddComponente,
       onRemoverComponente: handleRemoverComponente,
       onSalvarNoCatalogo: handleSalvarNoCatalogo,
+      onAtualizarPrecos: handleAtualizarPrecos,
     }),
     [handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo,
      handleAjustarComponente, handleAddComponente, handleRemoverComponente,
-     handleSalvarNoCatalogo]
+     handleSalvarNoCatalogo, handleAtualizarPrecos]
   );
 
   const grupos = useMemo(

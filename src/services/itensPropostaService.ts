@@ -130,6 +130,8 @@ export type NovoItemProposta = {
   grupoId?: string;
 };
 
+export interface MudancaPreco { itemId: string; descricao: string; antes: number; depois: number }
+
 type LinhaGrupo = { id: string; proposta_id: string; nome: string; ordem: number; equipe: number | null; duracao_dias: number | null; inicio_dia: number | null };
 const COLUNAS_GRUPO = 'id, proposta_id, nome, ordem, equipe, duracao_dias, inicio_dia';
 
@@ -269,6 +271,13 @@ export const itensPropostaService = {
         garantirEscrita(data, semPermissao('reordenar os itens'));
       })
     );
+  },
+
+  /** Preço atual do banco contra o do orçamento; `aplicar` grava. */
+  async atualizarPrecos(propostaId: string, aplicar: boolean): Promise<MudancaPreco[]> {
+    const { data, error } = await supabase.rpc('proposta_atualizar_precos', { p_proposta_id: propostaId, p_aplicar: aplicar });
+    if (error) throw error;
+    return (data ?? []).map((m) => ({ itemId: m.item_id, descricao: m.descricao, antes: Number(m.antes), depois: Number(m.depois) }));
   },
 
   // --- Grupos do orçamento ---

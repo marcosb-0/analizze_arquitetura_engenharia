@@ -392,6 +392,16 @@ export function usePropostas(ativo = true) {
     }
   }, [gruposProposta, toast]);
 
+  const handleAtualizarPrecos = useCallback(async (propostaId: string, aplicar: boolean) => {
+    const mudancas = await itensPropostaService.atualizarPrecos(propostaId, aplicar);
+    if (aplicar) {
+      const itens = await itensPropostaService.list(propostaId);
+      setItensProposta((prev) => [...prev.filter((i) => i.propostaId !== propostaId), ...itens]);
+      await sincronizarTotais(propostaId);
+    }
+    return mudancas;
+  }, [sincronizarTotais]);
+
   const handleReordenarGrupo = useCallback(async (id: string, antesDeId: string | null) => {
     const propostaId = gruposProposta.find((g) => g.id === id)?.propostaId;
     const daProposta = gruposProposta.filter((g) => g.propostaId === propostaId);
@@ -756,5 +766,6 @@ export function usePropostas(ativo = true) {
     handleMoverItemParaGrupo,
     handleReordenarItem,
     handleReordenarGrupo,
-  }), [carteira, vincularAditivo, propostas, itensProposta, gruposProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleGerarLinkAceite, sincronizarRespostaDoCliente, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleCronogramaGrupo, handleExcluirGrupo, handleMoverItemParaGrupo, handleReordenarItem, handleReordenarGrupo]);
+    handleAtualizarPrecos,
+  }), [carteira, vincularAditivo, propostas, itensProposta, gruposProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleGerarLinkAceite, sincronizarRespostaDoCliente, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleCronogramaGrupo, handleExcluirGrupo, handleMoverItemParaGrupo, handleReordenarItem, handleReordenarGrupo, handleAtualizarPrecos]);
 }

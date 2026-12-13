@@ -1802,6 +1802,7 @@ export type Database = {
       };
     };
     Functions: {
+      proposta_atualizar_precos: { Args: { p_proposta_id: string; p_aplicar?: boolean }; Returns: { item_id: string; descricao: string; antes: number; depois: number }[] };
       pedido_escolher_cotacao: { Args: { p_pedido_id: string; p_fornecedor_id: string }; Returns: undefined };
       rdo_fechar: { Args: { p_rdo_id: string }; Returns: undefined };
       pedido_emitir: { Args: { p_pedido_id: string }; Returns: undefined };
