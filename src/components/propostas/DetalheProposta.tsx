@@ -38,7 +38,7 @@ import DatasProposta from './DatasProposta';
 import { hhDosGrupos, montarCronograma } from '../../lib/cronogramaProposta';
 import { itensPropostaService } from '../../services/itensPropostaService';
 import { mensagemDeErro } from '../../lib/erros';
-import { comercialConcluido, jornadaDaProposta, type PassoId } from '../../lib/jornadaProposta';
+import { comercialConcluido, jornadaDaProposta, descritivoFoiTrabalhado, type PassoId } from '../../lib/jornadaProposta';
 import { Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
 
 interface Props {
@@ -153,7 +153,10 @@ export default function DetalheProposta({
     return () => { vivo = false; };
   }, [proposta.id, itens]);
   const cronogramaCompleto = montarCronograma(gruposOrcamento, hhDosGrupos(itens, hh.porItem ?? {}), timbre.jornadaDiariaHoras).completo;
-  const passos = jornadaDaProposta({ proposta, qtdItens: itens.length, cronogramaCompleto, contrato });
+  const passos = jornadaDaProposta({
+    proposta, qtdItens: itens.length, cronogramaCompleto, contrato,
+    descritivoTrabalhado: descritivoFoiTrabalhado(secoes, modelos),
+  });
   const concluido = comercialConcluido(passos);
   // Revisar (ou reabrir) devolve a proposta à elaboração: os passos de envio em diante reabrem.
   const revisar = () => {

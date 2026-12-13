@@ -1,4 +1,5 @@
-import type { Contrato, Proposta } from '../types';
+import type { Contrato, ModeloTexto, Proposta, SecaoProposta } from '../types';
+import { TITULO_MODALIDADE } from './materiaisProposta';
 
 export type PassoId = 'orcamento' | 'cronograma' | 'descritivo' | 'envio' | 'negociacao' | 'contrato';
 export type SituacaoPasso = 'feito' | 'atual' | 'pendente' | 'encerrado';
@@ -12,6 +13,8 @@ export interface Passo {
 interface Entrada {
   proposta: Pick<Proposta, 'status' | 'dataEnvio' | 'valorManual' | 'qtdSecoes'>;
   qtdItens: number;
+  /** Há texto escrito ou escolhido pela pessoa (ver `descritivoFoiTrabalhado`). */
+  descritivoTrabalhado: boolean;
   /** `montarCronograma(...).completo`: todo grupo tem início e duração. */
   cronogramaCompleto: boolean;
   contrato?: Pick<Contrato, 'status'>;
@@ -22,15 +25,18 @@ interface Entrada {
  * planeja na aba Obras). Cada passo se marca pelo que existe nos dados e ela só
  * GUIA: nada aqui trava a ordem.
  */
-export function jornadaDaProposta({ proposta, qtdItens, cronogramaCompleto, contrato }: Entrada): Passo[] {
+export function jornadaDaProposta({ proposta, qtdItens, descritivoTrabalhado, cronogramaCompleto, contrato }: Entrada): Passo[] {
   const { status } = proposta;
   const encerrada = status === 'Rejeitada';
+  const jaEnviada = status === 'Enviada' || status === 'Aprovada' || (encerrada && !!proposta.dataEnvio);
   const passos: [PassoId, string, boolean][] = [
     ['orcamento', 'Orçamento', qtdItens > 0 || proposta.valorManual > 0],
     ['cronograma', 'Cronograma', cronogramaCompleto],
-    ['descritivo', 'Descritivo', proposta.qtdSecoes > 0],
+    // Os modelos padrão entram sozinhos: só eles não concluem o passo — a não ser
+    // que a proposta já tenha ido ao cliente com esse texto.
+    ['descritivo', 'Descritivo', descritivoTrabalhado || (jaEnviada && proposta.qtdSecoes > 0)],
     // Pelo status, e não pela data: revisar volta para Elaboração e pede reenvio.
-    ['envio', 'Envio', status === 'Enviada' || status === 'Aprovada' || (encerrada && !!proposta.dataEnvio)],
+    ['envio', 'Envio', jaEnviada],
     ['negociacao', 'Negociação', status === 'Aprovada'],
     ['contrato', 'Contrato assinado', contrato?.status === 'Assinado' || contrato?.status === 'Encerrado'],
   ];
@@ -43,6 +49,21 @@ export function jornadaDaProposta({ proposta, qtdItens, cronogramaCompleto, cont
     rotulo,
     situacao: feito ? 'feito' : encerrada && id === 'negociacao' ? 'encerrado' : id === atual ? 'atual' : 'pendente',
   }));
+}
+
+/**
+ * Alguma seção com texto que não entrou sozinha: a modalidade (gravada no passo
+ * do orçamento) e a cópia intacta de um modelo padrão não contam.
+ */
+export function descritivoFoiTrabalhado(
+  secoes: Pick<SecaoProposta, 'titulo' | 'corpo' | 'modeloId'>[],
+  modelos: Pick<ModeloTexto, 'id' | 'corpo' | 'padrao'>[]
+): boolean {
+  return secoes.some((s) => {
+    if (!s.corpo.trim() || s.titulo === TITULO_MODALIDADE) return false;
+    const modelo = modelos.find((m) => m.id === s.modeloId);
+    return !(modelo?.padrao && modelo.corpo === s.corpo);
+  });
 }
 
 /** O comercial acabou: contrato assinado (ou já encerrado). */

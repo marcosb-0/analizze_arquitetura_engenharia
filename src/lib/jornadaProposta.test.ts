@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { comercialConcluido, jornadaDaProposta } from './jornadaProposta';
+import { comercialConcluido, descritivoFoiTrabalhado, jornadaDaProposta } from './jornadaProposta';
 
 const base = {
   proposta: { status: 'Elaboração' as const, valorManual: 0, qtdSecoes: 0 },
   qtdItens: 0,
+  descritivoTrabalhado: false,
   cronogramaCompleto: false,
 };
 const situacao = (p: ReturnType<typeof jornadaDaProposta>, id: string) => p.find((x) => x.id === id)?.situacao;
@@ -34,6 +35,19 @@ describe('jornadaDaProposta', () => {
     expect(situacao(passos, 'negociacao')).toBe('encerrado');
     expect(situacao(passos, 'envio')).toBe('feito');
     expect(atual(passos)).toBeUndefined();
+  });
+
+  it('texto que entrou sozinho não conclui o descritivo antes do envio', () => {
+    const nova = { ...base, proposta: { ...base.proposta, qtdSecoes: 2 } };
+    expect(situacao(jornadaDaProposta(nova), 'descritivo')).toBe('pendente');
+    const enviada = { ...base, proposta: { ...nova.proposta, status: 'Enviada' as const } };
+    expect(situacao(jornadaDaProposta(enviada), 'descritivo')).toBe('feito');
+
+    const modelos = [{ id: 'm', corpo: 'padrão', padrao: true }];
+    const copia = { titulo: 'Condições', corpo: 'padrão', modeloId: 'm' };
+    expect(descritivoFoiTrabalhado([copia], modelos)).toBe(false);
+    expect(descritivoFoiTrabalhado([{ ...copia, corpo: 'editado' }], modelos)).toBe(true);
+    expect(descritivoFoiTrabalhado([{ titulo: 'Escopo', corpo: 'meu texto' }], modelos)).toBe(true);
   });
 
   it('comercial termina no contrato assinado', () => {
