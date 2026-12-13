@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { useValidacao } from '../../hooks/useValidacao';
 import { mensagemDeErro } from '../../lib/erros';
 import { isValidCpf, maskCnpj, maskCpf, onlyDigits } from '../../utils/format';
-import { Aviso, Button, Checkbox, Field, Input, Textarea, Titulo, Typography } from '../ui';
+import { Aviso, Button, Checkbox, Field, Input, Titulo, Typography } from '../ui';
+import CampoMotivoRecusa from '../propostas/CampoMotivoRecusa';
+import { textoDaRecusa } from '../../lib/motivosRecusa';
 
 type Campo = 'nome' | 'documento' | 'li' | 'motivo';
 
@@ -29,12 +31,14 @@ export function Resposta({ oQue, documento: oDocumento, responder, onRespondida 
   const [li, setLi] = useState(false);
   const [recusando, setRecusando] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [detalhe, setDetalhe] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const { erros, validar, limparErro, areaRef } = useValidacao<Campo>();
 
   const digitos = onlyDigits(documento);
   const enviar = async (aceitar: boolean) => {
+    const recusa = textoDaRecusa(motivo, detalhe);
     const ok = aceitar
       ? validar([
           { campo: 'nome', invalido: !nome.trim(), erro: 'Informe seu nome completo.' },
@@ -47,13 +51,13 @@ export function Resposta({ oQue, documento: oDocumento, responder, onRespondida 
         ])
       : validar([
           { campo: 'nome', invalido: !nome.trim(), erro: 'Informe seu nome.' },
-          { campo: 'motivo', invalido: !motivo.trim(), erro: 'Conte o motivo da recusa: ajuda a empresa a melhorar a proposta.' },
+          { campo: 'motivo', invalido: !recusa, erro: motivo ? 'Conte o motivo: ajuda a empresa a melhorar a proposta.' : 'Selecione o motivo da recusa.' },
         ]);
     if (!ok) return;
     setEnviando(true);
     setErro(null);
     try {
-      await responder({ aceitar, nome: nome.trim(), documento: digitos || undefined, motivo: motivo.trim() || undefined });
+      await responder({ aceitar, nome: nome.trim(), documento: digitos || undefined, motivo: aceitar ? undefined : recusa });
       onRespondida();
     } catch (e) {
       setErro(mensagemDeErro(e));
@@ -77,9 +81,14 @@ export function Resposta({ oQue, documento: oDocumento, responder, onRespondida 
         {(c) => <Input {...c} value={nome} autoComplete="name" onChange={(e) => { setNome(e.target.value); limparErro('nome'); }} />}
       </Field>
       {recusando ? (
-        <Field label="Motivo da recusa" required erro={erros.motivo}>
-          {(c) => <Textarea {...c} rows={3} value={motivo} onChange={(e) => { setMotivo(e.target.value); limparErro('motivo'); }} />}
-        </Field>
+        <CampoMotivoRecusa
+          peloCliente
+          motivo={motivo}
+          detalhe={detalhe}
+          erro={erros.motivo}
+          onMotivo={(v) => { setMotivo(v); limparErro('motivo'); }}
+          onDetalhe={(v) => { setDetalhe(v); limparErro('motivo'); }}
+        />
       ) : (
         <>
           <Field label="CPF ou CNPJ" required erro={erros.documento}>
