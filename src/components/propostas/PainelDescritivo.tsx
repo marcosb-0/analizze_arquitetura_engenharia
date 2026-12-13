@@ -66,6 +66,7 @@ export default function PainelDescritivo({
       id="proposta-descritivo"
       icone={<FileText size={16} />}
       titulo="Descritivo técnico"
+      descricaoVisivel={bloqueado}
       descricao={
           bloqueado
             ? motivoBloqueio

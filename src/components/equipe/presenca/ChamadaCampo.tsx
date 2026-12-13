@@ -33,6 +33,7 @@ export default function ChamadaCampo() {
       <CabecalhoPagina
         titulo="Chamada"
         descricao={<span className="text-base first-letter:">{dataPorExtenso(dia)}{dia === hoje ? ' (hoje)' : ''}</span>}
+        descricaoVisivel
       />
 
       <nav aria-label="Dia da chamada" className="-mt-2">

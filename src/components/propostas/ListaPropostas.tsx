@@ -35,7 +35,7 @@ import {
   TableWrap,
   Td,
   Th,
-  Titulo, Typography,
+  Dica, Titulo,
 } from '../ui';
 
 interface Props {
@@ -153,10 +153,10 @@ export default function ListaPropostas({
     <div className={SECAO_ESPACO}>
       <div id="propostas-title" className="flex flex-wrap items-end justify-between gap-3">
         <div className="text-left">
-          <Titulo papel="pagina" como="h1">Propostas</Titulo>
-          <Typography type="body-sm" color="muted">
-            Do orçamento ao aceite: acompanhe negociações e prepare a próxima obra.
-          </Typography>
+          <div className="flex items-center gap-2">
+            <Titulo papel="pagina" como="h1">Propostas</Titulo>
+            <Dica>Do orçamento ao aceite: acompanhe negociações e prepare a próxima obra.</Dica>
+          </div>
         </div>
         <Button id="add-proposta-btn" onClick={onNova} className="shrink-0">
           <Plus size={14} />

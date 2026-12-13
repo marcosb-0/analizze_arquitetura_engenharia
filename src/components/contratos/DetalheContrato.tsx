@@ -87,6 +87,7 @@ export default function DetalheContrato({
           </span>
         }
         descricao={cliente?.nome ?? 'Cliente não encontrado'}
+        descricaoVisivel
         acoes={
           <>
               <Select

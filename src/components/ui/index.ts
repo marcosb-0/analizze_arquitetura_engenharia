@@ -18,6 +18,7 @@ export { Modal, ModalBody, ModalForm } from './Modal';
 export { Drawer } from './Drawer';
 export { Card, CardHeader } from './Card';
 export { Chip } from './Chip';
+export { Dica } from './Dica';
 export { Avatar } from './Avatar';
 export { Aviso } from './Aviso';
 export { Pilula, FileiraPilulas } from './Pilulas';

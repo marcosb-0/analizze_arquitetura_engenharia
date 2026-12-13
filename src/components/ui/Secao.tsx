@@ -1,6 +1,7 @@
 import React from 'react';
 import type { PropsNativas } from './tipos';
 import { Titulo, Typography } from './Texto';
+import { Dica } from './Dica';
 
 /**
  * Um trecho de página com título — a unidade do layout "seções abertas".
@@ -30,8 +31,10 @@ import { Titulo, Typography } from './Texto';
 
 interface SecaoProps extends PropsNativas<HTMLElement> {
   titulo: React.ReactNode;
-  /** Uma linha de contexto sob o título. */
+  /** Explicação da seção: fica no ícone ao lado do título. */
   descricao?: React.ReactNode;
+  /** Para quando a descrição é dado ou estado, que não pode ficar escondido. */
+  descricaoVisivel?: boolean;
   /** Botões, filtros ou selo à direita do título — o papel do antigo `CardHeader actions`. */
   acoes?: React.ReactNode;
   /** Ícone à esquerda do título. Decorativo: o texto do título é o nome acessível. */
@@ -40,7 +43,7 @@ interface SecaoProps extends PropsNativas<HTMLElement> {
   className?: string;
 }
 
-export function Secao({ titulo, descricao, acoes, icone, children, className = '', ...rest }: SecaoProps) {
+export function Secao({ titulo, descricao, descricaoVisivel = false, acoes, icone, children, className = '', ...rest }: SecaoProps) {
   return (
     <section className={className} {...rest}>
       <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
@@ -53,8 +56,11 @@ export function Secao({ titulo, descricao, acoes, icone, children, className = '
             </span>
           )}
           <div className="min-w-0">
-            <Titulo papel="cartao" como="h2" className="leading-tight">{titulo}</Titulo>
-            {descricao && <Typography type="body-sm" color="muted" className="mt-1 leading-relaxed max-w-prose">{descricao}</Typography>}
+            <div className="flex items-center gap-1.5">
+              <Titulo papel="cartao" como="h2" className="leading-tight">{titulo}</Titulo>
+              {descricao && !descricaoVisivel && <Dica>{descricao}</Dica>}
+            </div>
+            {descricao && descricaoVisivel && <Typography type="body-sm" color="muted" className="mt-1 leading-relaxed max-w-prose">{descricao}</Typography>}
           </div>
         </div>
         {acoes && <div className="flex items-center gap-2 shrink-0">{acoes}</div>}

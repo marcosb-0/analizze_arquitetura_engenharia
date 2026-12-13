@@ -220,6 +220,7 @@ export default function PresencaEquipe({ seletor, funcionarios, editavel }: Prop
             <Secao
               titulo="Dia a dia"
               descricao={<>✓ veio · A atrasou · S saiu cedo · F faltou · em branco: não anotado.{editavel && ' Toque num dia para corrigir.'}</>}
+              descricaoVisivel
             >
               <TableWrap>
                 <thead>

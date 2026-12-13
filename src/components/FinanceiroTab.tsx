@@ -33,7 +33,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { Abas, PaginaAba, PainelAba, Titulo, Typography } from './ui';
+import { Abas, PaginaAba, PainelAba, Dica, Titulo } from './ui';
 import type { FiltroPeriodo } from './indicadores/BarraFiltros';
 import { hojeISO } from '../lib/data';
 import { primeiraData } from '../lib/indicadores/periodo';
@@ -164,10 +164,10 @@ function FinanceiroTab({
     <PaginaAba largura="cheia" className="text-left animate-fade-in">
 
       <header className="min-w-0">
-        <Titulo papel="pagina" como="h1">Financeiro</Titulo>
-        <Typography type="body-sm" color="muted" className="mt-1.5">
-          Caixa, contas e o que a obra medida já pode virar receita.
-        </Typography>
+        <div className="flex items-center gap-2">
+          <Titulo papel="pagina" como="h1">Financeiro</Titulo>
+          <Dica>Caixa, contas e o que a obra medida já pode virar receita.</Dica>
+        </div>
       </header>
 
       {/* Sem rolagem própria: o `Tabs.ListContainer` do HeroUI já põe setas e bordas esmaecidas quando não cabe. */}

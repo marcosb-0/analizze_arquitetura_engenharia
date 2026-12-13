@@ -236,6 +236,7 @@ export default function EmpresaIdentidade({
         icone={<FileText size={14} />}
         titulo="Textos do documento"
         descricao="Agora são de cada proposta, não da empresa."
+        descricaoVisivel
       >
         <div>
           <Typography type="body-sm" color="muted" className="leading-relaxed">

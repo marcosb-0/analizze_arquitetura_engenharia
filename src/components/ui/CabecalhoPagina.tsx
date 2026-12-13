@@ -1,5 +1,6 @@
 import React from 'react';
 import { Titulo, Typography } from './Texto';
+import { Dica } from './Dica';
 
 /**
  * O título de cada destino do menu.
@@ -14,6 +15,8 @@ import { Titulo, Typography } from './Texto';
 interface CabecalhoPaginaProps {
   titulo: React.ReactNode;
   descricao?: React.ReactNode;
+  /** Para quando a descrição é dado, que não pode ficar escondido. */
+  descricaoVisivel?: boolean;
   acoes?: React.ReactNode;
   id?: string;
   /** `h1` na página; `h2` quando a página já tem um h1 (raro). */
@@ -21,12 +24,15 @@ interface CabecalhoPaginaProps {
   className?: string;
 }
 
-export function CabecalhoPagina({ titulo, descricao, acoes, id, nivel = 1, className = '' }: CabecalhoPaginaProps) {
+export function CabecalhoPagina({ titulo, descricao, descricaoVisivel = false, acoes, id, nivel = 1, className = '' }: CabecalhoPaginaProps) {
   return (
     <header id={id} className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 ${className}`}>
       <div className="min-w-0 text-left">
-        <Titulo papel="pagina" como={nivel === 1 ? 'h1' : 'h2'}>{titulo}</Titulo>
-        {descricao && <Typography type="body" color="muted" className="mt-1 max-w-prose">{descricao}</Typography>}
+        <div className="flex items-center gap-2">
+          <Titulo papel="pagina" como={nivel === 1 ? 'h1' : 'h2'}>{titulo}</Titulo>
+          {descricao && !descricaoVisivel && <Dica>{descricao}</Dica>}
+        </div>
+        {descricao && descricaoVisivel && <Typography type="body" color="muted" className="mt-1 max-w-prose">{descricao}</Typography>}
       </div>
       {acoes && <div className="flex flex-wrap items-center gap-2 shrink-0">{acoes}</div>}
     </header>
