@@ -22,6 +22,11 @@ describe('endereço da obra', () => {
     expect(comporEndereco(ENDERECO_VAZIO)).toBe('');
   });
 
+  it('separa a UF guardada junto da cidade do cliente', () => {
+    const e = enderecoDoCliente({ cidade: 'Natal - RN' } as Cliente);
+    expect([e.cidade, e.uf]).toEqual(['Natal', 'RN']);
+  });
+
   it('separa o tipo do logradouro do cliente', () => {
     const e = enderecoDoCliente({ logradouro: 'Av. Brasil', numero: '1' } as Cliente);
     expect([e.tipo, e.logradouro]).toEqual(['Avenida', 'Brasil']);

@@ -1,4 +1,5 @@
 import React, { memo, useMemo, useRef, useState } from 'react';
+import { useBuscaCep } from '../hooks/useBuscaCep';
 import { atrasoEntrada } from '../lib/animacao';
 import {
   Search,
@@ -78,6 +79,16 @@ function ClientesTab({
   const [formBairro, setFormBairro] = useState('');
   const [formCidade, setFormCidade] = useState('');
   const [formCep, setFormCep] = useState('');
+  const busca = useBuscaCep();
+  // O cadastro tem o logradouro num campo só e a UF junto da cidade.
+  const mudarCep = (cep: string) => {
+    setFormCep(cep);
+    void busca.consultar(cep, (a) => {
+      if (a.logradouro) setFormLogradouro([a.tipo, a.logradouro].filter(Boolean).join(' '));
+      if (a.bairro) setFormBairro(a.bairro);
+      if (a.cidade) setFormCidade([a.cidade, a.uf].filter(Boolean).join(' - '));
+    });
+  };
   const [formResponsavel, setFormResponsavel] = useState('');
   const [formObservacoes, setFormObservacoes] = useState('');
 
@@ -136,6 +147,7 @@ function ClientesTab({
     setFormBairro('');
     setFormCidade('');
     setFormCep('');
+    busca.limpar();
     setFormResponsavel('');
     setFormObservacoes('');
     setEditingId(null);
@@ -154,6 +166,7 @@ function ClientesTab({
     setFormBairro(cli.bairro);
     setFormCidade(cli.cidade);
     setFormCep(cli.cep);
+    busca.limpar();
     setFormResponsavel(cli.responsavel);
     setFormObservacoes(cli.observacoes);
     setShowAddModal(true);
@@ -693,6 +706,20 @@ function ClientesTab({
                     </span>
                   </div>
 
+                  <Field id="add-cli-cep" label="CEP" hint={busca.aviso || undefined}>
+                    {(props) => (
+                      <Input
+                        {...props}
+                        type="text"
+                        inputMode="numeric"
+                        disabled={isSaving}
+                        placeholder="00000-000"
+                        value={formCep}
+                        onChange={(e) => mudarCep(maskCep(e.target.value))} mono
+                      />
+                    )}
+                  </Field>
+
                   <div className="md:col-span-2 grid grid-cols-3 gap-4">
                     <Field className="col-span-2" id="add-cli-logradouro" label="Logradouro">
                       {(props) => (
@@ -742,20 +769,6 @@ function ClientesTab({
                         placeholder="São Paulo - SP"
                         value={formCidade}
                         onChange={(e) => setFormCidade(e.target.value)}
-                      />
-                    )}
-                  </Field>
-
-                  <Field id="add-cli-cep" label="CEP">
-                    {(props) => (
-                      <Input
-                        {...props}
-                        type="text"
-                        inputMode="numeric"
-                        disabled={isSaving}
-                        placeholder="00000-000"
-                        value={formCep}
-                        onChange={(e) => setFormCep(maskCep(e.target.value))} mono
                       />
                     )}
                   </Field>

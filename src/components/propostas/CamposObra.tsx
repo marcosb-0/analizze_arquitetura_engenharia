@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { CATEGORIAS_OBRA, CategoriaObra, Cliente, EnderecoObra, TIPOS_OBRA, TipoObra } from '../../types';
-import { ENDERECO_VAZIO, TIPOS_LOGRADOURO, UFS, buscarCep, enderecoDoCliente } from '../../lib/enderecoObra';
+import { ENDERECO_VAZIO, TIPOS_LOGRADOURO, UFS, enderecoDoCliente } from '../../lib/enderecoObra';
+import { useBuscaCep } from '../../hooks/useBuscaCep';
 import { Button, Field, Input, Select, Typography } from '../ui';
 
 export interface DadosObra {
@@ -37,22 +38,10 @@ export default function CamposObra({ valor, onChange, cliente, erroNome, erroAre
   // O CEP preenche o resto. A resposta chega depois: aplica sobre o endereço atual, não o de quando saiu a busca.
   const atual = useRef(e);
   useEffect(() => { atual.current = e; });
-  const [avisoCep, setAvisoCep] = useState('');
-  const mudarCep = async (cep: string) => {
+  const busca = useBuscaCep();
+  const mudarCep = (cep: string) => {
     mudar({ cep });
-    setAvisoCep('');
-    const digitos = cep.replace(/\D/g, '');
-    if (digitos.length !== 8) return;
-    const aindaEste = () => atual.current.cep.replace(/\D/g, '') === digitos;
-    setAvisoCep('Buscando…');
-    try {
-      const achado = await buscarCep(digitos);
-      if (!aindaEste()) return;
-      if (achado) onChange({ endereco: { ...atual.current, ...achado } });
-      setAvisoCep(achado ? '' : 'CEP não encontrado. Preencha o endereço abaixo.');
-    } catch {
-      if (aindaEste()) setAvisoCep('Não deu para consultar o CEP. Preencha o endereço abaixo.');
-    }
+    void busca.consultar(cep, (achado) => onChange({ endereco: { ...atual.current, ...achado } }));
   };
 
   const texto = (rotulo: string, campo: Exclude<keyof EnderecoObra, 'tipo' | 'uf'>, className = '') => (
@@ -101,8 +90,8 @@ export default function CamposObra({ valor, onChange, cliente, erroNome, erroAre
           )}
         </legend>
         <div className="grid grid-cols-1 sm:grid-cols-6 gap-3">
-          <Field label="CEP" className="sm:col-span-2" hint={avisoCep || undefined}>
-            {(c) => <Input {...c} inputMode="numeric" disabled={disabled} placeholder="00000-000" value={e.cep} onChange={(ev) => void mudarCep(ev.target.value)} />}
+          <Field label="CEP" className="sm:col-span-2" hint={busca.aviso || undefined}>
+            {(c) => <Input {...c} inputMode="numeric" disabled={disabled} placeholder="00000-000" value={e.cep} onChange={(ev) => mudarCep(ev.target.value)} />}
           </Field>
           <div className="hidden sm:block sm:col-span-4" />
           <Field label="Logradouro" className="sm:col-span-2">

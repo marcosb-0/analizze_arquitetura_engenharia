@@ -47,9 +47,13 @@ export async function buscarCep(cep: string): Promise<Partial<EnderecoObra> | nu
 
 /** O cadastro do cliente não separa o tipo nem guarda a UF. */
 export function enderecoDoCliente(c: Cliente): EnderecoObra {
+  const comUf = (c.cidade ?? '').match(/^(.*?)\s*[-/]\s*([A-Za-z]{2})$/);
+  const uf = comUf?.[2].toUpperCase() ?? '';
   return {
     ...ENDERECO_VAZIO,
     ...separarVia(c.logradouro ?? ''),
-    numero: c.numero ?? '', bairro: c.bairro ?? '', cidade: c.cidade ?? '', cep: c.cep ?? '',
+    numero: c.numero ?? '', bairro: c.bairro ?? '', cidade: comUf && (UFS as readonly string[]).includes(uf) ? comUf[1] : c.cidade ?? '',
+    uf: (UFS as readonly string[]).includes(uf) ? uf : '',
+    cep: c.cep ?? '',
   };
 }
