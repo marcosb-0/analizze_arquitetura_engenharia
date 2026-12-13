@@ -3,7 +3,7 @@ import { CalendarRange } from 'lucide-react';
 import { GrupoProposta, ItemProposta } from '../../types';
 import { DIAS_TRABALHO_SEMANA, ehAtividade, hhDosGrupos, montarCronograma, type LinhaCronograma } from '../../lib/cronogramaProposta';
 import { AcoesGruposProposta } from '../PropostaItens';
-import { Aviso, Chip, Input, PREENCHIMENTO, Secao, TableWrap, Td, Th, Typography } from '../ui';
+import { Abas, Aviso, Chip, Input, PainelAba, PREENCHIMENTO, Secao, TableWrap, Td, Th, Typography } from '../ui';
 
 interface Props {
   /** HH de cada item; `null` enquanto carrega ou se a leitura falhou. */
@@ -25,6 +25,7 @@ const fmtHH = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 
  * a duração e o início. Na conversão em obra, vira as datas das etapas.
  */
 export default function CronogramaProposta({ hhPorItem, erro, grupos, itens, jornadaDiaria, prazoDias, bloqueado, onCronograma }: Props) {
+  const [visao, setVisao] = useState<'tabela' | 'gantt'>('tabela');
   const porItem = hhPorItem ?? {};
   const cronograma = montarCronograma(grupos, hhDosGrupos(itens, porItem), jornadaDiaria);
   const soltos = itens.filter((i) => !i.grupoId);
@@ -42,93 +43,106 @@ export default function CronogramaProposta({ hhPorItem, erro, grupos, itens, jor
         {prazoDias && cronograma.total && cronograma.total > prazoDias && (
           <Aviso tom="atencao">O cronograma soma {cronograma.total} dias e passa do prazo de execução da proposta ({prazoDias} dias).</Aviso>
         )}
-        <TableWrap>
-          <thead>
-            <tr>
-              <Th>Grupo</Th>
-              <Th align="right">HH</Th>
-              <Th align="right">Pessoas</Th>
-              <Th align="right">Duração (dias)</Th>
-              <Th align="right">Início (dia)</Th>
-              <Th align="right">Fim (dia)</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {cronograma.linhas.map((l) => {
-              const g = grupoPorId.get(l.grupoId)!;
-              const doGrupo = itens.filter((i) => i.grupoId === l.grupoId);
-              const atividades = doGrupo.filter((i) => ehAtividade(i, porItem));
-              const insumos = doGrupo.length - atividades.length;
-              const semHH = atividades.filter((i) => porItem[i.id] === 0).length;
-              return (
-                <Fragment key={l.grupoId}>
+        <Abas
+          secundaria
+          rotulo="Visão do cronograma"
+          prefixo="cronograma"
+          abas={[{ id: 'tabela', rotulo: 'Tabela' }, { id: 'gantt', rotulo: 'Gantt' }]}
+          ativa={visao}
+          onTrocar={setVisao}
+        />
+        <PainelAba prefixo="cronograma" ativa={visao}>
+          {visao === 'gantt' ? (
+            <Gantt linhas={cronograma.linhas} prazoDias={prazoDias} />
+          ) : (
+            <TableWrap>
+              <thead>
                 <tr>
-                  <Td>
-                    <span className="font-semibold text-slate-800">{l.nome}</span>
-                    {semHH > 0 && (
-                      <Typography type="body-xs" color="muted">
-                        {semHH} {semHH === 1 ? 'atividade sem' : 'atividades sem'} HH: a duração pode estar curta.
-                      </Typography>
-                    )}
-                    {hhPorItem && atividades.length === 0 && l.duracao === null && (
-                      <Typography type="body-xs" color="muted">Sem atividade com HH: informe a duração.</Typography>
-                    )}
-                  </Td>
-                  <Td align="right" mono>{fmtHH(l.hh)}</Td>
-                  <Td align="right">
-                    <CampoNumero rotulo={`Pessoas em ${l.nome}`} valor={g.equipe} bloqueado={bloqueado} onSalvar={(n) => onCronograma(l.grupoId, { equipe: n })} />
-                  </Td>
-                  <Td align="right">
-                    <CampoNumero
-                      rotulo={`Duração de ${l.nome}, em dias`}
-                      valor={g.duracaoDias}
-                      dica={l.duracaoCalculada ?? undefined}
-                      bloqueado={bloqueado}
-                      onSalvar={(n) => onCronograma(l.grupoId, { duracaoDias: n })}
-                    />
-                  </Td>
-                  <Td align="right">
-                    <CampoNumero
-                      rotulo={`Dia de início de ${l.nome}`}
-                      valor={g.inicioDia}
-                      dica={g.inicioDia ? undefined : l.inicio ?? undefined}
-                      bloqueado={bloqueado}
-                      onSalvar={(n) => onCronograma(l.grupoId, { inicioDia: n })}
-                    />
-                  </Td>
-                  <Td align="right" mono>{l.fim ?? '—'}</Td>
+                  <Th>Grupo</Th>
+                  <Th align="right">HH</Th>
+                  <Th align="right">Pessoas</Th>
+                  <Th align="right">Duração (dias)</Th>
+                  <Th align="right">Início (dia)</Th>
+                  <Th align="right">Fim (dia)</Th>
                 </tr>
-                {atividades.map((i) => (
-                  <tr key={i.id}>
-                    <Td colSpan={6}>
-                      <span className="flex items-center justify-between gap-3 pl-4 text-xs text-slate-500">
-                        <span>
-                          {i.descricao}
-                          {porItem[i.id] === 0 && <Chip tom="atencao" className="ml-2">Sem HH</Chip>}
-                        </span>
-                        <span className="shrink-0 font-mono">
-                          {i.quantidade.toLocaleString('pt-BR')} {i.unidade}
-                          {(porItem[i.id] ?? 0) > 0 && ` · ${fmtHH(porItem[i.id])} HH`}
-                        </span>
-                      </span>
-                    </Td>
-                  </tr>
-                ))}
-                {insumos > 0 && (
-                  <tr>
-                    <Td colSpan={6}>
-                      <span className="pl-4 text-xs text-slate-500">
-                        {insumos} {insumos === 1 ? 'insumo não listado' : 'insumos não listados'} (material ou equipamento)
-                      </span>
-                    </Td>
-                  </tr>
-                )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </TableWrap>
-        <Gantt linhas={cronograma.linhas} prazoDias={prazoDias} />
+              </thead>
+              <tbody>
+                {cronograma.linhas.map((l) => {
+                  const g = grupoPorId.get(l.grupoId)!;
+                  const doGrupo = itens.filter((i) => i.grupoId === l.grupoId);
+                  const atividades = doGrupo.filter((i) => ehAtividade(i, porItem));
+                  const insumos = doGrupo.length - atividades.length;
+                  const semHH = atividades.filter((i) => porItem[i.id] === 0).length;
+                  return (
+                    <Fragment key={l.grupoId}>
+                    <tr>
+                      <Td>
+                        <span className="font-semibold text-slate-800">{l.nome}</span>
+                        {semHH > 0 && (
+                          <Typography type="body-xs" color="muted">
+                            {semHH} {semHH === 1 ? 'atividade sem' : 'atividades sem'} HH: a duração pode estar curta.
+                          </Typography>
+                        )}
+                        {hhPorItem && atividades.length === 0 && l.duracao === null && (
+                          <Typography type="body-xs" color="muted">Sem atividade com HH: informe a duração.</Typography>
+                        )}
+                      </Td>
+                      <Td align="right" mono>{fmtHH(l.hh)}</Td>
+                      <Td align="right">
+                        <CampoNumero rotulo={`Pessoas em ${l.nome}`} valor={g.equipe} bloqueado={bloqueado} onSalvar={(n) => onCronograma(l.grupoId, { equipe: n })} />
+                      </Td>
+                      <Td align="right">
+                        <CampoNumero
+                          rotulo={`Duração de ${l.nome}, em dias`}
+                          valor={g.duracaoDias}
+                          dica={l.duracaoCalculada ?? undefined}
+                          bloqueado={bloqueado}
+                          onSalvar={(n) => onCronograma(l.grupoId, { duracaoDias: n })}
+                        />
+                      </Td>
+                      <Td align="right">
+                        <CampoNumero
+                          rotulo={`Dia de início de ${l.nome}`}
+                          valor={g.inicioDia}
+                          dica={g.inicioDia ? undefined : l.inicio ?? undefined}
+                          bloqueado={bloqueado}
+                          onSalvar={(n) => onCronograma(l.grupoId, { inicioDia: n })}
+                        />
+                      </Td>
+                      <Td align="right" mono>{l.fim ?? '—'}</Td>
+                    </tr>
+                    {atividades.map((i) => (
+                      <tr key={i.id}>
+                        <Td colSpan={6}>
+                          <span className="flex items-center justify-between gap-3 pl-4 text-xs text-slate-500">
+                            <span>
+                              {i.descricao}
+                              {porItem[i.id] === 0 && <Chip tom="atencao" className="ml-2">Sem HH</Chip>}
+                            </span>
+                            <span className="shrink-0 font-mono">
+                              {i.quantidade.toLocaleString('pt-BR')} {i.unidade}
+                              {(porItem[i.id] ?? 0) > 0 && ` · ${fmtHH(porItem[i.id])} HH`}
+                            </span>
+                          </span>
+                        </Td>
+                      </tr>
+                    ))}
+                    {insumos > 0 && (
+                      <tr>
+                        <Td colSpan={6}>
+                          <span className="pl-4 text-xs text-slate-500">
+                            {insumos} {insumos === 1 ? 'insumo não listado' : 'insumos não listados'} (material ou equipamento)
+                          </span>
+                        </Td>
+                      </tr>
+                    )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </TableWrap>
+          )}
+        </PainelAba>
         {soltos.length > 0 && (
           <Typography type="body-xs" color="muted">
             {soltos.length} {soltos.length === 1 ? 'item sem grupo fica' : 'itens sem grupo ficam'} fora do cronograma ({fmtHH(hhSolto)} HH).
@@ -147,7 +161,9 @@ export default function CronogramaProposta({ hhPorItem, erro, grupos, itens, jor
 /** Uma barra por grupo, em dias corridos; o traço marca o prazo da proposta. */
 function Gantt({ linhas, prazoDias }: { linhas: LinhaCronograma[]; prazoDias?: number }) {
   const ultimoDia = Math.max(0, ...linhas.map((l) => l.fim ?? 0));
-  if (!ultimoDia) return null;
+  if (!ultimoDia) {
+    return <Typography type="body-sm" color="muted">Nenhum grupo tem duração ainda: preencha na sub-aba Tabela.</Typography>;
+  }
   const escala = Math.max(ultimoDia, prazoDias ?? 0);
   const pct = (dias: number) => `${(dias / escala) * 100}%`;
 
