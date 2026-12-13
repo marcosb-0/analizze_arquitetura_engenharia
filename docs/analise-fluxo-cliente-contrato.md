@@ -112,7 +112,7 @@ Migração `20261213210002_travas_contrato_assinado_proposta_aceita.sql`, aplica
 - **S1 em parte:** contrato assinado não se exclui direto, e com obra não se exclui de jeito nenhum. Sem obra, ainda dá para voltar a Minuta (desanexa o PDF, que fica órfão no bucket) e então excluir: é o caminho de correção de erro.
 - **P3 em parte:** proposta respondida pelo link nunca se exclui. Aprovada manualmente e sem contrato ainda pode ser revisada (volta a Elaboração) e então excluída. A exclusão lógica segue no item 5.
 - **Obra criada por engano:** excluir a obra, voltar o contrato a Minuta, excluir o contrato.
-- **S3 continua aberto.**
+- **S3** foi fechado depois (abaixo).
 - Os arquivos de `supabase/tests/` não foram rodados depois da migração (não há `psql` neste ambiente).
 
 Migração `20261213225802_duplicacao_completa_e_trava_proposta_enviada.sql` (também aplicada):
@@ -120,6 +120,10 @@ Migração `20261213225802_duplicacao_completa_e_trava_proposta_enviada.sql` (ta
 - **P1 e P2 fechados:** duplicar leva composição, cronograma dos grupos, apresentação e "BDI visível". A cópia bateu com a origem em valor, preço, pesos, composição e grupo.
 - **E1 fechado:** fora de Elaboração o banco recusa mudar itens, composição, grupos, descritivo e dados da proposta; a tela trava também a Enviada. Para mudar, "Revisar", que revoga o link. Orçamento de aditivo fica fora da trava. A migração `20261213230657_trava_valor_da_proposta.sql` trava também o valor, que o registro de revisão ainda gravava em proposta sem item.
 - **P5 em parte:** o conteúdo está travado; as transições de status continuam livres no banco (P6 também aberto).
+
+Migração do contrato assinado (também aplicada):
+
+- **S3 fechado:** contrato assinado ou encerrado não muda de objeto, valor, prazo, condições, data de assinatura nem cláusulas; a tela desativa o "Editar". O aceite de aditivo continua somando valor e prazo (testado: 1.000 → 1.500, 30 → 35 dias). Trocar o PDF anexado continua permitido.
 
 ## 6. Fora do escopo
 

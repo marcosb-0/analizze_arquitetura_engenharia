@@ -73,8 +73,8 @@ export default function DetalheContrato({
   const motivoBloqueio = bloqueado
     ? contrato.status === 'Assinado'
       ? obra
-        ? 'Contrato assinado e com obra. As cláusulas ficam congeladas como registro do que foi acordado; mudanças de escopo, valor ou prazo vão por aditivo.'
-        : 'Contrato assinado. As cláusulas ficam congeladas como registro do que foi acordado — para alterá-las, volte a situação para Minuta (o contrato volta para a proposta).'
+        ? 'Contrato assinado e com obra. Valor, condições e cláusulas ficam congelados como registro do que foi acordado; mudanças de escopo, valor ou prazo vão por aditivo.'
+        : 'Contrato assinado. Valor, condições e cláusulas ficam congelados como registro do que foi acordado — para alterá-los, volte a situação para Minuta (o contrato volta para a proposta).'
       : 'Contrato encerrado. O texto fica preservado como histórico.'
     : undefined;
 
@@ -119,7 +119,7 @@ export default function DetalheContrato({
                 <option value="Assinado" disabled={!bloqueado && !contrato.arquivoPath}>Assinado</option>
                 <option value="Encerrado" disabled={!bloqueado && !contrato.arquivoPath}>Encerrado</option>
               </Select>
-              <Button variante="secundario" tamanho="sm" onClick={onEditar}>
+              <Button variante="secundario" tamanho="sm" onClick={onEditar} disabled={bloqueado}>
                 Editar
               </Button>
             <IconButton
