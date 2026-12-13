@@ -25,7 +25,7 @@ import { useFeedback } from './FeedbackContext';
 import EstadoDaLista from './EstadoDaLista';
 import SemSelecao from './SemSelecao';
 import { StatusBadge } from '../constants/status';
-import { maskDocumento, maskCep, maskTelefone, composeEndereco } from '../utils/format';
+import { maskDocumento, maskCep, maskTelefone, composeEndereco, isValidCpf, isValidCnpj } from '../utils/format';
 import { formatarDataBR } from '../lib/data';
 import { formatBRL } from '../lib/preco';
 
@@ -57,7 +57,7 @@ function ClientesTab({
   onDownloadClienteDocumento
 }: ClientesTabProps) {
   const { toast, confirm } = useFeedback();
-  const { erros, validar, limparErro, limparTudo, areaRef } = useValidacao<'nome'>();
+  const { erros, validar, limparErro, limparTudo, areaRef } = useValidacao<'nome' | 'cpfCnpj'>();
   const [search, setSearch] = useState('');
   const [selectedCliente, setSelectedCliente] = useState<Cliente | null>(clientes[0] || null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -97,6 +97,7 @@ function ClientesTab({
   // Re-mask the document whenever the person type changes.
   const handleTipoPessoaChange = (tipo: TipoPessoa) => {
     setFormTipoPessoa(tipo);
+    limparErro('cpfCnpj');
     setFormCpfCnpj((prev) => maskDocumento(prev, tipo));
     if (tipo === 'CPF') setFormResponsavel('');
   };
@@ -182,6 +183,11 @@ function ClientesTab({
     if (
       !validar([
         { campo: 'nome', invalido: vazio(formNome), erro: isCnpj ? 'Informe a razão social.' : 'Informe o nome completo.' },
+        {
+          campo: 'cpfCnpj',
+          invalido: !vazio(formCpfCnpj) && !(isCnpj ? isValidCnpj : isValidCpf)(formCpfCnpj),
+          erro: `${isCnpj ? 'CNPJ' : 'CPF'} inválido — confira os dígitos ou deixe em branco.`,
+        },
       ])
     ) return;
 
@@ -642,6 +648,7 @@ function ClientesTab({
                     className={isCnpj ? '' : 'md:col-span-2'}
                     id="add-cli-doc"
                     label={isCnpj ? 'CNPJ' : 'CPF'}
+                    erro={erros.cpfCnpj}
                   >
                     {(props) => (
                       <Input
@@ -651,7 +658,7 @@ function ClientesTab({
                         disabled={isSaving}
                         placeholder={isCnpj ? '00.000.000/0001-00' : '000.000.000-00'}
                         value={formCpfCnpj}
-                        onChange={(e) => { setFormCpfCnpj(maskDocumento(e.target.value, formTipoPessoa)); }} mono
+                        onChange={(e) => { setFormCpfCnpj(maskDocumento(e.target.value, formTipoPessoa)); limparErro('cpfCnpj'); }} mono
                       />
                     )}
                   </Field>

@@ -212,7 +212,7 @@ export const propostasService = {
   async updateStatus(
     id: string,
     status: Proposta['status'],
-    extras: { dataEnvioAtual?: string; motivoRejeicao?: string } = {}
+    extras: { dataEnvioAtual?: string; motivoRejeicao?: string; statusAnterior?: Proposta['status'] } = {}
   ): Promise<{ dataEnvio?: string; motivoRejeicao?: string }> {
     const patch: {
       status: Proposta['status'];
@@ -227,13 +227,15 @@ export const propostasService = {
 
     if (status === 'Enviada' && !extras.dataEnvioAtual) patch.data_envio = hojeISO();
 
-    const { data, error } = await supabase
-      .from('propostas')
-      .update(patch)
-      .eq('id', id)
-      .select('data_envio, motivo_rejeicao')
-      .single();
+    // Só grava se a proposta ainda está como a tela mostrava: o cliente pode ter
+    // respondido pelo link enquanto ela estava aberta.
+    let escrita = supabase.from('propostas').update(patch).eq('id', id);
+    if (extras.statusAnterior) escrita = escrita.eq('status', extras.statusAnterior);
+    const { data, error } = await escrita.select('data_envio, motivo_rejeicao').maybeSingle();
     if (error) throw error;
+    if (!data) {
+      throw new Error('A situação desta proposta mudou (o cliente pode ter respondido) ou você não tem permissão. Recarregue a página.');
+    }
     return {
       dataEnvio: data.data_envio ?? undefined,
       motivoRejeicao: data.motivo_rejeicao ?? undefined,

@@ -5,6 +5,10 @@ import { useFeedback } from '../components/FeedbackContext';
 import { useCarregamento } from './useCarregamento';
 import { comRollback } from './comRollback';
 
+/** 23505 aqui só pode ser o índice de CPF/CNPJ (o id é novo a cada cadastro). */
+const motivo = (err: { code?: string; message: string }) =>
+  err.code === '23505' ? 'Já existe um cliente com este CPF/CNPJ.' : err.message;
+
 /** `ativo`: ver `useCarregamento`, que é dono do ciclo de carregamento. */
 export function useClientes(ativo = true) {
   const { toast } = useFeedback();
@@ -24,7 +28,7 @@ export function useClientes(ativo = true) {
       setClientes((prev) => [created, ...prev]);
       return created;
     } catch (err: any) {
-      toast.error('Falha ao salvar cliente.', err.message);
+      toast.error('Falha ao salvar cliente.', motivo(err));
       return null;
     }
   }, [toast]);
@@ -35,7 +39,7 @@ export function useClientes(ativo = true) {
       setClientes((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
       return updated;
     } catch (err: any) {
-      toast.error('Falha ao atualizar cliente.', err.message);
+      toast.error('Falha ao atualizar cliente.', motivo(err));
       return null;
     }
   }, [toast]);

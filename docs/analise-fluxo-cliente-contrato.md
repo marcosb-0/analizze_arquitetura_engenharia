@@ -63,7 +63,7 @@ Não existe "Cancelada" nem "Distratado": o único jeito de tirar um erro da fre
 |---|---|---|---|---|
 | E1 | **Alta** | Tela | Enviada continua editável (`DetalheProposta.tsx:185`). O link só cai se o **total** mudar ou houver revisão. Mudar descrição, quantidades que somam igual, prazo, descritivo ou cliente mantém o link "aberta" (T3). O contrato nasce do texto **atual**, não do aceito. | Travar Enviada (tela e trigger de P5). Alterar só via "Revisar", que já revoga o link. **Não** resolver comparando `updated_at`: o próprio `proposta_link_criar` atualiza a proposta depois de criar o link e todo link nasceria "substituído". O trigger de trava precisa liberar `status`, `data_envio`, `motivo_rejeicao`, `apresentacao_documento`, `bdi_visivel_pdf` e o `valor_estimado` escrito por `fn_sync_valor_proposta`. Proposta vencida passa a exigir "Revisar" para mudar a validade. |
 | E2 | **Alta** | Tela | "A empresa já foi avisada" (`PaginaAceite.tsx:51` e `PaginaAditivo.tsx:48`) é falso: nada grava notificação nem envia mensagem (T19). Só se descobre abrindo a proposta. | Gravar em `notificacoes` na RPC, ou tirar a frase. |
-| E3 | **Alta** | Banco (API) | `proposta_hh_por_grupo` é `SECURITY DEFINER` e um visitante anônimo executa (T5). O documento do link leva o `proposta.id` (`documentoCongelado.ts`), então quem recebeu o link lê o HH por grupo, que o documento esconde de propósito. | `revoke execute ... from anon, public`; opcionalmente tirar o `id` do documento congelado. |
+| E3 | ~~Alta~~ Não se confirmou | Banco (API) | **Correção em 13/dez:** a função interna `proposta_hh_por_item` confere o papel e já recusava o anônimo. O teste T5 estava errado (rodou como visitante sem limpar a identidade do admin). | Só defesa em camada: `revoke execute` de `anon` (feito). |
 | E4 | Baixa | Público | Qualquer pessoa com o link aceita, com qualquer sequência de 11 ou 14 dígitos; o servidor não valida o CPF nem compara com o cliente (T4). | Validar dígito no banco; registrar e **sinalizar** divergência, sem bloquear (em CNPJ, quem assina tem CPF próprio). |
 | E5 | Baixa | Banco | A validade do link é copiada na criação; mudar a validade da proposta depois não o afeta. IP vem de `x-forwarded-for`, que é forjável. | Resolvido junto com E1; tratar IP como indício. |
 
@@ -130,6 +130,13 @@ Telas:
 - **C1 e C2 fechados:** cliente só aparece como cadastrado ou removido depois que o banco confirma; se recusar, o formulário fica aberto ou a ficha continua.
 - **E2 fechado:** a frase "A empresa já foi avisada" saiu das duas páginas públicas. Continua sem haver notificação.
 
+Segurança e higiene:
+
+- **E3 não se confirmou** (ver a linha E3); o anônimo perdeu também a permissão de chamar a função.
+- **A1 em parte:** contrato de R$ 0 não é gerado nem sai da Minuta. Exigir CPF/CNPJ e endereço para emitir continua aberto.
+- **P6 fechado pela tela:** a mudança de status só grava se a proposta ainda está como a tela mostrava. O banco continua aceitando qualquer transição (P5).
+- **C3 fechado:** CPF/CNPJ conferido quando preenchido (só o CNPJ numérico) e sem repetição no banco. Cliente sem documento pode repetir o nome.
+
 ## 6. Fora do escopo
 
 Aditivos, conversão em obra em si, financeiro, e o teste das telas logado. O verificador do Supabase também aponta `fn_encargos_totais` executável por anônimo, fora deste fluxo.
@@ -142,7 +149,7 @@ Aditivos, conversão em obra em si, financeiro, e o teste das telas logado. O ve
 | 2 | Duplicar proposta com composição, grupo e apresentação | 0 linhas de composição; cronograma e apresentação perdidos |
 | 3 | Com link aberto, mudar descrição, prazo e descritivo | Link segue "aberta" |
 | 4 | Aceite anônimo com CPF 00000000000 | Aceito |
-| 5 | Anônimo chama `proposta_hh_por_grupo` | Retorna dados |
+| 5 | Anônimo chama `proposta_hh_por_grupo` | **Refeito: recusado** (o resultado anterior era erro do teste) |
 | 6 | Mudar quantidade em proposta Aprovada | Valor 220 → 5500 |
 | 7 | Aprovada → Elaboração → Aprovada | Aceito |
 | 8 | Assinar com arquivo inexistente | Aceito |

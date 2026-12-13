@@ -502,8 +502,8 @@ begin
   -- cliente inserir nada. Se a trigger de semeadura tiver sido perdida numa
   -- migration futura, é aqui que aparece — e não numa proposta em branco
   -- entregue ao cliente.
-  insert into public.propostas (cliente_id, descricao)
-  select id, 'MATRIZ proposta com descritivo' from public.clientes limit 1
+  insert into public.propostas (cliente_id, descricao, valor_manual)
+  select id, 'MATRIZ proposta com descritivo', 1000 from public.clientes limit 1
   returning id into v_proposta_secoes;
 
   select count(*) into v_n from public.proposta_secoes where proposta_id = v_proposta_secoes;
