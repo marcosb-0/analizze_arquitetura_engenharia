@@ -164,15 +164,31 @@ function Gantt({ linhas, prazoDias }: { linhas: LinhaCronograma[]; prazoDias?: n
   if (!ultimoDia) {
     return <Typography type="body-sm" color="muted">Nenhum grupo tem duração ainda: preencha na sub-aba Tabela.</Typography>;
   }
-  const escala = Math.max(ultimoDia, prazoDias ?? 0);
+  // A escala fecha em semanas inteiras; em cronograma longo, rotula uma a cada `passo`.
+  const semanas = Math.ceil(Math.max(ultimoDia, prazoDias ?? 0) / 7);
+  const escala = semanas * 7;
+  const passo = Math.ceil(semanas / 12);
+  const marcos = Array.from({ length: Math.ceil(semanas / passo) }, (_, i) => i * passo);
+  const colunas = 'grid grid-cols-[minmax(6rem,12rem)_1fr_6rem] items-center gap-3 text-xs';
   const pct = (dias: number) => `${(dias / escala) * 100}%`;
 
   return (
     <div role="group" aria-label="Linha do tempo do cronograma" className="space-y-2">
+      <div className={colunas} aria-hidden="true">
+        <span className="text-slate-500">Semana</span>
+        <span className="relative h-5">
+          {marcos.map((s) => (
+            <span key={s} className="absolute inset-y-0 border-l border-slate-200 pl-1 font-mono text-slate-500" style={{ left: pct(s * 7) }}>{s + 1}</span>
+          ))}
+        </span>
+      </div>
       {linhas.map((l) => (
-        <div key={l.grupoId} className="grid grid-cols-[minmax(6rem,12rem)_1fr_6rem] items-center gap-3 text-xs">
+        <div key={l.grupoId} className={colunas}>
           <span className="truncate font-semibold text-slate-800" title={l.nome}>{l.nome}</span>
           <span className="relative h-4 rounded-lg bg-slate-100" aria-hidden="true">
+            {marcos.map((s) => (
+              <span key={s} className="absolute inset-y-0 w-px bg-slate-200" style={{ left: pct(s * 7) }} />
+            ))}
             {l.inicio !== null && l.fim !== null && (
               <span className={`absolute inset-y-0 rounded-lg ${PREENCHIMENTO.acao}`} style={{ left: pct(l.inicio - 1), width: pct(l.fim - l.inicio + 1) }} />
             )}
