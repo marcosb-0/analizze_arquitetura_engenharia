@@ -161,11 +161,13 @@ export default function DetalheContrato({
       {!obra && contrato.status !== 'Encerrado' && (
         <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3">
           <Typography type="body-sm" color="muted" className="leading-relaxed">
-            Este contrato ainda não tem obra.
+            {contrato.status === 'Assinado' ? 'Este contrato ainda não tem obra.' : 'A obra é liberada depois da assinatura do contrato.'}
           </Typography>
-          <Button tamanho="sm" onClick={onGerarObra} className="shrink-0">
-            Gerar obra <ArrowRight size={12} />
-          </Button>
+          {contrato.status === 'Assinado' && (
+            <Button tamanho="sm" onClick={onGerarObra} className="shrink-0">
+              Gerar obra <ArrowRight size={12} />
+            </Button>
+          )}
         </div>
       )}
 

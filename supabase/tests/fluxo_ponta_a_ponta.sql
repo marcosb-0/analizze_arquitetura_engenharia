@@ -96,6 +96,20 @@ begin
     v_res := v_res || format('[OK ] financeiro não converte proposta%s', E'\n');
   end;
 
+  -- Sem contrato assinado não há obra.
+  perform set_config('request.jwt.claims', json_build_object('sub',v_admin,'role','authenticated')::text, true);
+  begin
+    perform public.fn_criar_projeto_from_proposta(v_prop,
+      '{"nome":"x","data_inicio":"2027-01-01","data_fim":"2027-02-01"}'::jsonb);
+    v_res := v_res || format('[FALHA] obra nasceu sem contrato assinado%s', E'\n');
+  exception when others then
+    v_res := v_res || format('[OK ] sem contrato assinado não há obra%s', E'\n');
+  end;
+  if not exists (select 1 from public.contratos where proposta_id = v_prop) then
+    perform public.fn_gerar_contrato_from_proposta(v_prop, '{}'::jsonb);
+  end if;
+  update public.contratos set status='Assinado', data_assinatura=current_date where proposta_id=v_prop;
+
   -- ==========================================================
   -- 3. gestão converte, com o payload que o assistente monta
   -- ==========================================================
