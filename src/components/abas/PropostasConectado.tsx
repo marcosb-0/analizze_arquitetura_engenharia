@@ -17,7 +17,8 @@ const PropostasTab = lazy(() => import('../PropostasTab'));
 
 export default function PropostasConectado() {
   const {
-    propostas,
+    todasPropostas: propostas,
+    vincularAditivo,
     itensProposta,
     gruposProposta,
     secoesProposta,
@@ -194,6 +195,7 @@ export default function PropostasConectado() {
       descritivo={descritivo}
       onGerarContrato={gerarContratoDaProposta}
       onAbrirContratos={abrirContratos}
+      onVincularAditivo={vincularAditivo}
     />
   );
 }

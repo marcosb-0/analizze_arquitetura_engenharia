@@ -16,6 +16,7 @@ function fromRow(row: {
   status: Proposta['status']; created_at?: string; data_envio?: string | null; motivo_rejeicao?: string | null;
   qtd_itens?: number; valor_itens?: number; valor_calculado?: number; qtd_secoes?: number;
   modalidade?: Proposta['modalidade'] | null; valor_itens_completo?: number;
+  aditivo_obra_id?: string | null; aditivo_id?: string | null;
 }, revisoes: RevisaoProposta[]): Proposta {
   return {
     id: row.id,
@@ -44,6 +45,8 @@ function fromRow(row: {
     dataEnvio: row.data_envio ?? undefined,
     motivoRejeicao: row.motivo_rejeicao ?? undefined,
     revisoes,
+    aditivoObraId: row.aditivo_obra_id ?? undefined,
+    aditivoId: row.aditivo_id ?? undefined,
   };
 }
 
@@ -118,11 +121,19 @@ export const propostasService = {
         prazo_execucao_dias: proposta.prazoExecucaoDias ?? null,
         data_validade: proposta.dataValidade || null,
         status: proposta.status,
+        // Só vai quando existe: proposta comum não depende da coluna.
+        ...(proposta.aditivoObraId && { aditivo_obra_id: proposta.aditivoObraId }),
       })
       .select()
       .single();
     if (error) throw error;
     return fromRow(data, []);
+  },
+
+  async vincularAditivo(id: string, aditivoId: string): Promise<void> {
+    const { data, error } = await supabase.from('propostas').update({ aditivo_id: aditivoId }).eq('id', id).select('id');
+    if (error) throw error;
+    garantirEscrita(data, semPermissao('editar este orçamento'));
   },
 
   /**

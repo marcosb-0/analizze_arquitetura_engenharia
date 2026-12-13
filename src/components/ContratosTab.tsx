@@ -1,12 +1,13 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import {
   ClausulaContrato, Cliente, Contrato, EdicaoContrato, EmpresaConfig, ModeloTexto, Projeto,
-  StatusContrato,
+  StatusContrato, Proposta,
 } from '../types';
 import { EMPRESA_FALLBACK } from '../constants/empresa';
 import { useFeedback } from './FeedbackContext';
 import ListaContratos from './contratos/ListaContratos';
 import DetalheContrato from './contratos/DetalheContrato';
+import AditivosContrato from './contratos/AditivosContrato';
 import ModalContrato from './contratos/ModalContrato';
 import { CabecalhoPagina, PaginaAba, Typography } from './ui';
 
@@ -28,6 +29,10 @@ interface ContratosTabProps {
   onAbrirObra: (projetoId: string) => void;
   /** A aba não cria contrato: manda para Propostas, onde ele é gerado. */
   onIrParaPropostas: () => void;
+  /** Orçamentos de aditivo, de todas as obras. */
+  aditivos: Proposta[];
+  onFazerAditivo: (contrato: Contrato, obraId: string) => void;
+  onAbrirAditivo: (propostaId: string) => void;
   /** Os handlers das cláusulas, agrupados — atravessam a aba sem serem lidos aqui. */
   clausulasProps: Parameters<typeof DetalheContrato>[0]['clausulasProps'];
 }
@@ -58,6 +63,9 @@ function ContratosTab({
   onAbrirObra,
   onIrParaPropostas,
   clausulasProps,
+  aditivos,
+  onFazerAditivo,
+  onAbrirAditivo,
 }: ContratosTabProps) {
   const { toast } = useFeedback();
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
@@ -82,6 +90,9 @@ function ContratosTab({
   );
 
   const timbre = empresa ?? EMPRESA_FALLBACK;
+  // A obra pode apontar para a proposta antes de o contrato apontar para a obra.
+  const obra = selecionado && projetos.find((p) =>
+    p.id === selecionado.projetoId || (!!selecionado.propostaId && p.propostaId === selecionado.propostaId));
   const detalheCarregando = !!selecionado && carregandoDetalhe === selecionado.id;
 
   const excluir = async () => {
@@ -115,6 +126,7 @@ function ContratosTab({
 
       <div id="contrato-detail-col">
         {selecionado ? (
+          <div className="space-y-4">
           <DetalheContrato
             // Trocar de contrato remonta o painel: o documento impresso é
             // estado DAQUELE contrato, não da tela.
@@ -123,7 +135,7 @@ function ContratosTab({
             clausulas={clausulasDoContrato}
             modelos={modelos}
             cliente={clientes.find((c) => c.id === selecionado.clienteId)}
-            obra={projetos.find((p) => p.id === selecionado.projetoId)}
+            obra={obra}
             timbre={timbre}
             carregando={detalheCarregando}
             onMudarStatus={onMudarStatus}
@@ -132,6 +144,15 @@ function ContratosTab({
             onAbrirObra={onAbrirObra}
             clausulasProps={clausulasProps}
           />
+          {selecionado.status === 'Assinado' && (
+            <AditivosContrato
+              aditivos={obra ? aditivos.filter((a) => a.aditivoObraId === obra.id) : []}
+              temObra={!!obra}
+              onNovo={() => obra && onFazerAditivo(selecionado, obra.id)}
+              onAbrir={onAbrirAditivo}
+            />
+          )}
+          </div>
         ) : (
           !loading && (
             <div className="flex-1 flex items-center justify-center p-8 text-center">

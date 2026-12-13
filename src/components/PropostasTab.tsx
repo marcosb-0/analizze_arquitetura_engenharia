@@ -28,6 +28,7 @@ import ConverterObraWizard from './ConverterObraWizard';
 import ListaPropostas from './propostas/ListaPropostas';
 import { FILTROS_INICIAIS, type FiltrosCarteira } from './propostas/filtrosCarteira';
 import DetalheProposta from './propostas/DetalheProposta';
+import DetalheAditivo from './propostas/DetalheAditivo';
 import ModalNovaProposta from './propostas/ModalNovaProposta';
 import ModalEditarProposta, { EdicaoProposta } from './propostas/ModalEditarProposta';
 import ModalRejeicao from './propostas/ModalRejeicao';
@@ -92,6 +93,7 @@ interface PropostasTabProps {
   descritivo: React.ComponentProps<typeof DetalheProposta>['descritivo'];
   onGerarContrato: (prop: Proposta) => Promise<string | null>;
   onAbrirContratos: () => void;
+  onVincularAditivo: (id: string, aditivoId: string) => Promise<void>;
 }
 
 /**
@@ -162,6 +164,7 @@ function PropostasTab({
   descritivo,
   onGerarContrato,
   onAbrirContratos,
+  onVincularAditivo,
 }: PropostasTabProps) {
   const { toast, confirm } = useFeedback();
   // O documento precisa de um cabeçalho mesmo antes de a configuração chegar;
@@ -321,7 +324,31 @@ function PropostasTab({
       fluxo="livre"
       id="propostas-tab-container"
     >
-      {selecionada ? (
+      {selecionada?.aditivoObraId ? (
+          <DetalheAditivo
+            key={selecionada.id}
+            proposta={selecionada}
+            itens={itensDaProposta}
+            gruposOrcamento={gruposProposta.filter((g) => g.propostaId === selecionada.id)}
+            grupos={grupos}
+            catalogo={catalogo}
+            fornecedores={fornecedores}
+            carregando={detalheCarregando}
+            obra={projetos.find((p) => p.id === selecionada.aditivoObraId)}
+            aplicarFiltroCatalogo={aplicarFiltroCatalogo}
+            composicao={composicao}
+            onAddItem={onAddItemProposta}
+            onAjustarItem={onAjustarItemProposta}
+            onAjustarQuantidade={onAjustarQuantidadeItemProposta}
+            onRemoveItem={onRemoveItemProposta}
+            onUpdateBdi={onUpdateBdi}
+            onUpdateProposta={onUpdateProposta}
+            onUpdateStatus={onUpdateStatus}
+            onVincularAditivo={onVincularAditivo}
+            onExcluir={excluir}
+            onVoltar={onAbrirContratos}
+          />
+      ) : selecionada ? (
           <DetalheProposta
             // Trocar de proposta remonta a tela: o documento impresso e o
             // diálogo de revisão são estado DAQUELA proposta, não da tela.
@@ -366,7 +393,7 @@ function PropostasTab({
           />
       ) : (
         <ListaPropostas
-          propostas={propostas}
+          propostas={propostas.filter((p) => !p.aditivoObraId)}
           clientes={clientes}
           loading={loading}
           filtros={filtros}

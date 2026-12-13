@@ -274,6 +274,9 @@ type FornecedorRow = {
 }
 
 type PropostaRow = {
+  /** Orçamento de aditivo (20261213132143). */
+  aditivo_obra_id?: string | null;
+  aditivo_id?: string | null;
   id: string;
   numero: string;
   cliente_id: string;

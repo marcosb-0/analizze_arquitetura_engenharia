@@ -31,7 +31,7 @@ export function useObraAberta(): Projeto | undefined {
  */
 export function usePropostaAberta(): Proposta | undefined {
   const { propostaAberta } = useNavegacao();
-  const { propostas } = usePropostasDados();
+  const { todasPropostas: propostas } = usePropostasDados();
 
   return useMemo(
     () => (propostaAberta ? propostas.find((p) => p.id === propostaAberta) : undefined),

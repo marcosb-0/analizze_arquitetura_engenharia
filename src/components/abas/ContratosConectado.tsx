@@ -1,4 +1,5 @@
 import { lazy, useCallback, useMemo } from 'react';
+import type { Contrato } from '../../types';
 import { useNavegacao } from '../../contexts/NavegacaoContext';
 import {
   useClientesDados,
@@ -6,6 +7,7 @@ import {
   useEmpresaConfigDados,
   useModelosTextoDados,
   useProjetosDados,
+  usePropostasDados,
 } from '../../contexts/DadosContext';
 
 const ContratosTab = lazy(() => import('../ContratosTab'));
@@ -33,6 +35,31 @@ export default function ContratosConectado() {
     modelos,
   } = useModelosTextoDados();
   const { navigateTab } = useNavegacao();
+  const { todasPropostas, handleAddProposta, handleUpdateModalidade } = usePropostasDados();
+  const aditivos = useMemo(() => todasPropostas.filter((p) => p.aditivoObraId), [todasPropostas]);
+  const abrirAditivo = useCallback((id: string) => navigateTab('propostas', id), [navigateTab]);
+  const fazerAditivo = useCallback(
+    async (contrato: Contrato, obraId: string) => {
+      // Herda o BDI da venda original.
+      const origem = todasPropostas.find((p) => p.id === contrato.propostaId);
+      const criada = await handleAddProposta({
+        id: crypto.randomUUID(),
+        clienteId: contrato.clienteId,
+        // Vira o motivo que o cliente lê; editável no orçamento.
+        descricao: `Serviços adicionais ao contrato ${contrato.numero}`,
+        valorManual: 0,
+        bdiPercentual: origem?.bdiPercentual ?? 0,
+        bdiComposicao: origem?.bdiComposicao,
+        dataValidade: '',
+        status: 'Elaboração',
+        aditivoObraId: obraId,
+      });
+      if (!criada) return;
+      if (origem?.modalidade) await handleUpdateModalidade(criada.id, origem.modalidade);
+      abrirAditivo(criada.id);
+    },
+    [todasPropostas, handleAddProposta, handleUpdateModalidade, abrirAditivo]
+  );
 
   const abrirObra = useCallback(
     (projetoId: string) => navigateTab('projetos', projetoId),
@@ -76,6 +103,9 @@ export default function ContratosConectado() {
       onAbrirObra={abrirObra}
       onIrParaPropostas={irParaPropostas}
       clausulasProps={clausulasProps}
+      aditivos={aditivos}
+      onFazerAditivo={fazerAditivo}
+      onAbrirAditivo={abrirAditivo}
     />
   );
 }

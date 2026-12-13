@@ -670,8 +670,18 @@ export function usePropostas(ativo = true) {
     }
   }, [aplicarSecoes, secoesDe, secoesProposta, toast]);
 
+  const carteira = useMemo(() => propostas.filter((p) => !p.aditivoObraId), [propostas]);
+
+  const vincularAditivo = useCallback(async (id: string, aditivoId: string) => {
+    await propostasService.vincularAditivo(id, aditivoId);
+    setPropostas((prev) => prev.map((p) => (p.id === id ? { ...p, aditivoId } : p)));
+  }, []);
+
   return useMemo(() => ({
-    propostas,
+    // `propostas` é a carteira de venda; os orçamentos de aditivo só em `todasPropostas`.
+    propostas: carteira,
+    todasPropostas: propostas,
+    vincularAditivo,
     itensProposta,
     gruposProposta,
     secoesProposta,
@@ -711,5 +721,5 @@ export function usePropostas(ativo = true) {
     handleCronogramaGrupo,
     handleExcluirGrupo,
     handleMoverItemParaGrupo,
-  }), [propostas, itensProposta, gruposProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleGerarLinkAceite, sincronizarRespostaDoCliente, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleCronogramaGrupo, handleExcluirGrupo, handleMoverItemParaGrupo]);
+  }), [carteira, vincularAditivo, propostas, itensProposta, gruposProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleGerarLinkAceite, sincronizarRespostaDoCliente, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleCronogramaGrupo, handleExcluirGrupo, handleMoverItemParaGrupo]);
 }
