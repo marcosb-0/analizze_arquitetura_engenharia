@@ -199,10 +199,9 @@ export function AcoesProvider({ children }: { children: ReactNode }) {
         `Contrato ${criado.numero} gerado.`,
         'As cláusulas vieram do descritivo negociado na proposta.'
       );
-      setActiveTab('contratos');
       return criado.id;
     },
-    [handleGerarDaProposta, toast, setActiveTab]
+    [handleGerarDaProposta, toast]
   );
 
   // A criação manual delega o projeto a `fn_criar_projeto_manual`, que hoje

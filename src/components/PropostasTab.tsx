@@ -32,6 +32,7 @@ import DetalheAditivo from './propostas/DetalheAditivo';
 import ModalNovaProposta from './propostas/ModalNovaProposta';
 import ModalEditarProposta, { EdicaoProposta } from './propostas/ModalEditarProposta';
 import ModalRejeicao from './propostas/ModalRejeicao';
+import type { AcoesContratoDaProposta } from './propostas/PassoContrato';
 import ModalAprovacao from './propostas/ModalAprovacao';
 import { PaginaAba } from './ui';
 import type { ModalidadeProposta } from '../lib/materiaisProposta';
@@ -92,6 +93,7 @@ interface PropostasTabProps {
   /** Os handlers do descritivo, agrupados — atravessam a aba sem serem lidos aqui. */
   descritivo: React.ComponentProps<typeof DetalheProposta>['descritivo'];
   onGerarContrato: (prop: Proposta) => Promise<string | null>;
+  acoesContrato: AcoesContratoDaProposta;
   onAbrirContratos: () => void;
   onVincularAditivo: (id: string, aditivoId: string) => Promise<void>;
 }
@@ -164,6 +166,7 @@ function PropostasTab({
   descritivo,
   onGerarContrato,
   onAbrirContratos,
+  acoesContrato,
   onVincularAditivo,
 }: PropostasTabProps) {
   const { toast, confirm } = useFeedback();
@@ -251,6 +254,11 @@ function PropostasTab({
   // Sem isto a proposta apareceria como "sem itens" durante a busca — e o
   // usuário poderia registrar uma revisão congelando um orçamento vazio.
   const detalheCarregando = !!selecionada && carregandoDetalhe === selecionada.id;
+
+  const [contratoGerado, setContratoGerado] = useState({ propostaId: '', vez: 0 });
+  const gerarContrato = async (prop: Proposta) => {
+    if (await onGerarContrato(prop)) setContratoGerado((c) => ({ propostaId: prop.id, vez: c.vez + 1 }));
+  };
 
   const mudarStatus = async (status: Proposta['status']) => {
     if (!selecionada) return;
@@ -388,8 +396,9 @@ function PropostasTab({
             onRemoveItem={onRemoveItemProposta}
             descritivo={descritivo}
             contrato={contratos.find((c) => c.propostaId === selecionada.id)}
-            onGerarContrato={() => void onGerarContrato(selecionada)}
-            onAbrirContrato={onAbrirContratos}
+            onGerarContrato={() => void gerarContrato(selecionada)}
+            acoesContrato={acoesContrato}
+            irAoContrato={contratoGerado.propostaId === selecionada.id ? contratoGerado.vez : 0}
           />
       ) : (
         <ListaPropostas
@@ -434,7 +443,7 @@ function PropostasTab({
         proposta={propostaParaAprovar}
         onFechar={() => setPropostaParaAprovar(null)}
         onAprovar={onUpdateStatus}
-        onGerarContrato={(p) => void onGerarContrato(p)}
+        onGerarContrato={(p) => void gerarContrato(p)}
       />
 
       {/* Assistente de conversão — revisa orçamento e cronograma antes de criar a obra */}

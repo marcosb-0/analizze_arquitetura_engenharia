@@ -80,7 +80,7 @@ export const DADOS_POR_ABA: Record<string, readonly string[]> = {
    * leitura de cada tabela condicionada à policy do papel. Ver
    * `indicadoresService`.
    *
-   * `contratos` entra pelo SELO DO MENU (os "Emitido" à espera de assinatura),
+   * `contratos` entra pelo SELO DO MENU (os "Emitido" à espera de assinatura, somados em Propostas),
    * o mesmo motivo de `tarefas`.
    */
   dashboard: ['clientes', 'propostas', 'projetos', 'resumoObras', 'funcionarios', 'tarefas', 'indicadores', 'contratos'],

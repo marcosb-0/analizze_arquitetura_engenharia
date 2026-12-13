@@ -50,6 +50,12 @@ describe('jornadaDaProposta', () => {
     expect(descritivoFoiTrabalhado([{ titulo: 'Escopo', corpo: 'meu texto' }], modelos)).toBe(true);
   });
 
+  it('minuta está no passo Contrato; emitido segue para a assinatura', () => {
+    const aprovada = { ...base, proposta: { status: 'Aprovada' as const, valorManual: 1, qtdSecoes: 1 } };
+    expect(atual(jornadaDaProposta({ ...aprovada, contrato: { status: 'Minuta' } }))).toBe('contrato');
+    expect(atual(jornadaDaProposta({ ...aprovada, contrato: { status: 'Emitido' } }))).toBe('assinatura');
+  });
+
   it('comercial termina no contrato assinado', () => {
     const aprovada = { ...base, proposta: { status: 'Aprovada' as const, valorManual: 1, qtdSecoes: 1 } };
     expect(comercialConcluido(jornadaDaProposta({ ...aprovada, contrato: { status: 'Emitido' } }))).toBe(false);

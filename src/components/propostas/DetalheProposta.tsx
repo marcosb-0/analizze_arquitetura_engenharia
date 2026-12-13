@@ -19,7 +19,7 @@ import {
 } from '../../types';
 import { NovoItemProposta } from '../../services/itensPropostaService';
 import { FiltroCatalogo } from '../../services/catalogoService';
-import { diasAte, formatarDataBR } from '../../lib/data';
+import { diasAte, formatarDataBR, hojeISO } from '../../lib/data';
 import { situacaoValidade } from '../../lib/validadeProposta';
 import ConfiancaPreco from '../ConfiancaPreco';
 import PropostaItens, { AcoesComposicaoProposta, AcoesGruposProposta } from '../PropostaItens';
@@ -38,6 +38,7 @@ import DatasProposta from './DatasProposta';
 import { hhDosGrupos, montarCronograma } from '../../lib/cronogramaProposta';
 import { itensPropostaService } from '../../services/itensPropostaService';
 import { mensagemDeErro } from '../../lib/erros';
+import PassoContrato, { type AcoesContratoDaProposta } from './PassoContrato';
 import { comercialConcluido, jornadaDaProposta, descritivoFoiTrabalhado, type PassoId } from '../../lib/jornadaProposta';
 import { Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
 
@@ -73,7 +74,9 @@ interface Props {
   onAbrirObra: (projetoId: string) => void;
   onIniciarConversao: () => void;
   onGerarContrato: () => void;
-  onAbrirContrato: () => void;
+  acoesContrato: AcoesContratoDaProposta;
+  /** Muda quando um contrato acaba de ser gerado: leva ao passo Contrato. */
+  irAoContrato: number;
   onAddRevision: (id: string, alteracoes: string, valor?: number) => Promise<boolean>;
   onUpdateBdi: (id: string, bdi: number, composicao?: ComposicaoBdi | null) => Promise<void>;
   onUpdateModalidade: (id: string, modalidade: ModalidadeProposta) => Promise<boolean>;
@@ -124,7 +127,8 @@ export default function DetalheProposta({
   onAbrirObra,
   onIniciarConversao,
   onGerarContrato,
-  onAbrirContrato,
+  acoesContrato,
+  irAoContrato,
   onAddRevision,
   onUpdateBdi,
   onUpdateModalidade,
@@ -142,6 +146,7 @@ export default function DetalheProposta({
   const [novaRevisao, setNovaRevisao] = useState(false);
   // O resumo não é um passo da jornada: fica de fora de `PassoId`.
   const [aba, setAba] = useState<'resumo' | PassoId>('resumo');
+  useEffect(() => { if (irAoContrato) setAba('contrato'); }, [irAoContrato]);
   // HH por item: a trilha e o cronograma leem a mesma conta. O erro só aparece no cronograma.
   const [hh, setHH] = useState<{ porItem: Record<string, number> | null; erro: string | null }>({ porItem: null, erro: null });
   useEffect(() => {
@@ -544,6 +549,63 @@ export default function DetalheProposta({
         )}
         {aba === 'contrato' && (
           <>
+            {contrato ? (
+              <PassoContrato
+                {...acoesContrato}
+                contrato={contrato}
+                modelos={modelos}
+                cliente={cliente}
+                obra={obra}
+                timbre={timbre}
+                onAbrirObra={onAbrirObra}
+                onGerarObra={onIniciarConversao}
+              />
+            ) : (
+              <Aviso
+                tom="neutro"
+                icone={<FileSignature size={14} />}
+                acoes={
+                  proposta.status === 'Aprovada' ? (
+                    <Button id={`generate-contract-btn-${proposta.id}`} tamanho="sm" onClick={onGerarContrato}>
+                      Gerar contrato
+                    </Button>
+                  ) : undefined
+                }
+              >
+                {proposta.status === 'Aprovada'
+                  ? 'Esta proposta ainda não tem contrato. As cláusulas nascem do descritivo já negociado aqui.'
+                  : 'O contrato é gerado depois que o cliente aprovar a proposta.'}
+              </Aviso>
+            )}
+
+            {/* Obra aberta antes da assinatura acontece; o caminho até ela não some. */}
+            {obra && !contrato && (
+              <Aviso
+                tom="neutro"
+                icone={<Sparkles size={14} />}
+                acoes={
+                  <Button variante="secundario" tamanho="sm" onClick={() => onAbrirObra(obra.id)}>
+                    Abrir obra <ArrowRight size={12} />
+                  </Button>
+                }
+              >
+                <span id="proposal-converted-banner" className="leading-relaxed">
+                  Convertida na obra <strong className="font-semibold">{obra.nome}</strong>. O orçamento desta
+                  proposta ficou congelado como registro do que foi vendido.
+                </span>
+              </Aviso>
+            )}
+            {contrato && (
+              <div className="flex justify-end">
+                <Button variante="secundario" onClick={() => setAba('assinatura')}>
+                  Próximo: assinatura <ArrowRight size={14} />
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+        {aba === 'assinatura' && (
+          <>
             {concluido ? (
               <Aviso
                 tom="positivo"
@@ -569,39 +631,22 @@ export default function DetalheProposta({
                 icone={<FileSignature size={14} />}
                 acoes={
                   contrato ? (
-                    <Button variante="secundario" tamanho="sm" onClick={onAbrirContrato}>
-                      Contrato {contrato.numero} <ArrowRight size={12} />
+                    <Button
+                      tamanho="sm"
+                      onClick={() => void acoesContrato.onMudarStatus(contrato.id, 'Assinado', contrato.dataAssinatura ? undefined : hojeISO())}
+                    >
+                      Marcar como assinado
                     </Button>
-                  ) : proposta.status === 'Aprovada' ? (
-                    <Button id={`generate-contract-btn-${proposta.id}`} tamanho="sm" onClick={onGerarContrato}>
-                      Gerar contrato
+                  ) : (
+                    <Button variante="secundario" tamanho="sm" onClick={() => setAba('contrato')}>
+                      Ir ao contrato
                     </Button>
-                  ) : undefined
+                  )
                 }
               >
                 {contrato
-                  ? `Contrato na situação "${contrato.status}". Marque a assinatura na aba Contratos.`
-                  : proposta.status === 'Aprovada'
-                    ? 'Esta proposta ainda não tem contrato. As cláusulas nascem do descritivo já negociado aqui.'
-                    : 'O contrato é gerado depois que o cliente aprovar a proposta.'}
-              </Aviso>
-            )}
-
-            {/* Obra aberta antes da assinatura acontece; o caminho até ela não some. */}
-            {obra && !concluido && (
-              <Aviso
-                tom="neutro"
-                icone={<Sparkles size={14} />}
-                acoes={
-                  <Button variante="secundario" tamanho="sm" onClick={() => onAbrirObra(obra.id)}>
-                    Abrir obra <ArrowRight size={12} />
-                  </Button>
-                }
-              >
-                <span id="proposal-converted-banner" className="leading-relaxed">
-                  Convertida na obra <strong className="font-semibold">{obra.nome}</strong>. O orçamento desta
-                  proposta ficou congelado como registro do que foi vendido.
-                </span>
+                  ? `Contrato ${contrato.numero} na situação "${contrato.status}". Marque quando as duas partes assinarem.`
+                  : 'Gere o contrato no passo anterior para registrar a assinatura.'}
               </Aviso>
             )}
           </>

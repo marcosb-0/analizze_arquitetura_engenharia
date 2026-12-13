@@ -38,10 +38,9 @@ export default function SidebarConectada() {
    * O que sobrou, e por quê:
    *
    * - **Tarefas**: o que está comigo e ainda não fechou.
-   * - **Propostas**: as que foram ao cliente e ainda não voltaram. É a fila do
-   *   funil comercial — quem a olha decide ligar para alguém.
-   * - **Contratos**: emitidos e ainda não assinados. É o passo entre o aceite
-   *   e a obra começar com valor contratado nos Indicadores.
+   * - **Propostas**: as que foram ao cliente e ainda não voltaram, mais os
+   *   contratos emitidos e não assinados. É a fila do funil comercial — quem a
+   *   olha decide ligar para alguém.
    * - **Medições da obra**: boletins aguardando aprovação NA OBRA ABERTA. É o
    *   gargalo do fluxo: enquanto o boletim não é aprovado, não vira avanço nem
    *   valor a faturar.
@@ -59,8 +58,8 @@ export default function SidebarConectada() {
   const counts = useMemo(
     () => ({
       tarefas: contarMinhasAbertas(tarefas, profile?.id),
-      propostas: propostas.filter((p) => p.status === 'Enviada').length,
-      contratos: contratos.filter((c) => c.status === 'Emitido').length,
+      // Enviadas sem resposta + contratos emitidos à espera de assinatura (moram na proposta).
+      propostas: propostas.filter((p) => p.status === 'Enviada').length + contratos.filter((c) => c.status === 'Emitido').length,
       // Prefixo `obra:` porque a chave indexa o menu, e `medicoes` do console é
       // outro destino que o `documentos`/`equipe` da empresa — sem o prefixo, o
       // selo da obra apareceria no item global de mesmo nome.

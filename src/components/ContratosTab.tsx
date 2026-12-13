@@ -39,14 +39,8 @@ interface ContratosTabProps {
 }
 
 /**
- * A aba Contratos. Mesma geometria da de Propostas: lista à esquerda, detalhe à
- * direita, uma seleção por vez.
- *
- * Aba própria, e não uma sub-seção da proposta, mesmo agora que todo contrato
- * vem de uma: o que ela responde é "o que está assinado?" — uma pergunta sobre
- * a carteira inteira, com quatro situações e prazos de assinatura, que a tela
- * de uma proposta por vez não responde. O que a aba NÃO faz é criar contrato;
- * isso é do painel da proposta aprovada, e daí a ausência de um "Novo".
+ * A aba Contratos: a carteira do que está FECHADO (assinado ou encerrado), com
+ * obra e aditivos. O contrato em preparação mora no passo Contrato da proposta.
  */
 function ContratosTab({
   contratos,
@@ -73,9 +67,11 @@ function ContratosTab({
   const [editando, setEditando] = useState(false);
   const [gerandoObra, setGerandoObra] = useState<string | null>(null);
 
+  // Só os fechados: minuta e emitido são trabalhados no passo Contrato da proposta.
+  const fechados = useMemo(() => contratos.filter((c) => c.status === 'Assinado' || c.status === 'Encerrado'), [contratos]);
   const selecionado = useMemo(
-    () => contratos.find((c) => c.id === selecionadoId) ?? contratos[0],
-    [contratos, selecionadoId]
+    () => fechados.find((c) => c.id === selecionadoId) ?? fechados[0],
+    [fechados, selecionadoId]
   );
 
   // Mesma forma de PropostasTab: o efeito depende só do id, e nunca do array
@@ -116,9 +112,9 @@ function ContratosTab({
       id="contratos-tab"
       className="grid grid-cols-1 lg:grid-cols-[minmax(320px,380px)_1fr] 2xl:grid-cols-[minmax(360px,440px)_1fr] gap-4 items-start"
     >
-      <CabecalhoPagina className="col-span-full mb-2" titulo="Contratos" descricao="Contratos nascem de propostas aceitas e herdam o descritivo delas." />
+      <CabecalhoPagina className="col-span-full mb-2" titulo="Contratos" descricao="Contratos assinados. Até a assinatura, o contrato fica na proposta." />
       <ListaContratos
-        contratos={contratos}
+        contratos={fechados}
         clientes={clientes}
         loading={loading}
         selecionadoId={selecionado?.id}
@@ -160,8 +156,8 @@ function ContratosTab({
           !loading && (
             <div className="flex-1 flex items-center justify-center p-8 text-center">
               <Typography type="body-sm" color="muted" className="max-w-sm leading-relaxed">
-                Selecione um contrato à esquerda. Para criar um novo, abra a proposta aprovada que
-                o originou e gere o contrato por lá.
+                O contrato aparece aqui depois de assinado. Até lá, ele é preparado no passo
+                Contrato da proposta aprovada.
               </Typography>
             </div>
           )

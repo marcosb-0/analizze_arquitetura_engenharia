@@ -25,8 +25,6 @@ const TODOS = '__todos__';
 /** A fileira de filtro, na ordem do ciclo de vida — não na alfabética. */
 const SITUACOES: readonly (StatusContrato | typeof TODOS)[] = [
   TODOS,
-  'Minuta',
-  'Emitido',
   'Assinado',
   'Encerrado',
 ];
@@ -83,9 +81,9 @@ export default function ListaContratos({
             tamanho="sm"
             variante="secundario"
             onClick={onIrParaPropostas}
-            title="O contrato é gerado no painel de uma proposta aprovada"
+            title="O contrato é preparado na proposta e aparece aqui depois de assinado"
           >
-            <span>Gerar de uma proposta</span>
+            <span>Ver propostas</span>
             <ArrowUpRight size={12} />
           </Button>
         </div>
@@ -128,9 +126,9 @@ export default function ListaContratos({
           carregandoLabel="Carregando contratos..."
           vazio={{
             icon: FileSignature,
-            title: 'Nenhum contrato ainda',
+            title: 'Nenhum contrato assinado ainda',
             description:
-              'O contrato nasce da proposta: primeiro ela vai ao cliente, e depois do aceite o contrato é gerado no painel dela, já com o descritivo negociado virando cláusula.',
+              'O contrato é gerado e emitido no passo Contrato da proposta aprovada. Depois de assinado, aparece aqui.',
             actionLabel: 'Ver propostas',
             onAction: onIrParaPropostas,
           }}

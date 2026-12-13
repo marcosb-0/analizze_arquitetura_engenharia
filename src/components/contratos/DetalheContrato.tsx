@@ -59,7 +59,7 @@ export default function DetalheContrato({
   const bloqueado = contrato.status === 'Assinado' || contrato.status === 'Encerrado';
   const motivoBloqueio = bloqueado
     ? contrato.status === 'Assinado'
-      ? 'Contrato assinado. As cláusulas ficam congeladas como registro do que foi acordado — para alterá-las, volte a situação para Minuta.'
+      ? 'Contrato assinado. As cláusulas ficam congeladas como registro do que foi acordado — para alterá-las, volte a situação para Minuta (o contrato volta para a proposta).'
       : 'Contrato encerrado. O texto fica preservado como histórico.'
     : undefined;
 

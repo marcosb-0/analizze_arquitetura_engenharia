@@ -1,7 +1,7 @@
 import type { Contrato, ModeloTexto, Proposta, SecaoProposta } from '../types';
 import { TITULO_MODALIDADE } from './materiaisProposta';
 
-export type PassoId = 'orcamento' | 'cronograma' | 'descritivo' | 'envio' | 'negociacao' | 'contrato';
+export type PassoId = 'orcamento' | 'cronograma' | 'descritivo' | 'envio' | 'negociacao' | 'contrato' | 'assinatura';
 export type SituacaoPasso = 'feito' | 'atual' | 'pendente' | 'encerrado';
 
 export interface Passo {
@@ -38,7 +38,9 @@ export function jornadaDaProposta({ proposta, qtdItens, descritivoTrabalhado, cr
     // Pelo status, e não pela data: revisar volta para Elaboração e pede reenvio.
     ['envio', 'Envio', jaEnviada],
     ['negociacao', 'Negociação', status === 'Aprovada'],
-    ['contrato', 'Contrato assinado', contrato?.status === 'Assinado' || contrato?.status === 'Encerrado'],
+    // Minuta é o texto que nasce sozinho do descritivo: só emitir conclui o passo.
+    ['contrato', 'Contrato', !!contrato && contrato.status !== 'Minuta'],
+    ['assinatura', 'Contrato assinado', contrato?.status === 'Assinado' || contrato?.status === 'Encerrado'],
   ];
   // O atual vem DEPOIS do último feito: um passo pulado lá atrás (ex.: cronograma
   // de proposta sem grupos) fica pendente, mas não prende o "em andamento".

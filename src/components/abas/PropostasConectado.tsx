@@ -65,7 +65,11 @@ export default function PropostasConectado() {
   const {
     modelos,
   } = useModelosTextoDados();
-  const { contratos } = useContratosDados();
+  const {
+    contratos, clausulas, carregandoDetalhe: carregandoContrato, carregarClausulas, handleUpdateContrato,
+    handleUpdateStatusContrato, handleDeleteContrato, handleAddClausula, handleInserirModeloNoContrato,
+    handleUpdateClausula, handleRemoveClausula, handleReordenarClausula,
+  } = useContratosDados();
   const { clientes } = useClientesDados();
   const { funcionarios } = useFuncionariosDados();
   const { projetos } = useProjetosDados();
@@ -156,8 +160,32 @@ export default function PropostasConectado() {
     [handleCriarGrupo, handleRenomearGrupo, handleExcluirGrupo, handleMoverItemParaGrupo, handleReordenarItem, handleReordenarGrupo, handleCronogramaGrupo]
   );
 
+  const clausulasProps = useMemo(
+    () => ({
+      onAdd: handleAddClausula,
+      onInserirModelo: handleInserirModeloNoContrato,
+      onUpdate: handleUpdateClausula,
+      onRemove: handleRemoveClausula,
+      onReordenar: handleReordenarClausula,
+    }),
+    [handleAddClausula, handleInserirModeloNoContrato, handleUpdateClausula, handleRemoveClausula, handleReordenarClausula]
+  );
+  const acoesContrato = useMemo(
+    () => ({
+      clausulas,
+      carregandoDetalhe: carregandoContrato,
+      carregarClausulas,
+      onUpdateContrato: handleUpdateContrato,
+      onMudarStatus: handleUpdateStatusContrato,
+      onDeleteContrato: handleDeleteContrato,
+      clausulasProps,
+    }),
+    [clausulas, carregandoContrato, carregarClausulas, handleUpdateContrato, handleUpdateStatusContrato, handleDeleteContrato, clausulasProps]
+  );
+
   return (
     <PropostasTab
+      acoesContrato={acoesContrato}
       propostas={propostas}
       itensProposta={itensProposta}
       gruposProposta={gruposProposta}
