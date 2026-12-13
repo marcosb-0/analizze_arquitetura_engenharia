@@ -115,6 +115,12 @@ Migração `20261213210002_travas_contrato_assinado_proposta_aceita.sql`, aplica
 - **S3 continua aberto.**
 - Os arquivos de `supabase/tests/` não foram rodados depois da migração (não há `psql` neste ambiente).
 
+Migração `20261213225802_duplicacao_completa_e_trava_proposta_enviada.sql` (também aplicada):
+
+- **P1 e P2 fechados:** duplicar leva composição, cronograma dos grupos, apresentação e "BDI visível". A cópia bateu com a origem em valor, preço, pesos, composição e grupo.
+- **E1 fechado:** fora de Elaboração o banco recusa mudar itens, composição, grupos, descritivo e dados da proposta; a tela trava também a Enviada. Para mudar, "Revisar", que revoga o link. Orçamento de aditivo fica fora da trava. A migração `20261213230657_trava_valor_da_proposta.sql` trava também o valor, que o registro de revisão ainda gravava em proposta sem item.
+- **P5 em parte:** o conteúdo está travado; as transições de status continuam livres no banco (P6 também aberto).
+
 ## 6. Fora do escopo
 
 Aditivos, conversão em obra em si, financeiro, e o teste das telas logado. O verificador do Supabase também aponta `fn_encargos_totais` executável por anônimo, fora deste fluxo.

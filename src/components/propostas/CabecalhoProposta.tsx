@@ -10,7 +10,7 @@ interface Props {
   onVoltar: () => void;
   /** Convertida em obra: não pode mais ser excluída. */
   convertida: boolean;
-  /** Convertida, aprovada ou rejeitada — orçamento e cabeçalho ficam travados. */
+  /** Fora de Elaboração ou convertida — orçamento e cabeçalho ficam travados. */
   bloqueado: boolean;
   motivoBloqueio?: string;
   duplicando: boolean;

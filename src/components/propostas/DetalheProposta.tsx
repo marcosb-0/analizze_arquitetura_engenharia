@@ -179,17 +179,19 @@ export default function DetalheProposta({
   /**
    * Uma proposta que já virou obra é o documento que originou um contrato em
    * execução: mexer nos itens, no BDI ou no status mudaria retroativamente o
-   * valor de venda de uma obra em andamento. Rejeitada e aprovada também param
-   * de aceitar edição — a aprovada ainda pode ser reaberta pelo status.
+   * valor de venda de uma obra em andamento. Fora de Elaboração o banco também
+   * recusa: o que foi enviado só muda revisando, o que revoga o link.
    */
-  const bloqueado = convertida || proposta.status === 'Rejeitada' || proposta.status === 'Aprovada';
+  const bloqueado = convertida || proposta.status !== 'Elaboração';
   const motivoBloqueio = convertida
     ? `Proposta já convertida na obra "${obra.nome}". O orçamento ficou congelado como registro do que foi vendido.`
     : proposta.status === 'Aprovada'
       ? 'Proposta aprovada pelo cliente. Para mudar o orçamento, use Revisar proposta no passo Negociação.'
       : proposta.status === 'Rejeitada'
         ? 'Negociação encerrada. Para retomar, use Reabrir negociação no passo Negociação.'
-        : undefined;
+        : proposta.status === 'Enviada'
+          ? 'Proposta enviada ao cliente. Para mudar, use Revisar proposta no passo Negociação.'
+          : undefined;
 
   /**
    * O que ainda falta para a proposta poder ir ao cliente. Só o que impede um
