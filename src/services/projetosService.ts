@@ -7,6 +7,7 @@ function fromRow(
     id: string; nome: string; cliente_id: string; proposta_id: string | null; responsavel_interno_id: string | null;
     endereco_obra: string | null; data_inicio: string | null; data_fim: string | null; situacao: Projeto['situacao'];
     codigo: string; tipo_obra: Projeto['tipoObra'] | null; area_m2: number | string | null;
+    categoria_obra: Projeto['categoriaObra'] | null;
     data_inicio_real: string | null; data_fim_real: string | null;
   },
   responsavelNome: string
@@ -24,6 +25,7 @@ function fromRow(
     situacao: row.situacao,
     codigo: row.codigo,
     tipoObra: row.tipo_obra ?? undefined,
+    categoriaObra: row.categoria_obra ?? undefined,
     // numeric volta como texto do PostgREST.
     areaM2: row.area_m2 == null ? undefined : Number(row.area_m2),
     dataInicioReal: row.data_inicio_real ?? undefined,
@@ -69,6 +71,7 @@ export const projetosService = {
       data_fim?: string | null;
       tipo_obra?: NonNullable<Projeto['tipoObra']> | null;
       area_m2?: number | null;
+      categoria_obra?: NonNullable<Projeto['categoriaObra']> | null;
       data_inicio_real?: string | null;
       data_fim_real?: string | null;
     } = {};
@@ -79,6 +82,7 @@ export const projetosService = {
     if (patch.dataInicio !== undefined) payload.data_inicio = patch.dataInicio || null;
     if (patch.dataFim !== undefined) payload.data_fim = patch.dataFim || null;
     if (patch.tipoObra !== undefined) payload.tipo_obra = patch.tipoObra || null;
+    if (patch.categoriaObra !== undefined) payload.categoria_obra = patch.categoriaObra || null;
     if (patch.areaM2 !== undefined) payload.area_m2 = patch.areaM2;
     if (patch.dataInicioReal !== undefined) payload.data_inicio_real = patch.dataInicioReal || null;
     if (patch.dataFimReal !== undefined) payload.data_fim_real = patch.dataFimReal || null;

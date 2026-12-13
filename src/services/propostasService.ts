@@ -18,6 +18,7 @@ function fromRow(row: {
   modalidade?: Proposta['modalidade'] | null; valor_itens_completo?: number;
   aditivo_obra_id?: string | null; aditivo_id?: string | null;
   tipo_obra?: Proposta['tipoObra'] | null; endereco_obra?: string | null; area_m2?: number | string | null;
+  categoria_obra?: Proposta['categoriaObra'] | null; nome_obra?: string | null; endereco_obra_partes?: unknown;
 }, revisoes: RevisaoProposta[]): Proposta {
   return {
     id: row.id,
@@ -49,6 +50,9 @@ function fromRow(row: {
     tipoObra: row.tipo_obra ?? undefined,
     enderecoObra: row.endereco_obra ?? undefined,
     areaM2: row.area_m2 == null ? undefined : Number(row.area_m2),
+    categoriaObra: row.categoria_obra ?? undefined,
+    nomeObra: row.nome_obra ?? undefined,
+    enderecoObraPartes: (row.endereco_obra_partes ?? undefined) as Proposta['enderecoObraPartes'],
     aditivoObraId: row.aditivo_obra_id ?? undefined,
     aditivoId: row.aditivo_id ?? undefined,
   };
@@ -129,6 +133,9 @@ export const propostasService = {
         ...(proposta.tipoObra && { tipo_obra: proposta.tipoObra }),
         ...(proposta.enderecoObra && { endereco_obra: proposta.enderecoObra }),
         ...(proposta.areaM2 && { area_m2: proposta.areaM2 }),
+        ...(proposta.categoriaObra && { categoria_obra: proposta.categoriaObra }),
+        ...(proposta.nomeObra && { nome_obra: proposta.nomeObra }),
+        ...(proposta.enderecoObraPartes && { endereco_obra_partes: { ...proposta.enderecoObraPartes } }),
         ...(proposta.aditivoObraId && { aditivo_obra_id: proposta.aditivoObraId }),
       })
       .select()
@@ -163,6 +170,9 @@ export const propostasService = {
     tipoObra?: Proposta['tipoObra'] | null;
     enderecoObra?: string | null;
     areaM2?: number | null;
+    categoriaObra?: Proposta['categoriaObra'] | null;
+    nomeObra?: string | null;
+    enderecoObraPartes?: Proposta['enderecoObraPartes'] | null;
   }): Promise<Proposta> {
     const { data: alteradas, error } = await supabase
       .from('propostas')
@@ -176,6 +186,9 @@ export const propostasService = {
         ...(patch.tipoObra !== undefined && { tipo_obra: patch.tipoObra }),
         ...(patch.enderecoObra !== undefined && { endereco_obra: patch.enderecoObra }),
         ...(patch.areaM2 !== undefined && { area_m2: patch.areaM2 }),
+        ...(patch.categoriaObra !== undefined && { categoria_obra: patch.categoriaObra }),
+        ...(patch.nomeObra !== undefined && { nome_obra: patch.nomeObra }),
+        ...(patch.enderecoObraPartes !== undefined && { endereco_obra_partes: patch.enderecoObraPartes && { ...patch.enderecoObraPartes } }),
       })
       .eq('id', id)
       .select('id');

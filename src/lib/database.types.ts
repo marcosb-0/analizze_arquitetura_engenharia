@@ -275,7 +275,10 @@ type FornecedorRow = {
 
 type PropostaRow = {
   /** Dados da obra informados na proposta (20261213144346). */
-  tipo_obra?: 'Residencial' | 'Comercial' | 'Industrial' | 'Reforma' | 'Infraestrutura' | 'Outro' | null;
+  tipo_obra?: 'Obra nova' | 'Reforma' | 'Ampliação' | 'Retrofit' | 'Manutenção' | 'Restauração' | 'Demolição' | 'Adequação' | 'Infraestrutura' | 'Urbanização' | null;
+  categoria_obra?: 'Residencial' | 'Comercial' | 'Industrial' | 'Institucional' | 'Infraestrutura' | 'Outro' | null;
+  nome_obra?: string | null;
+  endereco_obra_partes?: Record<string, string> | null;
   endereco_obra?: string | null;
   area_m2?: number | null;
   /** Orçamento de aditivo (20261213132143). */
@@ -908,7 +911,8 @@ type ProjetoRow = {
   data_fim: string | null;
   situacao: 'Planejamento' | 'Em Execução' | 'Pausado' | 'Finalizado';
   codigo: string;
-  tipo_obra: 'Residencial' | 'Comercial' | 'Industrial' | 'Reforma' | 'Infraestrutura' | 'Outro' | null;
+  tipo_obra: 'Obra nova' | 'Reforma' | 'Ampliação' | 'Retrofit' | 'Manutenção' | 'Restauração' | 'Demolição' | 'Adequação' | 'Infraestrutura' | 'Urbanização' | null;
+  categoria_obra: 'Residencial' | 'Comercial' | 'Industrial' | 'Institucional' | 'Infraestrutura' | 'Outro' | null;
   area_m2: number | null;
   data_inicio_real: string | null;
   data_fim_real: string | null;

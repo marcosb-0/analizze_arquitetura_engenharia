@@ -241,7 +241,10 @@ export interface Proposta {
    */
   bdiVisivelPdf: boolean;
   tipoObra?: TipoObra;
+  categoriaObra?: CategoriaObra;
+  nomeObra?: string;
   enderecoObra?: string;
+  enderecoObraPartes?: EnderecoObra;
   areaM2?: number;
   /** Preenchido = orçamento de aditivo desta obra, fora da carteira. */
   aditivoObraId?: string;
@@ -484,8 +487,33 @@ export interface Fornecedor {
 
 export type SituacaoProjeto = 'Planejamento' | 'Em Execução' | 'Pausado' | 'Finalizado';
 
-export const TIPOS_OBRA = ['Residencial', 'Comercial', 'Industrial', 'Reforma', 'Infraestrutura', 'Outro'] as const;
-export type TipoObra = (typeof TIPOS_OBRA)[number];
+/** O que se faz na obra, com a explicação que aparece sob o campo. */
+export const TIPOS_OBRA = [
+  ['Obra nova', 'Construção de uma edificação do zero.'],
+  ['Reforma', 'Modificação ou renovação de uma estrutura existente.'],
+  ['Ampliação', 'Aumento da área construída existente.'],
+  ['Retrofit', 'Modernização e atualização de uma edificação.'],
+  ['Manutenção', 'Serviços para conservação e funcionamento da edificação.'],
+  ['Restauração', 'Recuperação das características originais de uma construção.'],
+  ['Demolição', 'Desmonte parcial ou total de uma edificação.'],
+  ['Adequação', 'Adaptação de espaços para novas necessidades ou normas.'],
+  ['Infraestrutura', 'Pavimentação, drenagem, redes, terraplenagem etc.'],
+  ['Urbanização', 'Praças, calçadas, parques e espaços públicos.'],
+] as const;
+export type TipoObra = (typeof TIPOS_OBRA)[number][0];
+export const CATEGORIAS_OBRA = ['Residencial', 'Comercial', 'Industrial', 'Institucional', 'Infraestrutura', 'Outro'] as const;
+export type CategoriaObra = (typeof CATEGORIAS_OBRA)[number];
+export interface EnderecoObra {
+  /** Rua, Avenida… */
+  tipo: '' | 'Rua' | 'Avenida' | 'Travessa' | 'Alameda' | 'Praça' | 'Largo' | 'Estrada' | 'Rodovia' | 'Viela' | 'Outro';
+  logradouro: string;
+  numero: string;
+  complemento: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
+  cep: string;
+}
 
 export interface Projeto {
   id: string;
@@ -501,6 +529,7 @@ export interface Projeto {
   dataFim: string;
   situacao: SituacaoProjeto;
   tipoObra?: TipoObra;
+  categoriaObra?: CategoriaObra;
   areaM2?: number;
   dataInicioReal?: string;
   dataFimReal?: string;
@@ -519,6 +548,7 @@ export interface EdicaoObra {
   dataFim?: string;
   /** '' / null limpa o campo. */
   tipoObra?: TipoObra | '';
+  categoriaObra?: CategoriaObra | '';
   areaM2?: number | null;
   dataInicioReal?: string;
   dataFimReal?: string;

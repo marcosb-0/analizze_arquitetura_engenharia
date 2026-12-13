@@ -222,7 +222,7 @@ export default function ConverterObraWizard({ proposta, itensProposta, gruposPro
   const [error, setError] = useState<string | null>(null);
   const { erros, validar, limparErro, areaRef } = useValidacao<CampoWizard>();
 
-  const [nome, setNome] = useState(`Obra: ${proposta.descricao}`);
+  const [nome, setNome] = useState(proposta.nomeObra ?? `Obra: ${proposta.descricao}`);
   const [endereco, setEndereco] = useState(proposta.enderecoObra ?? cliente?.endereco ?? '');
   const [dataInicio, setDataInicio] = useState(today);
   // O prazo vendido manda na entrega; 180 dias só quando a proposta não tem prazo.

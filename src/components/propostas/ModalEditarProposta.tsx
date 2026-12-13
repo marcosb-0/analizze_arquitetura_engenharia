@@ -6,6 +6,7 @@ import { Button, Field, Input, Modal, Select, Textarea } from '../ui';
 import { useValidacao } from '../../hooks/useValidacao';
 import { foraDaFaixa, naoEscolhido, vazio } from '../../lib/validacao';
 import CamposObra, { DadosObra, lerArea } from './CamposObra';
+import { ENDERECO_VAZIO, comporEndereco } from '../../lib/enderecoObra';
 
 /** O que a edição do cabeçalho comercial pode mudar. */
 export type EdicaoProposta = {
@@ -18,6 +19,9 @@ export type EdicaoProposta = {
   tipoObra?: Proposta['tipoObra'] | null;
   enderecoObra?: string | null;
   areaM2?: number | null;
+  categoriaObra?: Proposta['categoriaObra'] | null;
+  nomeObra?: string | null;
+  enderecoObraPartes?: Proposta['enderecoObraPartes'] | null;
 };
 
 interface Props {
@@ -45,7 +49,7 @@ export default function ModalEditarProposta({ proposta, onFechar, ...resto }: Pr
       onClose={onFechar}
       title="Editar proposta"
       description={proposta?.numero}
-      size="md"
+      size="xl"
       bloqueado={salvando}
     >
       {proposta && (
@@ -86,7 +90,10 @@ function Formulario({
   const [validade, setValidade] = useState(proposta.dataValidade || '');
   const [obra, setObra] = useState<DadosObra>({
     tipoObra: proposta.tipoObra ?? '',
-    enderecoObra: proposta.enderecoObra ?? '',
+    categoriaObra: proposta.categoriaObra ?? '',
+    nomeObra: proposta.nomeObra ?? '',
+    // Endereço gravado só como texto entra no logradouro, para salvar não apagá-lo.
+    endereco: { ...ENDERECO_VAZIO, ...(proposta.enderecoObraPartes ?? { logradouro: proposta.enderecoObra ?? '' }) },
     areaM2: proposta.areaM2 ? String(proposta.areaM2).replace('.', ',') : '',
   });
 
@@ -99,7 +106,7 @@ function Formulario({
     if (
       !validar([
         { campo: 'cliente', invalido: naoEscolhido(clienteId), erro: 'Escolha o cliente solicitante.' },
-        { campo: 'descricao', invalido: vazio(descricao), erro: 'Descreva o escopo da proposta.' },
+        { campo: 'descricao', invalido: vazio(descricao) && vazio(obra.nomeObra), erro: 'Informe a descrição ou o nome da obra.' },
         {
           campo: 'valor',
           invalido: Number.isNaN(valorNumero) || valorNumero < 0,
@@ -124,13 +131,16 @@ function Formulario({
     setSalvando(true);
     const ok = await onSalvar(proposta.id, {
       clienteId,
-      descricao: descricao.trim(),
+      descricao: descricao.trim() || obra.nomeObra.trim(),
       valorManual: valorNumero,
       bdiPercentual: bdiNumero,
       prazoExecucaoDias: dias,
       dataValidade: validade,
       tipoObra: obra.tipoObra || null,
-      enderecoObra: obra.enderecoObra.trim() || null,
+      categoriaObra: obra.categoriaObra || null,
+      nomeObra: obra.nomeObra.trim() || null,
+      enderecoObra: comporEndereco(obra.endereco) || null,
+      enderecoObraPartes: comporEndereco(obra.endereco) ? obra.endereco : null,
       areaM2: lerArea(obra.areaM2) ?? null,
     });
     setSalvando(false);
@@ -146,7 +156,7 @@ function Formulario({
   };
 
   return (
-    <form ref={areaRef as React.RefObject<HTMLFormElement>} onSubmit={submeter} className="p-4 space-y-4 text-left overflow-y-auto">
+    <form ref={areaRef as React.RefObject<HTMLFormElement>} onSubmit={submeter} className="p-4 space-y-4 text-left overflow-y-auto flex-1 min-h-0">
       <Field id="edit-prop-cliente" label="Cliente Solicitante" erro={erros.cliente} required>
         {(props) => (
           <Select
@@ -164,7 +174,7 @@ function Formulario({
         )}
       </Field>
 
-      <Field id="edit-prop-desc" label="Descrição Técnica / Escopo" erro={erros.descricao} required>
+      <Field id="edit-prop-desc" label="Descrição (opcional)" erro={erros.descricao}>
         {(props) => (
           <Textarea
             {...props}

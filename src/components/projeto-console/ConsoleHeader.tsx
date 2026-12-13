@@ -45,6 +45,7 @@ export default function ConsoleHeader({
             </span>
             {projeto.codigo && <span className="font-mono text-xs font-semibold text-slate-500">{projeto.codigo}</span>}
             {projeto.tipoObra && <span>{projeto.tipoObra}</span>}
+            {projeto.categoriaObra && <span>{projeto.categoriaObra}</span>}
             {projeto.areaM2 != null && <span>{projeto.areaM2.toLocaleString('pt-BR')} m²</span>}
           </div>
         </div>

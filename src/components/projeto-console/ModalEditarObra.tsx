@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pencil } from 'lucide-react';
-import { Cliente, EdicaoObra, Funcionario, Projeto, TIPOS_OBRA, TipoObra } from '../../types';
+import { Cliente, EdicaoObra, Funcionario, Projeto, TIPOS_OBRA, TipoObra, CATEGORIAS_OBRA, CategoriaObra } from '../../types';
 import { useFeedback } from '../FeedbackContext';
 import Spinner from '../Spinner';
 import { Button, Field, Input, Modal, Select, Typography } from '../ui';
@@ -56,6 +56,7 @@ function Formulario({
   const [inicio, setInicio] = useState(projeto.dataInicio);
   const [fim, setFim] = useState(projeto.dataFim);
   const [tipo, setTipo] = useState<TipoObra | ''>(projeto.tipoObra ?? '');
+  const [categoria, setCategoria] = useState<CategoriaObra | ''>(projeto.categoriaObra ?? '');
   const [area, setArea] = useState(projeto.areaM2 != null ? String(projeto.areaM2).replace('.', ',') : '');
   const [inicioReal, setInicioReal] = useState(projeto.dataInicioReal ?? '');
   const [fimReal, setFimReal] = useState(projeto.dataFimReal ?? '');
@@ -82,6 +83,7 @@ function Formulario({
       dataInicio: inicio,
       dataFim: fim,
       tipoObra: tipo,
+      categoriaObra: categoria,
       areaM2: vazio(area) ? null : lerDecimal(area),
       dataInicioReal: inicioReal,
       dataFimReal: fimReal,
@@ -183,7 +185,15 @@ function Formulario({
           {(props) => (
             <Select {...props} disabled={salvando} value={tipo} onChange={(e) => setTipo(e.target.value as TipoObra | '')}>
               <option value="">Não informado</option>
-              {TIPOS_OBRA.map((t) => <option key={t} value={t}>{t}</option>)}
+              {TIPOS_OBRA.map(([t]) => <option key={t} value={t}>{t}</option>)}
+            </Select>
+          )}
+        </Field>
+        <Field id="edit-obra-categoria" label="Categoria">
+          {(props) => (
+            <Select {...props} disabled={salvando} value={categoria} onChange={(e) => setCategoria(e.target.value as CategoriaObra | '')}>
+              <option value="">Não informada</option>
+              {CATEGORIAS_OBRA.map((t) => <option key={t} value={t}>{t}</option>)}
             </Select>
           )}
         </Field>

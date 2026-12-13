@@ -5,7 +5,8 @@ import { useFeedback } from '../FeedbackContext';
 import { useEmpresaConfigDados } from '../../contexts/DadosContext';
 import Spinner from '../Spinner';
 import { Aviso, Button, Field, Modal, Textarea, Busca } from '../ui';
-import CamposObra, { DadosObra, lerArea } from './CamposObra';
+import CamposObra, { DadosObra, OBRA_VAZIA, lerArea } from './CamposObra';
+import { comporEndereco } from '../../lib/enderecoObra';
 import { useValidacao } from '../../hooks/useValidacao';
 import { naoEscolhido, vazio } from '../../lib/validacao';
 
@@ -34,7 +35,7 @@ export default function ModalNovaProposta({ aberto, onFechar, ...resto }: Props)
 }
 
 /**
- * Criar uma proposta pede o que se sabe na abertura: para quem, do quê e onde.
+ * Criar uma proposta pede o que se sabe na abertura: para quem, qual obra e onde.
  *
  * Valor, BDI, prazo e validade saíram daqui porque não se sabem no instante em
  * que a proposta nasce — são o resultado de montar o orçamento. Exigi-los na
@@ -55,11 +56,11 @@ function Formulario({
 }) {
   const { toast } = useFeedback();
   const { empresa } = useEmpresaConfigDados();
-  const { erros, validar, limparErro, areaRef } = useValidacao<'cliente' | 'descricao' | 'area'>();
+  const { erros, validar, limparErro, areaRef } = useValidacao<'cliente' | 'nome' | 'area'>();
   const [clienteId, setClienteId] = useState('');
   const [descricao, setDescricao] = useState('');
 
-  const [obra, setObra] = useState<DadosObra>({ tipoObra: '', enderecoObra: '', areaM2: '' });
+  const [obra, setObra] = useState<DadosObra>(OBRA_VAZIA);
   const cliente = clientes.find((c) => c.id === clienteId);
 
   const submeter = async (e: React.FormEvent) => {
@@ -67,7 +68,7 @@ function Formulario({
     if (
       !validar([
         { campo: 'cliente', invalido: naoEscolhido(clienteId), erro: 'Escolha o cliente da proposta.' },
-        { campo: 'descricao', invalido: vazio(descricao), erro: 'Descreva o escopo da obra.' },
+        { campo: 'nome', invalido: vazio(obra.nomeObra), erro: 'Dê um nome à obra.' },
         { campo: 'area', invalido: lerArea(obra.areaM2) === null, erro: 'Área maior que zero, ou em branco.' },
       ])
     ) return;
@@ -81,9 +82,13 @@ function Formulario({
       id: crypto.randomUUID(),
       clienteId,
       tipoObra: obra.tipoObra || undefined,
-      enderecoObra: obra.enderecoObra.trim() || undefined,
+      categoriaObra: obra.categoriaObra || undefined,
+      nomeObra: obra.nomeObra.trim(),
+      enderecoObra: comporEndereco(obra.endereco) || undefined,
+      enderecoObraPartes: comporEndereco(obra.endereco) ? obra.endereco : undefined,
       areaM2: lerArea(obra.areaM2) ?? undefined,
-      descricao: descricao.trim(),
+      // A descrição é o título da proposta nas listas; em branco, vale o nome da obra.
+      descricao: descricao.trim() || obra.nomeObra.trim(),
       // Nasce zerada: sem itens e sem valor digitado, a proposta vale zero — e
       // um zero visível é mais honesto do que um palpite pedido no cadastro.
       valorManual: 0,
@@ -109,7 +114,7 @@ function Formulario({
   };
 
   return (
-    <form ref={areaRef as React.RefObject<HTMLFormElement>} onSubmit={submeter} className="p-4 space-y-4 text-left overflow-y-auto">
+    <form ref={areaRef as React.RefObject<HTMLFormElement>} onSubmit={submeter} className="p-4 space-y-4 text-left overflow-y-auto flex-1 min-h-0">
       {clientes.length === 0 ? (
         // Sem cliente não existe proposta.
         <Aviso tom="atencao" icone={<AlertCircle size={14} />}>
@@ -134,26 +139,28 @@ function Formulario({
         </Field>
       )}
 
-      <Field id="add-prop-desc" label="Descrição Técnico / Escopo da Obra" erro={erros.descricao} required>
+      <CamposObra
+        valor={obra}
+        onChange={(patch) => { setObra((o) => ({ ...o, ...patch })); limparErro('area'); limparErro('nome'); }}
+        cliente={cliente}
+        erroNome={erros.nome}
+        erroArea={erros.area}
+        nomeObrigatorio
+        disabled={salvando}
+      />
+
+      <Field id="add-prop-desc" label="Descrição (opcional)">
         {(props) => (
           <Textarea
             {...props}
             disabled={salvando}
             placeholder="Ex: Execução de drywall acústico, fiação de 220V e pintura geral"
             value={descricao}
-            onChange={(e) => { setDescricao(e.target.value); limparErro('descricao'); }}
+            onChange={(e) => { setDescricao(e.target.value); }}
             rows={3}
           />
         )}
       </Field>
-
-      <CamposObra
-        valor={obra}
-        onChange={(patch) => { setObra((o) => ({ ...o, ...patch })); limparErro('area'); }}
-        cliente={cliente}
-        erroArea={erros.area}
-        disabled={salvando}
-      />
 
       <div className="pt-4 border-t border-slate-200 flex justify-end gap-2 shrink-0">
         <Button variante="fantasma" disabled={salvando} onClick={onFechar}>
