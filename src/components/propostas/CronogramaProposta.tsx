@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useState } from 'react';
 import { CalendarRange } from 'lucide-react';
 import { GrupoProposta, ItemProposta } from '../../types';
-import { DIAS_TRABALHO_SEMANA, ehAtividade, hhDosGrupos, montarCronograma, type LinhaCronograma } from '../../lib/cronogramaProposta';
+import { DIAS_TRABALHO_SEMANA, ehAtividade, hhDosGrupos, montarCronograma } from '../../lib/cronogramaProposta';
 import { AcoesGruposProposta } from '../PropostaItens';
-import { Abas, Aviso, Chip, Input, PainelAba, PREENCHIMENTO, Secao, TableWrap, Td, Th, Typography } from '../ui';
+import { Abas, Aviso, Chip, Input, PainelAba, Secao, TableWrap, Td, Th, Typography } from '../ui';
+import GanttProposta from './GanttProposta';
 
 interface Props {
   /** HH de cada item; `null` enquanto carrega ou se a leitura falhou. */
@@ -53,7 +54,7 @@ export default function CronogramaProposta({ hhPorItem, erro, grupos, itens, jor
         />
         <PainelAba prefixo="cronograma" ativa={visao}>
           {visao === 'gantt' ? (
-            <Gantt linhas={cronograma.linhas} prazoDias={prazoDias} />
+            <GanttProposta linhas={cronograma.linhas} prazoDias={prazoDias} />
           ) : (
             <TableWrap>
               <thead>
@@ -155,52 +156,6 @@ export default function CronogramaProposta({ hhPorItem, erro, grupos, itens, jor
         )}
       </div>
     </Secao>
-  );
-}
-
-/** Uma barra por grupo, em dias corridos; o traço marca o prazo da proposta. */
-function Gantt({ linhas, prazoDias }: { linhas: LinhaCronograma[]; prazoDias?: number }) {
-  const ultimoDia = Math.max(0, ...linhas.map((l) => l.fim ?? 0));
-  if (!ultimoDia) {
-    return <Typography type="body-sm" color="muted">Nenhum grupo tem duração ainda: preencha na sub-aba Tabela.</Typography>;
-  }
-  // A escala fecha em semanas inteiras; em cronograma longo, rotula uma a cada `passo`.
-  const semanas = Math.ceil(Math.max(ultimoDia, prazoDias ?? 0) / 7);
-  const escala = semanas * 7;
-  const passo = Math.ceil(semanas / 12);
-  const marcos = Array.from({ length: Math.ceil(semanas / passo) }, (_, i) => i * passo);
-  const colunas = 'grid grid-cols-[minmax(6rem,12rem)_1fr_6rem] items-center gap-3 text-xs';
-  const pct = (dias: number) => `${(dias / escala) * 100}%`;
-
-  return (
-    <div role="group" aria-label="Linha do tempo do cronograma" className="space-y-2">
-      <div className={colunas} aria-hidden="true">
-        <span className="text-slate-500">Semana</span>
-        <span className="relative h-5">
-          {marcos.map((s) => (
-            <span key={s} className="absolute inset-y-0 border-l border-slate-200 pl-1 font-mono text-slate-500" style={{ left: pct(s * 7) }}>{s + 1}</span>
-          ))}
-        </span>
-      </div>
-      {linhas.map((l) => (
-        <div key={l.grupoId} className={colunas}>
-          <span className="truncate font-semibold text-slate-800" title={l.nome}>{l.nome}</span>
-          <span className="relative h-4 rounded-lg bg-slate-100" aria-hidden="true">
-            {marcos.map((s) => (
-              <span key={s} className="absolute inset-y-0 w-px bg-slate-200" style={{ left: pct(s * 7) }} />
-            ))}
-            {l.inicio !== null && l.fim !== null && (
-              <span className={`absolute inset-y-0 rounded-lg ${PREENCHIMENTO.acao}`} style={{ left: pct(l.inicio - 1), width: pct(l.fim - l.inicio + 1) }} />
-            )}
-            {prazoDias && <span className={`absolute -inset-y-1 w-0.5 ${PREENCHIMENTO.atencao}`} style={{ left: pct(prazoDias) }} />}
-          </span>
-          <span className="text-right font-mono text-slate-500">{l.fim !== null ? `dia ${l.inicio} a ${l.fim}` : 'sem duração'}</span>
-        </div>
-      ))}
-      {prazoDias && (
-        <Typography type="body-xs" color="muted">Traço: prazo da proposta, {prazoDias} dias.</Typography>
-      )}
-    </div>
   );
 }
 
