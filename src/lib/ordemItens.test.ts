@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moverItem } from './ordemItens';
+import { moverGrupo, moverItem } from './ordemItens';
 import type { ItemProposta } from '../types';
 
 const itens = [['a', 'g1'], ['b', 'g1'], ['c', undefined]].map(([id, grupoId], ordem) => ({ id, grupoId, ordem }) as ItemProposta);
@@ -17,5 +17,14 @@ describe('moverItem', () => {
   it('soltar onde já está não grava nada', () => {
     expect(moverItem(itens, 'a', 'g1', 'b').mudancas).toEqual([]);
     expect(moverItem(itens, 'a', 'g1', 'a').mudancas).toEqual([]);
+  });
+});
+
+describe('moverGrupo', () => {
+  const grupos = ['a', 'b', 'c'].map((id, ordem) => ({ id, ordem }));
+  it('sobe, desce e não grava quando não muda', () => {
+    expect(moverGrupo(grupos, 'c', 'a').lista.map((g) => g.id)).toEqual(['c', 'a', 'b']);
+    expect(moverGrupo(grupos, 'a', null).lista.map((g) => g.id)).toEqual(['b', 'c', 'a']);
+    expect(moverGrupo(grupos, 'a', 'b').mudancas).toEqual([]);
   });
 });

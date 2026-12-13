@@ -273,6 +273,16 @@ export const itensPropostaService = {
 
   // --- Grupos do orçamento ---
 
+  async reordenarGrupos(mudancas: { id: string; ordem: number }[]): Promise<void> {
+    await Promise.all(
+      mudancas.map(async (m) => {
+        const { data, error } = await supabase.from('proposta_grupos').update({ ordem: m.ordem }).eq('id', m.id).select('id');
+        if (error) throw error;
+        garantirEscrita(data, semPermissao('reordenar os grupos'));
+      })
+    );
+  },
+
   async listarGrupos(propostaId: string): Promise<GrupoProposta[]> {
     const { data, error } = await supabase
       .from('proposta_grupos')

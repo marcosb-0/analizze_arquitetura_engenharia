@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   NovaProposta, Proposta, ItemProposta, GrupoProposta, AjustePreco, ModeloTexto, PosicaoSecao, SecaoProposta,
 } from '../types';
-import { moverItem } from '../lib/ordemItens';
+import { moverGrupo, moverItem } from '../lib/ordemItens';
 import { propostasService } from '../services/propostasService';
 import type { ComposicaoBdi } from '../lib/bdi';
 import { formatBRL } from '../lib/preco';
@@ -392,6 +392,22 @@ export function usePropostas(ativo = true) {
     }
   }, [gruposProposta, toast]);
 
+  const handleReordenarGrupo = useCallback(async (id: string, antesDeId: string | null) => {
+    const propostaId = gruposProposta.find((g) => g.id === id)?.propostaId;
+    const daProposta = gruposProposta.filter((g) => g.propostaId === propostaId);
+    const { lista, mudancas } = moverGrupo(daProposta, id, antesDeId);
+    if (mudancas.length === 0) return;
+    const aplicar = (nova: GrupoProposta[]) =>
+      setGruposProposta((prev) => [...prev.filter((g) => g.propostaId !== propostaId), ...nova]);
+    aplicar(lista);
+    try {
+      await itensPropostaService.reordenarGrupos(mudancas);
+    } catch (err) {
+      aplicar(daProposta);
+      toast.error('Falha ao reordenar os grupos.', mensagemDeErro(err));
+    }
+  }, [gruposProposta, toast]);
+
   const handleRenomearGrupo = useCallback(async (id: string, nome: string) => {
     try {
       const atualizado = await itensPropostaService.renomearGrupo(id, nome);
@@ -739,5 +755,6 @@ export function usePropostas(ativo = true) {
     handleExcluirGrupo,
     handleMoverItemParaGrupo,
     handleReordenarItem,
-  }), [carteira, vincularAditivo, propostas, itensProposta, gruposProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleGerarLinkAceite, sincronizarRespostaDoCliente, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleCronogramaGrupo, handleExcluirGrupo, handleMoverItemParaGrupo, handleReordenarItem]);
+    handleReordenarGrupo,
+  }), [carteira, vincularAditivo, propostas, itensProposta, gruposProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleGerarLinkAceite, sincronizarRespostaDoCliente, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleCronogramaGrupo, handleExcluirGrupo, handleMoverItemParaGrupo, handleReordenarItem, handleReordenarGrupo]);
 }

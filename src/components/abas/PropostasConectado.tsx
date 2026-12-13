@@ -59,6 +59,7 @@ export default function PropostasConectado() {
     handleExcluirGrupo,
     handleMoverItemParaGrupo,
     handleReordenarItem,
+    handleReordenarGrupo,
   } = usePropostasDados();
   const {
     modelos,
@@ -147,9 +148,10 @@ export default function PropostasConectado() {
       onExcluir: handleExcluirGrupo,
       onMoverItem: handleMoverItemParaGrupo,
       onReordenar: handleReordenarItem,
+      onReordenarGrupo: handleReordenarGrupo,
       onCronograma: handleCronogramaGrupo,
     }),
-    [handleCriarGrupo, handleRenomearGrupo, handleExcluirGrupo, handleMoverItemParaGrupo, handleReordenarItem, handleCronogramaGrupo]
+    [handleCriarGrupo, handleRenomearGrupo, handleExcluirGrupo, handleMoverItemParaGrupo, handleReordenarItem, handleReordenarGrupo, handleCronogramaGrupo]
   );
 
   return (

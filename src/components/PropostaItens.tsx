@@ -79,6 +79,8 @@ export interface AcoesGruposProposta {
   onRenomear: (id: string, nome: string) => Promise<boolean>;
   onExcluir: (id: string) => Promise<void>;
   onMoverItem: (itemId: string, grupoId: string | null) => Promise<void>;
+  /** Arraste do grupo inteiro: antes de `antesDeId` (`null` = no fim). */
+  onReordenarGrupo: (grupoId: string, antesDeId: string | null) => Promise<void>;
   /** Arraste: põe o item no grupo antes de `antesDeId` (`null` = no fim). */
   onReordenar: (itemId: string, grupoId: string | null, antesDeId: string | null) => Promise<void>;
   /** Cronograma da proposta: pessoas, duração e início do grupo (`null` limpa). */
@@ -154,6 +156,15 @@ export default function PropostaItens({
   /** Onde o item cairia: o id de uma linha ou de um cabeçalho de grupo, e o lado. */
   const [alvo, setAlvo] = useState<{ id: string; depois: boolean } | null>(null);
   const encerrarArraste = () => { setArrastando(null); setAlvo(null); };
+  const [grupoArrastado, setGrupoArrastado] = useState<string | null>(null);
+  const [grupoSobre, setGrupoSobre] = useState<string | null>(null);
+  const encerrarArrasteGrupo = () => { setGrupoArrastado(null); setGrupoSobre(null); };
+  /** Quem vem de cima cai depois do grupo apontado; quem vem de baixo, antes. */
+  const soltarGrupo = (id: string, sobreId: string) => {
+    const ordem = gruposOrcamento.map((g) => g.id);
+    const desce = ordem.indexOf(id) < ordem.indexOf(sobreId);
+    void grupos.onReordenarGrupo(id, desce ? ordem[ordem.indexOf(sobreId) + 1] ?? null : sobreId);
+  };
   /** Para onde vão os itens adicionados pelo seletor. '' = "Sem grupo". */
   const [grupoAlvo, setGrupoAlvo] = useState('');
 
@@ -438,9 +449,24 @@ export default function PropostaItens({
                     <Th className="w-8" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
                   {secoes.map((secao) => (
-                  <Fragment key={secao.grupo?.id ?? 'sem-grupo'}>
+                  <tbody
+                    key={secao.grupo?.id ?? 'sem-grupo'}
+                    className={`divide-y divide-slate-100 border-t border-slate-100 ${
+                      grupoArrastado && grupoArrastado === secao.grupo?.id ? 'opacity-50' : ''
+                    } ${secao.grupo && grupoSobre === secao.grupo.id && grupoSobre !== grupoArrastado ? 'bg-blue-50' : ''}`}
+                    onDragOver={(e) => {
+                      if (!grupoArrastado || !secao.grupo) return;
+                      e.preventDefault();
+                      setGrupoSobre(secao.grupo.id);
+                    }}
+                    onDrop={(e) => {
+                      if (!grupoArrastado || !secao.grupo) return;
+                      e.preventDefault();
+                      soltarGrupo(grupoArrastado, secao.grupo.id);
+                      encerrarArrasteGrupo();
+                    }}
+                  >
                   {gruposOrcamento.length > 0 && (
                     <tr
                       className={alvo?.id === (secao.grupo?.id ?? 'sem-grupo') ? 'bg-blue-50' : 'bg-slate-50'}
@@ -457,6 +483,32 @@ export default function PropostaItens({
                     >
                       <Td colSpan={5}>
                         <div className="flex items-center gap-2">
+                          {secao.grupo && !bloqueado && (
+                            <button
+                              type="button"
+                              draggable
+                              aria-label={`Mover o grupo ${secao.grupo.nome}: arraste, ou use as setas para cima e para baixo`}
+                              title="Arraste para mudar a ordem dos grupos"
+                              onDragStart={(e) => {
+                                e.dataTransfer.effectAllowed = 'move';
+                                e.dataTransfer.setData('text/plain', secao.grupo!.id);
+                                const cabecalho = e.currentTarget.closest('tr');
+                                if (cabecalho) e.dataTransfer.setDragImage(cabecalho, 16, 16);
+                                setGrupoArrastado(secao.grupo!.id);
+                              }}
+                              onDragEnd={encerrarArrasteGrupo}
+                              onKeyDown={(e) => {
+                                if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+                                e.preventDefault();
+                                const k = gruposOrcamento.findIndex((g) => g.id === secao.grupo!.id);
+                                const vizinho = gruposOrcamento[e.key === 'ArrowUp' ? k - 1 : k + 1];
+                                if (vizinho) soltarGrupo(secao.grupo!.id, vizinho.id);
+                              }}
+                              className={`${ALVO.sm} inline-flex shrink-0 cursor-grab items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 active:cursor-grabbing`}
+                            >
+                              <GripVertical size={14} aria-hidden="true" />
+                            </button>
+                          )}
                           <span className="font-semibold text-slate-800">{secao.grupo?.nome ?? 'Sem grupo'}</span>
                           <span className="text-slate-500">
                             {secao.itens.length === 0 ? 'nenhum item' : `${secao.itens.length} ${secao.itens.length === 1 ? 'item' : 'itens'}`}
@@ -769,9 +821,8 @@ export default function PropostaItens({
                     </Fragment>
                     );
                   })}
-                  </Fragment>
+                  </tbody>
                   ))}
-                </tbody>
               </table>
             </div>
           </div>
