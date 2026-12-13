@@ -30,5 +30,5 @@ describe('Nova proposta em passos', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Salvar Proposta/ }));
     expect(onCriar).toHaveBeenCalledTimes(1);
     expect(onCriar.mock.calls[0][0]).toMatchObject({ clienteId: '1', nomeObra: 'Casa', descricao: 'Casa', enderecoObra: 'Rua A, 5, Natal/RN' });
-  });
+  }, 20_000); // modal inteiro em jsdom passa de 5 s com a suíte cheia
 });

@@ -252,6 +252,25 @@ export const itensPropostaService = {
     return this.recarregar(id);
   },
 
+  /**
+   * Grava posição e grupo das linhas que o arraste mudou.
+   * shortcut: um update por linha, sem transação — `ordem` não é unique, então o
+   * pior caso de falha é uma ordem pela metade; virar RPC se o orçamento ficar grande.
+   */
+  async reordenar(mudancas: { id: string; ordem: number; grupoId?: string }[]): Promise<void> {
+    await Promise.all(
+      mudancas.map(async (m) => {
+        const { data, error } = await supabase
+          .from('itens_proposta')
+          .update({ ordem: m.ordem, grupo_id: m.grupoId ?? null })
+          .eq('id', m.id)
+          .select('id');
+        if (error) throw error;
+        garantirEscrita(data, semPermissao('reordenar os itens'));
+      })
+    );
+  },
+
   // --- Grupos do orçamento ---
 
   async listarGrupos(propostaId: string): Promise<GrupoProposta[]> {

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { ComposicaoBdi } from '../lib/bdi';
 import {
   Calculator, Plus, Trash2, Search, Percent, Package, Lock,
-  ChevronDown, ChevronRight, Layers, FolderPlus, Pencil,
+  ChevronDown, ChevronRight, Layers, FolderPlus, Pencil, GripVertical,
 } from 'lucide-react';
 import {
   Proposta,
@@ -79,6 +79,8 @@ export interface AcoesGruposProposta {
   onRenomear: (id: string, nome: string) => Promise<boolean>;
   onExcluir: (id: string) => Promise<void>;
   onMoverItem: (itemId: string, grupoId: string | null) => Promise<void>;
+  /** Arraste: põe o item no grupo antes de `antesDeId` (`null` = no fim). */
+  onReordenar: (itemId: string, grupoId: string | null, antesDeId: string | null) => Promise<void>;
   /** Cronograma da proposta: pessoas, duração e início do grupo (`null` limpa). */
   onCronograma: (id: string, patch: { equipe?: number | null; duracaoDias?: number | null; inicioDia?: number | null }) => Promise<boolean>;
 }
@@ -148,6 +150,10 @@ export default function PropostaItens({
   const [bdiLocal, setBdiLocal] = useState(String(proposta.bdiPercentual));
   /** Grupo em edição no diálogo: `null` = fechado, `'novo'` = criando. */
   const [grupoEditado, setGrupoEditado] = useState<GrupoProposta | 'novo' | null>(null);
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  /** Onde o item cairia: o id de uma linha ou de um cabeçalho de grupo, e o lado. */
+  const [alvo, setAlvo] = useState<{ id: string; depois: boolean } | null>(null);
+  const encerrarArraste = () => { setArrastando(null); setAlvo(null); };
   /** Para onde vão os itens adicionados pelo seletor. '' = "Sem grupo". */
   const [grupoAlvo, setGrupoAlvo] = useState('');
 
@@ -436,7 +442,19 @@ export default function PropostaItens({
                   {secoes.map((secao) => (
                   <Fragment key={secao.grupo?.id ?? 'sem-grupo'}>
                   {gruposOrcamento.length > 0 && (
-                    <tr className="bg-slate-50">
+                    <tr
+                      className={alvo?.id === (secao.grupo?.id ?? 'sem-grupo') ? 'bg-blue-50' : 'bg-slate-50'}
+                      onDragOver={(e) => {
+                        if (!arrastando) return;
+                        e.preventDefault();
+                        setAlvo({ id: secao.grupo?.id ?? 'sem-grupo', depois: false });
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (arrastando) void grupos.onReordenar(arrastando, secao.grupo?.id ?? null, null);
+                        encerrarArraste();
+                      }}
+                    >
                       <Td colSpan={5}>
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-slate-800">{secao.grupo?.nome ?? 'Sem grupo'}</span>
@@ -488,9 +506,58 @@ export default function PropostaItens({
                        composição são irmãs dentro do mesmo `map`, e o atalho
                        não aceita chave. */
                     <Fragment key={item.id}>
-                      <tr className="hover:bg-slate-50">
+                      <tr
+                        className={`hover:bg-slate-50 ${arrastando === item.id ? 'opacity-50' : ''} ${
+                          alvo?.id === item.id ? (alvo.depois ? '[&>td]:border-b-2 [&>td]:border-blue-600' : '[&>td]:border-t-2 [&>td]:border-blue-600') : ''
+                        }`}
+                        onDragOver={(e) => {
+                          if (!arrastando) return;
+                          e.preventDefault();
+                          const r = e.currentTarget.getBoundingClientRect();
+                          setAlvo({ id: item.id, depois: e.clientY > r.top + r.height / 2 });
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          if (arrastando && arrastando !== item.id) {
+                            // Depois desta linha = antes da próxima do mesmo grupo (fora a arrastada).
+                            const semArrastado = secao.itens.filter((i) => i.id !== arrastando);
+                            const k = semArrastado.findIndex((i) => i.id === item.id);
+                            const antesDe = alvo?.depois ? semArrastado[k + 1]?.id ?? null : item.id;
+                            void grupos.onReordenar(arrastando, secao.grupo?.id ?? null, antesDe);
+                          }
+                          encerrarArraste();
+                        }}
+                      >
                         <Td>
                           <div className="flex items-start gap-1.5">
+                            {!bloqueado && (
+                              <button
+                                type="button"
+                                draggable
+                                aria-label={`Mover ${item.descricao}: arraste, ou use as setas para cima e para baixo`}
+                                title="Arraste para mudar a ordem ou o grupo"
+                                onDragStart={(e) => {
+                                  e.dataTransfer.effectAllowed = 'move';
+                                  e.dataTransfer.setData('text/plain', item.id);
+                                  const linhaArrastada = e.currentTarget.closest('tr');
+                                  if (linhaArrastada) e.dataTransfer.setDragImage(linhaArrastada, 16, 16);
+                                  setArrastando(item.id);
+                                }}
+                                onDragEnd={encerrarArraste}
+                                onKeyDown={(e) => {
+                                  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+                                  e.preventDefault();
+                                  const k = secao.itens.findIndex((i) => i.id === item.id);
+                                  const destino = e.key === 'ArrowUp' ? k - 1 : k + 1;
+                                  if (destino < 0 || destino >= secao.itens.length) return;
+                                  const antesDe = e.key === 'ArrowUp' ? secao.itens[destino].id : secao.itens[k + 2]?.id ?? null;
+                                  void grupos.onReordenar(item.id, secao.grupo?.id ?? null, antesDe);
+                                }}
+                                className={`${ALVO.sm} mt-0.5 inline-flex shrink-0 cursor-grab items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 active:cursor-grabbing`}
+                              >
+                                <GripVertical size={14} aria-hidden="true" />
+                              </button>
+                            )}
                             {/* O botão de abrir só existe quando há o que abrir:
                                 um chevron que não expande nada é a promessa que
                                 a tela não cumpre. */}
