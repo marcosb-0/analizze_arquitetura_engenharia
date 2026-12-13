@@ -125,6 +125,11 @@ Migração do contrato assinado (também aplicada):
 
 - **S3 fechado:** contrato assinado ou encerrado não muda de objeto, valor, prazo, condições, data de assinatura nem cláusulas; a tela desativa o "Editar". O aceite de aditivo continua somando valor e prazo (testado: 1.000 → 1.500, 30 → 35 dias). Trocar o PDF anexado continua permitido.
 
+Telas:
+
+- **C1 e C2 fechados:** cliente só aparece como cadastrado ou removido depois que o banco confirma; se recusar, o formulário fica aberto ou a ficha continua.
+- **E2 fechado:** a frase "A empresa já foi avisada" saiu das duas páginas públicas. Continua sem haver notificação.
+
 ## 6. Fora do escopo
 
 Aditivos, conversão em obra em si, financeiro, e o teste das telas logado. O verificador do Supabase também aponta `fn_encargos_totais` executável por anônimo, fora deste fluxo.

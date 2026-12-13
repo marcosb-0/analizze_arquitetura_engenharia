@@ -35,9 +35,9 @@ interface ClientesTabProps {
   projetos: Projeto[];
   propostas: Proposta[];
   clienteDocumentos: ClienteDocumento[];
-  onAddCliente: (cliente: Cliente) => void;
+  onAddCliente: (cliente: Cliente) => Promise<Cliente | null>;
   onUpdateCliente: (cliente: Cliente) => Promise<Cliente | null>;
-  onDeleteCliente: (id: string) => void;
+  onDeleteCliente: (id: string) => Promise<boolean>;
   onUploadClienteDocumento: (clienteId: string, file: File) => Promise<void>;
   onDeleteClienteDocumento: (id: string) => void;
   onDownloadClienteDocumento: (doc: ClienteDocumento) => void;
@@ -220,9 +220,10 @@ function ClientesTab({
       return;
     }
 
-    onAddCliente(cliente);
-    setSelectedCliente(cliente);
+    const criado = await onAddCliente(cliente);
     setIsSaving(false);
+    if (!criado) return; // o hook já avisou; o formulário fica aberto
+    setSelectedCliente(criado);
     setShowAddModal(false);
     toast.success("Cliente cadastrado com sucesso.", `O cliente ${cliente.nome} foi adicionado.`);
     resetForm();
@@ -394,8 +395,8 @@ function ClientesTab({
                     confirm({
                       title: 'Confirmar exclusão de cliente',
                       message: `Tem certeza de que deseja remover o cliente ${cli.nome}? Esta operação não pode ser desfeita.`,
-                      onConfirm: () => {
-                        onDeleteCliente(cli.id);
+                      onConfirm: async () => {
+                        if (!await onDeleteCliente(cli.id)) return;
                         setSelectedCliente(clientes.find(c => c.id !== cli.id) || null);
                         toast.success('Cliente removido com sucesso.');
                       }

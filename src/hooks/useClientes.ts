@@ -18,12 +18,14 @@ export function useClientes(ativo = true) {
     erro: 'Falha ao carregar clientes.',
   });
 
-  const handleAddCliente = useCallback(async (cliente: Cliente) => {
+  const handleAddCliente = useCallback(async (cliente: Cliente): Promise<Cliente | null> => {
     try {
       const created = await clientesService.add(cliente);
       setClientes((prev) => [created, ...prev]);
+      return created;
     } catch (err: any) {
       toast.error('Falha ao salvar cliente.', err.message);
+      return null;
     }
   }, [toast]);
 
@@ -43,9 +45,14 @@ export function useClientes(ativo = true) {
     aplicar((prev) => prev.filter((c) => c.id !== id));
     try {
       await clientesService.remove(id);
+      return true;
     } catch (err: any) {
       desfazer();
-      toast.error('Falha ao excluir cliente.', err.message);
+      // 23503: chave estrangeira — o cliente ainda é dono de algum registro.
+      toast.error('Falha ao excluir cliente.', err.code === '23503'
+        ? 'Este cliente tem propostas, contratos ou obras vinculados e não pode ser excluído.'
+        : err.message);
+      return false;
     }
   }, [toast]);
 

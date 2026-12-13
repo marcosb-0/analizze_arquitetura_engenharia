@@ -48,7 +48,7 @@ export default function PaginaAceite({ token }: { token: string }) {
       <div className="max-w-3xl mx-auto space-y-4">
         {situacao === 'aceita' && (
           <Aviso tom="positivo" icone={<CheckCircle2 size={14} />}>
-            Proposta aceita por {link.aceiteNome} em {quando(link.respondidoEm!)}. A empresa já foi avisada.
+            Proposta aceita por {link.aceiteNome} em {quando(link.respondidoEm!)}.
           </Aviso>
         )}
         {situacao === 'recusada' && (
