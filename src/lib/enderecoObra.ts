@@ -21,14 +21,35 @@ const PREFIXOS: [RegExp, EnderecoObra['tipo']][] = [
   [/^estrada\b\s*/i, 'Estrada'], [/^(rodovia\b|rod\.)\s*/i, 'Rodovia'], [/^viela\b\s*/i, 'Viela'],
 ];
 
+/** "Avenida Brasil" → tipo + nome, para quem recebe os dois juntos. */
+function separarVia(via: string): Pick<EnderecoObra, 'tipo' | 'logradouro'> {
+  const rua = via.trim();
+  const achado = PREFIXOS.find(([re]) => re.test(rua));
+  return { tipo: achado?.[1] ?? '', logradouro: achado ? rua.replace(achado[0], '') : rua };
+}
+
+/**
+ * Consulta o ViaCEP (gratuito, sem chave). Devolve só o que veio preenchido,
+ * porque CEP único de cidade pequena não traz rua nem bairro; `null` = CEP inexistente.
+ */
+export async function buscarCep(cep: string): Promise<Partial<EnderecoObra> | null> {
+  const resposta = await fetch(`https://viacep.com.br/ws/${cep.replace(/\D/g, '')}/json/`, { signal: AbortSignal.timeout(8000) });
+  if (!resposta.ok) throw new Error(`ViaCEP respondeu ${resposta.status}`);
+  const d = await resposta.json() as { erro?: unknown; logradouro?: string; bairro?: string; localidade?: string; uf?: string };
+  if (d.erro) return null;
+  return {
+    ...(d.logradouro && separarVia(d.logradouro)),
+    ...(d.bairro && { bairro: d.bairro }),
+    ...(d.localidade && { cidade: d.localidade }),
+    ...(d.uf && { uf: d.uf }),
+  };
+}
+
 /** O cadastro do cliente não separa o tipo nem guarda a UF. */
 export function enderecoDoCliente(c: Cliente): EnderecoObra {
-  const rua = (c.logradouro ?? '').trim();
-  const achado = PREFIXOS.find(([re]) => re.test(rua));
   return {
     ...ENDERECO_VAZIO,
-    tipo: achado?.[1] ?? '',
-    logradouro: achado ? rua.replace(achado[0], '') : rua,
+    ...separarVia(c.logradouro ?? ''),
     numero: c.numero ?? '', bairro: c.bairro ?? '', cidade: c.cidade ?? '', cep: c.cep ?? '',
   };
 }
