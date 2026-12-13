@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useState } from 'react';
 import { CalendarRange } from 'lucide-react';
 import { GrupoProposta, ItemProposta } from '../../types';
-import { DIAS_TRABALHO_SEMANA, ehAtividade, hhDosGrupos, montarCronograma } from '../../lib/cronogramaProposta';
+import { DIAS_TRABALHO_SEMANA, ehAtividade, hhDosGrupos, montarCronograma, type LinhaCronograma } from '../../lib/cronogramaProposta';
 import { AcoesGruposProposta } from '../PropostaItens';
-import { Aviso, Chip, Input, Secao, TableWrap, Td, Th, Typography } from '../ui';
+import { Aviso, Chip, Input, PREENCHIMENTO, Secao, TableWrap, Td, Th, Typography } from '../ui';
 
 interface Props {
   /** HH de cada item; `null` enquanto carrega ou se a leitura falhou. */
@@ -128,6 +128,7 @@ export default function CronogramaProposta({ hhPorItem, erro, grupos, itens, jor
             })}
           </tbody>
         </TableWrap>
+        <Gantt linhas={cronograma.linhas} prazoDias={prazoDias} />
         {soltos.length > 0 && (
           <Typography type="body-xs" color="muted">
             {soltos.length} {soltos.length === 1 ? 'item sem grupo fica' : 'itens sem grupo ficam'} fora do cronograma ({fmtHH(hhSolto)} HH).
@@ -140,6 +141,34 @@ export default function CronogramaProposta({ hhPorItem, erro, grupos, itens, jor
         )}
       </div>
     </Secao>
+  );
+}
+
+/** Uma barra por grupo, em dias corridos; o traço marca o prazo da proposta. */
+function Gantt({ linhas, prazoDias }: { linhas: LinhaCronograma[]; prazoDias?: number }) {
+  const ultimoDia = Math.max(0, ...linhas.map((l) => l.fim ?? 0));
+  if (!ultimoDia) return null;
+  const escala = Math.max(ultimoDia, prazoDias ?? 0);
+  const pct = (dias: number) => `${(dias / escala) * 100}%`;
+
+  return (
+    <div role="group" aria-label="Linha do tempo do cronograma" className="space-y-2">
+      {linhas.map((l) => (
+        <div key={l.grupoId} className="grid grid-cols-[minmax(6rem,12rem)_1fr_6rem] items-center gap-3 text-xs">
+          <span className="truncate font-semibold text-slate-800" title={l.nome}>{l.nome}</span>
+          <span className="relative h-4 rounded-lg bg-slate-100" aria-hidden="true">
+            {l.inicio !== null && l.fim !== null && (
+              <span className={`absolute inset-y-0 rounded-lg ${PREENCHIMENTO.acao}`} style={{ left: pct(l.inicio - 1), width: pct(l.fim - l.inicio + 1) }} />
+            )}
+            {prazoDias && <span className={`absolute -inset-y-1 w-0.5 ${PREENCHIMENTO.atencao}`} style={{ left: pct(prazoDias) }} />}
+          </span>
+          <span className="text-right font-mono text-slate-500">{l.fim !== null ? `dia ${l.inicio} a ${l.fim}` : 'sem duração'}</span>
+        </div>
+      ))}
+      {prazoDias && (
+        <Typography type="body-xs" color="muted">Traço: prazo da proposta, {prazoDias} dias.</Typography>
+      )}
+    </div>
   );
 }
 
