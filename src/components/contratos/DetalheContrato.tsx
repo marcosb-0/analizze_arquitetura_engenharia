@@ -68,9 +68,13 @@ export default function DetalheContrato({
   const [mostrarDocumento, setMostrarDocumento] = useState(false);
 
   const bloqueado = contrato.status === 'Assinado' || contrato.status === 'Encerrado';
+  // Com obra, o banco não deixa o contrato sair de assinado nem ser excluído.
+  const preso = bloqueado && !!obra;
   const motivoBloqueio = bloqueado
     ? contrato.status === 'Assinado'
-      ? 'Contrato assinado. As cláusulas ficam congeladas como registro do que foi acordado — para alterá-las, volte a situação para Minuta (o contrato volta para a proposta).'
+      ? obra
+        ? 'Contrato assinado e com obra. As cláusulas ficam congeladas como registro do que foi acordado; mudanças de escopo, valor ou prazo vão por aditivo.'
+        : 'Contrato assinado. As cláusulas ficam congeladas como registro do que foi acordado — para alterá-las, volte a situação para Minuta (o contrato volta para a proposta).'
       : 'Contrato encerrado. O texto fica preservado como histórico.'
     : undefined;
 
@@ -110,15 +114,21 @@ export default function DetalheContrato({
                 tamanho="sm"
                 largura="automatica"
               >
-                <option value="Minuta">Minuta</option>
-                <option value="Emitido">Emitido</option>
+                <option value="Minuta" disabled={preso}>Minuta</option>
+                <option value="Emitido" disabled={preso}>Emitido</option>
                 <option value="Assinado" disabled={!bloqueado && !contrato.arquivoPath}>Assinado</option>
                 <option value="Encerrado" disabled={!bloqueado && !contrato.arquivoPath}>Encerrado</option>
               </Select>
               <Button variante="secundario" tamanho="sm" onClick={onEditar}>
                 Editar
               </Button>
-            <IconButton rotulo="Excluir este contrato" tom="perigo" onClick={onExcluir}>
+            <IconButton
+              rotulo="Excluir este contrato"
+              dica={obra ? 'Contrato com obra não pode ser excluído' : bloqueado ? 'Para excluir, volte antes a situação para Minuta' : undefined}
+              tom="perigo"
+              disabled={bloqueado || !!obra}
+              onClick={onExcluir}
+            >
               <Trash2 size={14} />
             </IconButton>
           </>
