@@ -166,6 +166,16 @@ export function usePropostas(ativo = true) {
   }, [toast]);
 
   /** Devolve se a escrita chegou ao banco — quem chama só comemora se `true`. */
+  /** O envio grava uma revisão no banco (gatilho); aqui só o histórico da tela alcança. */
+  const recarregarRevisoes = useCallback(async (id: string) => {
+    try {
+      const revisoes = await propostasService.listRevisoes(id);
+      setPropostas((prev) => prev.map((p) => (p.id === id ? { ...p, revisoes } : p)));
+    } catch (err) {
+      toast.error('Falha ao recarregar o histórico de revisões.', mensagemDeErro(err));
+    }
+  }, [toast]);
+
   const handleUpdateStatusProposta = useCallback(async (
     id: string,
     status: Proposta['status'],
@@ -187,13 +197,14 @@ export function usePropostas(ativo = true) {
       });
       // Data de envio e motivo saem do banco, não de um palpite local.
       setPropostas((prev) => prev.map((p) => (p.id === id ? { ...p, status, ...marcos } : p)));
+      if (status === 'Enviada') await recarregarRevisoes(id);
       return true;
     } catch (err: any) {
       desfazer();
       toast.error('Falha ao atualizar status da proposta.', err.message);
       return false;
     }
-  }, [toast]);
+  }, [toast, recarregarRevisoes]);
 
   const handleUpdateBdiVisivelPdf = useCallback(async (id: string, visivel: boolean) => {
     const { aplicar, desfazer } = comRollback(setPropostas);
@@ -213,12 +224,13 @@ export function usePropostas(ativo = true) {
       setPropostas((prev) =>
         prev.map((p) => (p.id === id && p.status === 'Elaboração' ? { ...p, status: 'Enviada', dataEnvio: p.dataEnvio ?? hojeISO() } : p))
       );
+      await recarregarRevisoes(id);
       return token;
     } catch (err) {
       toast.error('Falha ao gerar o link.', mensagemDeErro(err));
       return null;
     }
-  }, [toast]);
+  }, [toast, recarregarRevisoes]);
 
   /** O cliente respondeu pelo link: o banco já gravou; aqui só o espelho local alcança, sem escrita. */
   const sincronizarRespostaDoCliente = useCallback((id: string, status: 'Aprovada' | 'Rejeitada', motivoRejeicao?: string) => {
