@@ -447,6 +447,8 @@ type ContratoRow = {
   prazo_execucao_dias: number | null;
   data_inicio: string | null;
   data_assinatura: string | null;
+  arquivo_path: string | null;
+  arquivo_nome: string | null;
   forma_pagamento: string | null;
   reajuste: string | null;
   indice_reajuste: string | null;

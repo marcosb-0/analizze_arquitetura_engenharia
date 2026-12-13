@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AlertCircle, ArrowRight, FileText, Lock, Printer, Trash2 } from 'lucide-react';
 import {
   ClausulaContrato, Cliente, Contrato, EmpresaConfig, ModeloTexto, Projeto, StatusContrato,
@@ -7,6 +7,7 @@ import { formatarDataBR, hojeISO } from '../../lib/data';
 import { formatarPrazoCurto } from '../../lib/prazo';
 import { formatBRL } from '../../lib/preco';
 import PainelClausulas from './PainelClausulas';
+import ArquivoAssinado from './ArquivoAssinado';
 import DocumentoContrato from './DocumentoContrato';
 import { Button, FaixaKpis, IconButton, Kpi, Secao, Select, Titulo, Typography } from '../ui';
 
@@ -28,6 +29,16 @@ interface Props {
     Parameters<typeof PainelClausulas>[0],
     'contratoId' | 'clausulas' | 'modelos' | 'carregando' | 'bloqueado' | 'motivoBloqueio'
   >;
+}
+
+function TextoDoSistema({ recolhido, children }: { recolhido: boolean; children: ReactNode }) {
+  if (!recolhido) return <>{children}</>;
+  return (
+    <details className="space-y-4">
+      <summary className="cursor-pointer text-sm font-semibold text-slate-500">Texto do contrato no sistema (consulta)</summary>
+      {children}
+    </details>
+  );
 }
 
 /**
@@ -101,8 +112,8 @@ export default function DetalheContrato({
               >
                 <option value="Minuta">Minuta</option>
                 <option value="Emitido">Emitido</option>
-                <option value="Assinado">Assinado</option>
-                <option value="Encerrado">Encerrado</option>
+                <option value="Assinado" disabled={!bloqueado && !contrato.arquivoPath}>Assinado</option>
+                <option value="Encerrado" disabled={!bloqueado && !contrato.arquivoPath}>Encerrado</option>
               </Select>
               <Button variante="secundario" tamanho="sm" onClick={onEditar}>
                 Editar
@@ -136,6 +147,8 @@ export default function DetalheContrato({
           <Typography type="body-sm" color="muted" className="leading-relaxed">{motivoBloqueio}</Typography>
         </div>
       )}
+
+      {bloqueado && <ArquivoAssinado contrato={contrato} />}
 
       {semClausulas && !carregando && !bloqueado && (
         <div className="p-3 bg-blue-50 border border-blue-200/70 rounded-xl flex items-start gap-3">
@@ -171,6 +184,8 @@ export default function DetalheContrato({
         </div>
       )}
 
+      {/* Assinado: vale o arquivo. O texto que o gerou fica recolhido, só para consulta. */}
+      <TextoDoSistema recolhido={bloqueado}>
       <PainelClausulas
         contratoId={contrato.id}
         clausulas={clausulas}
@@ -201,6 +216,8 @@ export default function DetalheContrato({
           <span>Visualizar contrato</span>
         </Button>
       </div>
+
+      </TextoDoSistema>
 
       <DocumentoContrato
         aberto={mostrarDocumento}

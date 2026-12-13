@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ClausulaContrato, Contrato, EdicaoContrato, ModeloTexto, StatusContrato } from '../types';
+import { mensagemDeErro } from '../lib/erros';
 import { contratosService } from '../services/contratosService';
 import { contratoClausulasService } from '../services/contratoClausulasService';
 import { useFeedback } from '../components/FeedbackContext';
@@ -114,11 +115,26 @@ export function useContratos(ativo = true) {
       const marcos = await contratosService.updateStatus(id, status, dataAssinatura);
       // A data de assinatura sai do banco, não de um palpite local: é a RPC de
       // status que decide se ela é gravada, mantida ou apagada.
-      setContratos((prev) => prev.map((c) => (c.id === id ? { ...c, ...marcos } : c)));
+      const semArquivo = status === 'Minuta' || status === 'Emitido';
+      setContratos((prev) => prev.map((c) => (c.id !== id ? c : {
+        ...c, ...marcos,
+        ...(semArquivo && (c.status === 'Assinado' || c.status === 'Encerrado') ? { arquivoPath: undefined, arquivoNome: undefined } : {}),
+      })));
       return true;
     } catch (err: any) {
       desfazer();
       toast.error('Falha ao alterar a situação do contrato.', err.message);
+      return false;
+    }
+  }, [toast]);
+
+  const handleAnexarContrato = useCallback(async (id: string, file: File) => {
+    try {
+      const salvo = await contratosService.anexarArquivo(id, file);
+      setContratos((prev) => prev.map((c) => (c.id === id ? salvo : c)));
+      return true;
+    } catch (err) {
+      toast.error('Falha ao anexar o contrato.', mensagemDeErro(err));
       return false;
     }
   }, [toast]);
@@ -236,13 +252,14 @@ export function useContratos(ativo = true) {
     handleUpdateContrato,
     handleUpdateStatusContrato,
     handleDeleteContrato,
+    handleAnexarContrato,
     handleAddClausula,
     handleInserirModeloNoContrato,
     handleUpdateClausula,
     handleRemoveClausula,
     handleReordenarClausula,
   }), [contratos, clausulas, loading, carregandoDetalhe, carregarClausulas,
-       handleGerarDaProposta, handleUpdateContrato, handleUpdateStatusContrato, handleDeleteContrato,
+       handleGerarDaProposta, handleUpdateContrato, handleUpdateStatusContrato, handleDeleteContrato, handleAnexarContrato,
        handleAddClausula, handleInserirModeloNoContrato, handleUpdateClausula, handleRemoveClausula,
        handleReordenarClausula]);
 }

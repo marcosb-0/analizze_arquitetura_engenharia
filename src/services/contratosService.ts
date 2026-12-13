@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabaseClient';
 import { buscarTudo } from './paginacao';
 import { garantirEscrita, semPermissao } from './escrita';
+import { contentTypeDe, recusaDoAnexo } from './documentosRegras';
 import { Contrato, EdicaoContrato, StatusContrato } from '../types';
 
 /**
@@ -24,6 +25,7 @@ type LinhaContrato = {
   multa_percentual: number | null; juros_mora_percentual: number | null;
   garantia_meses: number | null; foro: string | null; observacoes: string | null;
   status: StatusContrato; qtd_clausulas?: number; proposta_numero: string;
+  arquivo_path?: string | null; arquivo_nome?: string | null;
 };
 
 function fromRow(row: LinhaContrato): Contrato {
@@ -49,6 +51,8 @@ function fromRow(row: LinhaContrato): Contrato {
     status: row.status,
     qtdClausulas: row.qtd_clausulas ?? 0,
     propostaNumero: row.proposta_numero,
+    arquivoPath: row.arquivo_path ?? undefined,
+    arquivoNome: row.arquivo_nome ?? undefined,
   };
 }
 
@@ -143,6 +147,30 @@ export const contratosService = {
     if (error) throw error;
     garantirEscrita(data, semPermissao('alterar a situação deste contrato'));
     return { status: data[0].status, dataAssinatura: data[0].data_assinatura ?? undefined };
+  },
+
+  /** Sobe o PDF assinado e aponta o contrato para ele. O anterior fica no bucket. */
+  async anexarArquivo(id: string, file: File): Promise<Contrato> {
+    const tipo = contentTypeDe(file);
+    const recusa = tipo !== 'application/pdf' ? 'Envie o contrato em PDF.' : recusaDoAnexo(file);
+    if (recusa) throw new Error(recusa);
+    const path = `${id}/${crypto.randomUUID()}.pdf`;
+    const { error: erroEnvio } = await supabase.storage.from('contratos').upload(path, file, { contentType: tipo });
+    if (erroEnvio) throw erroEnvio;
+    const { data, error } = await supabase
+      .from('contratos')
+      .update({ arquivo_path: path, arquivo_nome: file.name })
+      .eq('id', id)
+      .select('id');
+    if (error) throw error;
+    garantirEscrita(data, semPermissao('anexar o contrato assinado'));
+    return contratosService.get(id);
+  },
+
+  async urlDoArquivo(path: string): Promise<string> {
+    const { data, error } = await supabase.storage.from('contratos').createSignedUrl(path, 3600);
+    if (error) throw error;
+    return data.signedUrl;
   },
 
   async remove(id: string): Promise<void> {

@@ -38,6 +38,7 @@ import DatasProposta from './DatasProposta';
 import { hhDosGrupos, montarCronograma } from '../../lib/cronogramaProposta';
 import { itensPropostaService } from '../../services/itensPropostaService';
 import { mensagemDeErro } from '../../lib/erros';
+import ArquivoAssinado from '../contratos/ArquivoAssinado';
 import PassoContrato, { type AcoesContratoDaProposta } from './PassoContrato';
 import { comercialConcluido, jornadaDaProposta, descritivoFoiTrabalhado, type PassoId } from '../../lib/jornadaProposta';
 import { Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
@@ -606,6 +607,7 @@ export default function DetalheProposta({
         )}
         {aba === 'assinatura' && (
           <>
+            {contrato && <ArquivoAssinado contrato={contrato} />}
             {concluido ? (
               <Aviso
                 tom="positivo"
@@ -633,6 +635,7 @@ export default function DetalheProposta({
                   contrato ? (
                     <Button
                       tamanho="sm"
+                      disabled={!contrato.arquivoPath}
                       onClick={() => void acoesContrato.onMudarStatus(contrato.id, 'Assinado', contrato.dataAssinatura ? undefined : hojeISO())}
                     >
                       Marcar como assinado
@@ -645,7 +648,7 @@ export default function DetalheProposta({
                 }
               >
                 {contrato
-                  ? `Contrato ${contrato.numero} na situação "${contrato.status}". Marque quando as duas partes assinarem.`
+                  ? `Contrato ${contrato.numero} na situação "${contrato.status}". ${contrato.arquivoPath ? 'Marque quando as duas partes assinarem.' : 'Anexe o PDF assinado para marcar como assinado.'}`
                   : 'Gere o contrato no passo anterior para registrar a assinatura.'}
               </Aviso>
             )}

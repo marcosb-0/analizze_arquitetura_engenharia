@@ -108,7 +108,7 @@ begin
   if not exists (select 1 from public.contratos where proposta_id = v_prop) then
     perform public.fn_gerar_contrato_from_proposta(v_prop, '{}'::jsonb);
   end if;
-  update public.contratos set status='Assinado', data_assinatura=current_date where proposta_id=v_prop;
+  update public.contratos set status='Assinado', data_assinatura=current_date, arquivo_path='teste.pdf' where proposta_id=v_prop;
 
   -- ==========================================================
   -- 3. gestão converte, com o payload que o assistente monta

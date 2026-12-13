@@ -178,6 +178,9 @@ export interface Contrato {
   garantiaMeses?: number;
   foro?: string;
   observacoes?: string;
+  /** O PDF assinado no bucket `contratos`. */
+  arquivoPath?: string;
+  arquivoNome?: string;
   status: StatusContrato;
   /** Derivados de v_contratos — só leitura. */
   qtdClausulas: number;
