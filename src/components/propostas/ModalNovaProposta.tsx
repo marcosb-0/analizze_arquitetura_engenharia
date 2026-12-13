@@ -4,7 +4,7 @@ import { Cliente, NovaProposta, Proposta } from '../../types';
 import { useFeedback } from '../FeedbackContext';
 import { useEmpresaConfigDados } from '../../contexts/DadosContext';
 import Spinner from '../Spinner';
-import { Aviso, Button, Field, Modal, Textarea, Typography, Busca } from '../ui';
+import { Aviso, Button, Field, Modal, Textarea, Busca } from '../ui';
 import CamposObra, { DadosObra, lerArea } from './CamposObra';
 import { useValidacao } from '../../hooks/useValidacao';
 import { naoEscolhido, vazio } from '../../lib/validacao';
@@ -154,11 +154,6 @@ function Formulario({
         erroArea={erros.area}
         disabled={salvando}
       />
-
-      <Typography type="body-xs" color="muted" className="bg-slate-50 border border-slate-200 rounded-lg p-3 leading-relaxed">
-        Valor, BDI, prazo e validade são definidos depois, quando o orçamento fechar — pelo botão{' '}
-        <strong className="text-slate-800">Editar</strong> no painel da proposta.
-      </Typography>
 
       <div className="pt-4 border-t border-slate-200 flex justify-end gap-2 shrink-0">
         <Button variante="fantasma" disabled={salvando} onClick={onFechar}>
