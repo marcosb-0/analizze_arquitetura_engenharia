@@ -79,7 +79,8 @@ export function Drawer({
             </IconButton>
           </div>
 
-          {children}
+          {/* Quem rola é o corpo: o cabeçalho e o rodapé ficam parados. */}
+          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">{children}</div>
 
           {footer && (
             <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-2 shrink-0">

@@ -89,7 +89,7 @@ export default function DrawerModelos({
         </div>
       }
     >
-      <div className="space-y-4">
+      <div className="p-6 space-y-4">
         {categorias.length > 1 && (
           <label className="flex items-center gap-2 text-xs text-slate-500">
             <span className="font-semibold">Tipo de obra</span>
