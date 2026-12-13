@@ -12,6 +12,7 @@ export type { PropsNativas } from './tipos';
 export { Field } from './Field';
 export type { CampoRenderProps } from './Field';
 export { Input, Textarea } from './Input';
+export { Busca } from './Busca';
 export { Select } from './Select';
 export { Checkbox, GrupoRadio, Radio } from './Escolha';
 export { Modal, ModalBody, ModalForm } from './Modal';

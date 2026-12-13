@@ -4,7 +4,8 @@ import { Cliente, NovaProposta, Proposta } from '../../types';
 import { useFeedback } from '../FeedbackContext';
 import { useEmpresaConfigDados } from '../../contexts/DadosContext';
 import Spinner from '../Spinner';
-import { Aviso, Button, Field, Modal, Select, Textarea, Typography } from '../ui';
+import { Aviso, Button, Field, Modal, Textarea, Typography, Busca } from '../ui';
+import CamposObra, { DadosObra, lerArea } from './CamposObra';
 import { useValidacao } from '../../hooks/useValidacao';
 import { naoEscolhido, vazio } from '../../lib/validacao';
 
@@ -24,7 +25,7 @@ export default function ModalNovaProposta({ aberto, onFechar, ...resto }: Props)
       open={aberto}
       onClose={onFechar}
       title="Adicionar Nova Proposta"
-      size="md"
+      size="xl"
       bloqueado={salvando}
     >
       <Formulario {...resto} salvando={salvando} setSalvando={setSalvando} onFechar={onFechar} />
@@ -33,7 +34,7 @@ export default function ModalNovaProposta({ aberto, onFechar, ...resto }: Props)
 }
 
 /**
- * Criar uma proposta pede só o mínimo que a identifica: para quem e do quê.
+ * Criar uma proposta pede o que se sabe na abertura: para quem, do quê e onde.
  *
  * Valor, BDI, prazo e validade saíram daqui porque não se sabem no instante em
  * que a proposta nasce — são o resultado de montar o orçamento. Exigi-los na
@@ -54,25 +55,20 @@ function Formulario({
 }) {
   const { toast } = useFeedback();
   const { empresa } = useEmpresaConfigDados();
-  const { erros, validar, limparErro, areaRef } = useValidacao<'cliente' | 'descricao'>();
+  const { erros, validar, limparErro, areaRef } = useValidacao<'cliente' | 'descricao' | 'area'>();
   const [clienteId, setClienteId] = useState('');
   const [descricao, setDescricao] = useState('');
 
-  /**
-   * O `<select>` mostra o primeiro cliente quando nada foi escolhido, então o
-   * valor efetivo tem de acompanhá-lo. Derivar em vez de sincronizar com efeito
-   * também cobre a lista de clientes chegando com o diálogo já aberto — antes
-   * disso, o estado ficava em '' enquanto a tela exibia um nome.
-   */
-  const clienteEfetivo =
-    clienteId && clientes.some((c) => c.id === clienteId) ? clienteId : (clientes[0]?.id ?? '');
+  const [obra, setObra] = useState<DadosObra>({ tipoObra: '', enderecoObra: '', areaM2: '' });
+  const cliente = clientes.find((c) => c.id === clienteId);
 
   const submeter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
       !validar([
-        { campo: 'cliente', invalido: naoEscolhido(clienteEfetivo), erro: 'Escolha o cliente da proposta.' },
+        { campo: 'cliente', invalido: naoEscolhido(clienteId), erro: 'Escolha o cliente da proposta.' },
         { campo: 'descricao', invalido: vazio(descricao), erro: 'Descreva o escopo da obra.' },
+        { campo: 'area', invalido: lerArea(obra.areaM2) === null, erro: 'Área maior que zero, ou em branco.' },
       ])
     ) return;
 
@@ -83,7 +79,10 @@ function Formulario({
     // número real chega no retorno.
     const criada = await onCriar({
       id: crypto.randomUUID(),
-      clienteId: clienteEfetivo,
+      clienteId,
+      tipoObra: obra.tipoObra || undefined,
+      enderecoObra: obra.enderecoObra.trim() || undefined,
+      areaM2: lerArea(obra.areaM2) ?? undefined,
       descricao: descricao.trim(),
       // Nasce zerada: sem itens e sem valor digitado, a proposta vale zero — e
       // um zero visível é mais honesto do que um palpite pedido no cadastro.
@@ -110,39 +109,30 @@ function Formulario({
   };
 
   return (
-    <form ref={areaRef as React.RefObject<HTMLFormElement>} onSubmit={submeter} className="p-4 space-y-4 text-left">
-      <div>
-        <label
-          htmlFor="add-prop-cliente-select"
-          className="block text-sm font-semibold text-slate-500 mb-1"
-        >
-          Cliente Solicitante *
-        </label>
-        {clientes.length === 0 ? (
-          // Sem cliente não existe proposta. Antes o combo abria vazio e o erro
-          // só aparecia ao tentar salvar.
-          <Aviso tom="atencao" icone={<AlertCircle size={14} />}>
-            <span className="text-xs leading-relaxed">
-              Nenhum cliente cadastrado. Cadastre o cliente na aba <strong>Clientes</strong> antes de
-              abrir a proposta.
-            </span>
-          </Aviso>
-        ) : (
-          <Select
-            id="add-prop-cliente-select"
-            aria-required
-            disabled={salvando}
-            value={clienteEfetivo}
-            onChange={(e) => setClienteId(e.target.value)}
-          >
-            {clientes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </Select>
-        )}
-      </div>
+    <form ref={areaRef as React.RefObject<HTMLFormElement>} onSubmit={submeter} className="p-4 space-y-4 text-left overflow-y-auto">
+      {clientes.length === 0 ? (
+        // Sem cliente não existe proposta.
+        <Aviso tom="atencao" icone={<AlertCircle size={14} />}>
+          <span className="text-xs leading-relaxed">
+            Nenhum cliente cadastrado. Cadastre o cliente na aba <strong>Clientes</strong> antes de
+            abrir a proposta.
+          </span>
+        </Aviso>
+      ) : (
+        <Field id="add-prop-cliente" label="Cliente solicitante" erro={erros.cliente} required>
+          {(c) => (
+            <Busca
+              {...c}
+              rotulo="Cliente solicitante"
+              placeholder="Digite para buscar o cliente"
+              disabled={salvando}
+              opcoes={clientes.map((cl) => ({ id: cl.id, texto: cl.nome }))}
+              value={clienteId}
+              onChange={(id) => { setClienteId(id); limparErro('cliente'); }}
+            />
+          )}
+        </Field>
+      )}
 
       <Field id="add-prop-desc" label="Descrição Técnico / Escopo da Obra" erro={erros.descricao} required>
         {(props) => (
@@ -156,6 +146,14 @@ function Formulario({
           />
         )}
       </Field>
+
+      <CamposObra
+        valor={obra}
+        onChange={(patch) => { setObra((o) => ({ ...o, ...patch })); limparErro('area'); }}
+        cliente={cliente}
+        erroArea={erros.area}
+        disabled={salvando}
+      />
 
       <Typography type="body-xs" color="muted" className="bg-slate-50 border border-slate-200 rounded-lg p-3 leading-relaxed">
         Valor, BDI, prazo e validade são definidos depois, quando o orçamento fechar — pelo botão{' '}

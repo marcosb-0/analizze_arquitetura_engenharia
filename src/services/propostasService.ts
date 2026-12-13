@@ -17,6 +17,7 @@ function fromRow(row: {
   qtd_itens?: number; valor_itens?: number; valor_calculado?: number; qtd_secoes?: number;
   modalidade?: Proposta['modalidade'] | null; valor_itens_completo?: number;
   aditivo_obra_id?: string | null; aditivo_id?: string | null;
+  tipo_obra?: Proposta['tipoObra'] | null; endereco_obra?: string | null; area_m2?: number | string | null;
 }, revisoes: RevisaoProposta[]): Proposta {
   return {
     id: row.id,
@@ -45,6 +46,9 @@ function fromRow(row: {
     dataEnvio: row.data_envio ?? undefined,
     motivoRejeicao: row.motivo_rejeicao ?? undefined,
     revisoes,
+    tipoObra: row.tipo_obra ?? undefined,
+    enderecoObra: row.endereco_obra ?? undefined,
+    areaM2: row.area_m2 == null ? undefined : Number(row.area_m2),
     aditivoObraId: row.aditivo_obra_id ?? undefined,
     aditivoId: row.aditivo_id ?? undefined,
   };
@@ -122,6 +126,9 @@ export const propostasService = {
         data_validade: proposta.dataValidade || null,
         status: proposta.status,
         // Só vai quando existe: proposta comum não depende da coluna.
+        ...(proposta.tipoObra && { tipo_obra: proposta.tipoObra }),
+        ...(proposta.enderecoObra && { endereco_obra: proposta.enderecoObra }),
+        ...(proposta.areaM2 && { area_m2: proposta.areaM2 }),
         ...(proposta.aditivoObraId && { aditivo_obra_id: proposta.aditivoObraId }),
       })
       .select()
@@ -152,6 +159,10 @@ export const propostasService = {
     bdiPercentual: number;
     prazoExecucaoDias?: number;
     dataValidade: string;
+    // Ausente = não mexe; `null` limpa.
+    tipoObra?: Proposta['tipoObra'] | null;
+    enderecoObra?: string | null;
+    areaM2?: number | null;
   }): Promise<Proposta> {
     const { data: alteradas, error } = await supabase
       .from('propostas')
@@ -162,6 +173,9 @@ export const propostasService = {
         bdi_percentual: patch.bdiPercentual,
         prazo_execucao_dias: patch.prazoExecucaoDias ?? null,
         data_validade: patch.dataValidade || null,
+        ...(patch.tipoObra !== undefined && { tipo_obra: patch.tipoObra }),
+        ...(patch.enderecoObra !== undefined && { endereco_obra: patch.enderecoObra }),
+        ...(patch.areaM2 !== undefined && { area_m2: patch.areaM2 }),
       })
       .eq('id', id)
       .select('id');

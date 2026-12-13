@@ -57,6 +57,7 @@ export function congelarDocumento(d: Omit<DocumentoCongelado, 'emitidoEm'>, emit
       descricao: p.descricao,
       apresentacao: p.apresentacao,
       modalidade: p.modalidade,
+      enderecoObra: p.enderecoObra,
       prazoExecucaoDias: p.prazoExecucaoDias,
       dataValidade: p.dataValidade,
       valorEstimado: p.valorEstimado,

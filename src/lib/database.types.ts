@@ -274,6 +274,10 @@ type FornecedorRow = {
 }
 
 type PropostaRow = {
+  /** Dados da obra informados na proposta (20261213144346). */
+  tipo_obra?: 'Residencial' | 'Comercial' | 'Industrial' | 'Reforma' | 'Infraestrutura' | 'Outro' | null;
+  endereco_obra?: string | null;
+  area_m2?: number | null;
   /** Orçamento de aditivo (20261213132143). */
   aditivo_obra_id?: string | null;
   aditivo_id?: string | null;

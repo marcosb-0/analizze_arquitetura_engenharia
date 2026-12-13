@@ -5,6 +5,7 @@ import Spinner from '../Spinner';
 import { Button, Field, Input, Modal, Select, Textarea } from '../ui';
 import { useValidacao } from '../../hooks/useValidacao';
 import { foraDaFaixa, naoEscolhido, vazio } from '../../lib/validacao';
+import CamposObra, { DadosObra, lerArea } from './CamposObra';
 
 /** O que a edição do cabeçalho comercial pode mudar. */
 export type EdicaoProposta = {
@@ -14,6 +15,9 @@ export type EdicaoProposta = {
   bdiPercentual: number;
   prazoExecucaoDias?: number;
   dataValidade: string;
+  tipoObra?: Proposta['tipoObra'] | null;
+  enderecoObra?: string | null;
+  areaM2?: number | null;
 };
 
 interface Props {
@@ -71,7 +75,7 @@ function Formulario({
   setSalvando: (v: boolean) => void;
 }) {
   const { toast } = useFeedback();
-  const { erros, validar, limparErro, areaRef } = useValidacao<'cliente' | 'descricao' | 'valor' | 'bdi' | 'prazo'>();
+  const { erros, validar, limparErro, areaRef } = useValidacao<'cliente' | 'descricao' | 'valor' | 'bdi' | 'prazo' | 'area'>();
   const [clienteId, setClienteId] = useState(proposta.clienteId);
   const [descricao, setDescricao] = useState(proposta.descricao);
   const [valor, setValor] = useState(String(proposta.valorManual ?? 0));
@@ -80,6 +84,11 @@ function Formulario({
     proposta.prazoExecucaoDias ? String(proposta.prazoExecucaoDias) : ''
   );
   const [validade, setValidade] = useState(proposta.dataValidade || '');
+  const [obra, setObra] = useState<DadosObra>({
+    tipoObra: proposta.tipoObra ?? '',
+    enderecoObra: proposta.enderecoObra ?? '',
+    areaM2: proposta.areaM2 ? String(proposta.areaM2).replace('.', ',') : '',
+  });
 
   const submeter = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,6 +117,7 @@ function Formulario({
           invalido: dias !== undefined && (Number.isNaN(dias) || dias <= 0),
           erro: 'Informe o número de dias corridos, maior que zero.',
         },
+        { campo: 'area', invalido: lerArea(obra.areaM2) === null, erro: 'Área maior que zero, ou em branco.' },
       ])
     ) return;
 
@@ -119,6 +129,9 @@ function Formulario({
       bdiPercentual: bdiNumero,
       prazoExecucaoDias: dias,
       dataValidade: validade,
+      tipoObra: obra.tipoObra || null,
+      enderecoObra: obra.enderecoObra.trim() || null,
+      areaM2: lerArea(obra.areaM2) ?? null,
     });
     setSalvando(false);
     if (!ok) return;
@@ -162,6 +175,14 @@ function Formulario({
           />
         )}
       </Field>
+
+      <CamposObra
+        valor={obra}
+        onChange={(patch) => { setObra((o) => ({ ...o, ...patch })); limparErro('area'); }}
+        cliente={clientes.find((c) => c.id === clienteId)}
+        erroArea={erros.area}
+        disabled={salvando}
+      />
 
       <div className="grid grid-cols-2 gap-3">
         {/* Com itens, quem manda em valor_estimado é o banco. Deixar o campo

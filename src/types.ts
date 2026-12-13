@@ -240,6 +240,9 @@ export interface Proposta {
    * nos preços unitários (false). O total é o mesmo nos dois casos.
    */
   bdiVisivelPdf: boolean;
+  tipoObra?: TipoObra;
+  enderecoObra?: string;
+  areaM2?: number;
   /** Preenchido = orçamento de aditivo desta obra, fora da carteira. */
   aditivoObraId?: string;
   /** O aditivo gerado no último envio. */

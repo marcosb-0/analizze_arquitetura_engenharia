@@ -259,6 +259,11 @@ export default function FolhaProposta({ proposta, itens, secoes, cliente, timbre
                       </p>
                     </div>
                   )}
+                  {proposta.enderecoObra && (
+                    <p className="text-sm text-slate-600 mt-2">
+                      Local da obra: <strong className="text-slate-800">{proposta.enderecoObra}</strong>
+                    </p>
+                  )}
                 </div>
 
                 {/* O descritivo desta proposta. Antes eram dois blocos fixos: a
