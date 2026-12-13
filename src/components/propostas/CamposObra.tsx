@@ -23,13 +23,15 @@ export const lerArea = (texto: string): number | null | undefined => {
 };
 
 /** Tipo, categoria, nome e local da obra: o que se sabe na abertura da proposta. */
-export default function CamposObra({ valor, onChange, cliente, erroNome, erroArea, nomeObrigatorio = false, disabled }: {
+export default function CamposObra({ valor, onChange, cliente, erroNome, erroArea, nomeObrigatorio = false, passo, disabled }: {
   valor: DadosObra;
   onChange: (patch: Partial<DadosObra>) => void;
   cliente?: Cliente;
   erroNome?: string;
   erroArea?: string;
   nomeObrigatorio?: boolean;
+  /** Num formulário em passos, mostra só um bloco (o outro fica escondido, não desmontado). Ausente = os dois. */
+  passo?: 'obra' | 'endereco';
   disabled: boolean;
 }) {
   const e = valor.endereco;
@@ -52,6 +54,7 @@ export default function CamposObra({ valor, onChange, cliente, erroNome, erroAre
 
   return (
     <>
+      <div className={passo === 'endereco' ? 'hidden' : 'space-y-4'}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Tipo de obra" hint={TIPOS_OBRA.find(([t]) => t === valor.tipoObra)?.[1]}>
           {(c) => (
@@ -80,7 +83,9 @@ export default function CamposObra({ valor, onChange, cliente, erroNome, erroAre
         </Field>
       </div>
 
-      <fieldset className="space-y-3">
+      </div>
+
+      <fieldset className={passo === 'obra' ? 'hidden' : 'space-y-3'}>
         <legend className="flex w-full items-center justify-between gap-2 mb-1.5">
           <Typography type="body-sm" weight="semibold">Endereço da obra</Typography>
           {cliente?.logradouro && (

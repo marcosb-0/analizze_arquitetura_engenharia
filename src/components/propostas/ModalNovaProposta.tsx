@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle, FileText } from 'lucide-react';
+import { AlertCircle, ArrowRight, FileText } from 'lucide-react';
 import { Cliente, NovaProposta, Proposta } from '../../types';
 import { useFeedback } from '../FeedbackContext';
 import { useEmpresaConfigDados } from '../../contexts/DadosContext';
@@ -62,6 +62,7 @@ function Formulario({
 
   const [obra, setObra] = useState<DadosObra>(OBRA_VAZIA);
   const cliente = clientes.find((c) => c.id === clienteId);
+  const [passo, setPasso] = useState<1 | 2>(1);
 
   const submeter = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,6 +73,12 @@ function Formulario({
         { campo: 'area', invalido: lerArea(obra.areaM2) === null, erro: 'Área maior que zero, ou em branco.' },
       ])
     ) return;
+
+    // Enter ou "Próximo" no primeiro passo só avança.
+    if (passo === 1) {
+      setPasso(2);
+      return;
+    }
 
     setSalvando(true);
 
@@ -115,31 +122,46 @@ function Formulario({
 
   return (
     <form ref={areaRef as React.RefObject<HTMLFormElement>} onSubmit={submeter} className="p-4 space-y-4 text-left overflow-y-auto flex-1 min-h-0">
-      {clientes.length === 0 ? (
-        // Sem cliente não existe proposta.
-        <Aviso tom="atencao" icone={<AlertCircle size={14} />}>
-          <span className="text-xs leading-relaxed">
-            Nenhum cliente cadastrado. Cadastre o cliente na aba <strong>Clientes</strong> antes de
-            abrir a proposta.
-          </span>
-        </Aviso>
-      ) : (
-        <Field id="add-prop-cliente" label="Cliente solicitante" erro={erros.cliente} required>
-          {(c) => (
-            <Busca
-              {...c}
-              rotulo="Cliente solicitante"
-              placeholder="Digite para buscar o cliente"
-              disabled={salvando}
-              opcoes={clientes.map((cl) => ({ id: cl.id, texto: cl.nome }))}
-              value={clienteId}
-              onChange={(id) => { setClienteId(id); limparErro('cliente'); }}
-            />
-          )}
-        </Field>
-      )}
+      <ol className="flex gap-2 text-xs font-semibold" aria-label="Etapas do cadastro">
+        {['Obra', 'Endereço'].map((rotulo, i) => (
+          <li
+            key={rotulo}
+            aria-current={passo === i + 1 ? 'step' : undefined}
+            className={`flex-1 border-b-2 pb-1.5 ${passo === i + 1 ? 'border-blue-600 text-blue-700' : 'border-slate-200 text-slate-500'}`}
+          >
+            {i + 1}. {rotulo}
+          </li>
+        ))}
+      </ol>
+
+      <div className={passo === 1 ? 'space-y-4' : 'hidden'}>
+        {clientes.length === 0 ? (
+          // Sem cliente não existe proposta.
+          <Aviso tom="atencao" icone={<AlertCircle size={14} />}>
+            <span className="text-xs leading-relaxed">
+              Nenhum cliente cadastrado. Cadastre o cliente na aba <strong>Clientes</strong> antes de
+              abrir a proposta.
+            </span>
+          </Aviso>
+        ) : (
+          <Field id="add-prop-cliente" label="Cliente solicitante" erro={erros.cliente} required>
+            {(c) => (
+              <Busca
+                {...c}
+                rotulo="Cliente solicitante"
+                placeholder="Digite para buscar o cliente"
+                disabled={salvando}
+                opcoes={clientes.map((cl) => ({ id: cl.id, texto: cl.nome }))}
+                value={clienteId}
+                onChange={(id) => { setClienteId(id); limparErro('cliente'); }}
+              />
+            )}
+          </Field>
+        )}
+      </div>
 
       <CamposObra
+        passo={passo === 1 ? 'obra' : 'endereco'}
         valor={obra}
         onChange={(patch) => { setObra((o) => ({ ...o, ...patch })); limparErro('area'); limparErro('nome'); }}
         cliente={cliente}
@@ -149,23 +171,31 @@ function Formulario({
         disabled={salvando}
       />
 
-      <Field id="add-prop-desc" label="Descrição (opcional)">
-        {(props) => (
-          <Textarea
-            {...props}
-            disabled={salvando}
-            placeholder="Ex: Execução de drywall acústico, fiação de 220V e pintura geral"
-            value={descricao}
-            onChange={(e) => { setDescricao(e.target.value); }}
-            rows={3}
-          />
-        )}
-      </Field>
+      <div className={passo === 1 ? undefined : 'hidden'}>
+        <Field id="add-prop-desc" label="Descrição (opcional)">
+          {(props) => (
+            <Textarea
+              {...props}
+              disabled={salvando}
+              placeholder="Ex: Execução de drywall acústico, fiação de 220V e pintura geral"
+              value={descricao}
+              onChange={(e) => { setDescricao(e.target.value); }}
+              rows={3}
+            />
+          )}
+        </Field>
+      </div>
 
       <div className="pt-4 border-t border-slate-200 flex justify-end gap-2 shrink-0">
-        <Button variante="fantasma" disabled={salvando} onClick={onFechar}>
-          Cancelar
-        </Button>
+        {passo === 1 ? (
+          <Button variante="fantasma" disabled={salvando} onClick={onFechar}>
+            Cancelar
+          </Button>
+        ) : (
+          <Button variante="fantasma" disabled={salvando} onClick={() => setPasso(1)}>
+            Voltar
+          </Button>
+        )}
         <Button
           id="submit-add-proposta-btn"
           type="submit"
@@ -175,6 +205,11 @@ function Formulario({
             <>
               <Spinner size={14} />
               <span>Criando...</span>
+            </>
+          ) : passo === 1 ? (
+            <>
+              <span>Próximo</span>
+              <ArrowRight size={14} />
             </>
           ) : (
             <>
