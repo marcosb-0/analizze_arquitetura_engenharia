@@ -13,7 +13,7 @@ describe('Nova proposta em passos', () => {
   it('"Próximo" não salva; salvar no segundo passo cria uma vez', async () => {
     const onCriar = vi.fn().mockResolvedValue(null);
     render(<ModalNovaProposta aberto onFechar={vi.fn()} onCriada={vi.fn()} onCriar={onCriar}
-      clientes={[{ id: '1', nome: 'Ana' } as Cliente]} />);
+      clientes={[{ id: '1', nome: 'Ana', logradouro: 'Rua A', numero: '5', cidade: 'Natal - RN' } as Cliente]} />);
 
     const busca = screen.getByRole('combobox', { name: /Cliente/ });
     fireEvent.focus(busca);
@@ -26,8 +26,9 @@ describe('Nova proposta em passos', () => {
     fireEvent.click(screen.getByRole('button', { name: /Próximo/ }));
     expect(onCriar).not.toHaveBeenCalled();
 
+    fireEvent.click(await screen.findByRole('checkbox', { name: /endereço do cliente/ }));
     fireEvent.click(await screen.findByRole('button', { name: /Salvar Proposta/ }));
     expect(onCriar).toHaveBeenCalledTimes(1);
-    expect(onCriar.mock.calls[0][0]).toMatchObject({ clienteId: '1', nomeObra: 'Casa', descricao: 'Casa' });
+    expect(onCriar.mock.calls[0][0]).toMatchObject({ clienteId: '1', nomeObra: 'Casa', descricao: 'Casa', enderecoObra: 'Rua A, 5, Natal/RN' });
   });
 });

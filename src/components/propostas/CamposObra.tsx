@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { CATEGORIAS_OBRA, CategoriaObra, Cliente, EnderecoObra, TIPOS_OBRA, TipoObra } from '../../types';
-import { ENDERECO_VAZIO, TIPOS_LOGRADOURO, UFS, enderecoDoCliente } from '../../lib/enderecoObra';
+import { ENDERECO_VAZIO, TIPOS_LOGRADOURO, UFS, comporEndereco, enderecoDoCliente } from '../../lib/enderecoObra';
 import { useBuscaCep } from '../../hooks/useBuscaCep';
-import { Button, Field, Input, Select, Typography } from '../ui';
+import { Checkbox, Field, Input, Select, Typography } from '../ui';
 
 export interface DadosObra {
   tipoObra: TipoObra | '';
@@ -46,6 +46,10 @@ export default function CamposObra({ valor, onChange, cliente, erroNome, erroAre
     void busca.consultar(cep, (achado) => onChange({ endereco: { ...atual.current, ...achado } }));
   };
 
+  const doCliente = cliente && comporEndereco(enderecoDoCliente(cliente)) ? enderecoDoCliente(cliente) : null;
+  // Derivado, não guardado: mexer em qualquer campo já desmarca a caixa.
+  const usaDoCliente = !!doCliente && comporEndereco(e) === comporEndereco(doCliente);
+
   const texto = (rotulo: string, campo: Exclude<keyof EnderecoObra, 'tipo' | 'uf'>, className = '') => (
     <Field label={rotulo} className={className}>
       {(c) => <Input {...c} disabled={disabled} value={e[campo]} onChange={(ev) => mudar({ [campo]: ev.target.value })} />}
@@ -86,14 +90,24 @@ export default function CamposObra({ valor, onChange, cliente, erroNome, erroAre
       </div>
 
       <fieldset className={passo === 'obra' ? 'hidden' : 'space-y-3'}>
-        <legend className="flex w-full items-center justify-between gap-2 mb-1.5">
+        <legend className="mb-1.5">
           <Typography type="body-sm" weight="semibold">Endereço da obra</Typography>
-          {cliente?.logradouro && (
-            <Button variante="fantasma" tamanho="sm" disabled={disabled} onClick={() => onChange({ endereco: enderecoDoCliente(cliente) })}>
-              Usar o do cliente
-            </Button>
-          )}
         </legend>
+        <div>
+          <Checkbox
+            checked={usaDoCliente}
+            disabled={disabled || !doCliente}
+            onChange={(marcou) => {
+              busca.limpar();
+              onChange({ endereco: marcou && doCliente ? doCliente : ENDERECO_VAZIO });
+            }}
+          >
+            Usar o endereço do cliente
+          </Checkbox>
+          {cliente && !doCliente && (
+            <Typography type="body-xs" color="muted" className="mt-1">Este cliente não tem endereço cadastrado.</Typography>
+          )}
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-6 gap-3">
           <Field label="CEP" className="sm:col-span-2" hint={busca.aviso || undefined}>
             {(c) => <Input {...c} inputMode="numeric" disabled={disabled} placeholder="00000-000" value={e.cep} onChange={(ev) => mudarCep(ev.target.value)} />}
