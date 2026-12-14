@@ -33,11 +33,13 @@ tarefas, documentos e catálogo de insumos. Sucesso é operar a construtora
 inteira no sistema — da proposta aceita à margem real da obra fechada — sem
 planilha paralela e sem redigitação entre escritório e campo.
 
-O painel de Indicadores reúne Comercial, Operação e Financeiro em uma visão da empresa
-para administradores: resultado por competência e caixa, custos por área e obra,
-compromissos, margem prevista e registros recentes com acesso à origem. Compromisso,
-despesa lançada e desembolso são estágios distintos e não devem ser somados
-como se fossem o mesmo custo.
+O painel de Indicadores abre pelo que precisa de ação (fila "Precisa de você"),
+seguido de poucos indicadores e do resumo da empresa hoje: comercial e, para
+administradores, resultado por competência e caixa e atividade recente com acesso
+à origem. Gráficos e tabelas ficam nas abas Obras, Financeiro, Medições,
+Produtividade e Prazos, e cada papel vê só o que a matriz de acesso permite.
+Compromisso, despesa lançada e desembolso são estágios distintos e não devem ser
+somados como se fossem o mesmo custo.
 
 ## Positioning
 
