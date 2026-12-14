@@ -127,8 +127,8 @@ interface CardHeaderProps {
 
 export function CardHeader({ title, description, actions, icon, className = '' }: CardHeaderProps) {
   return (
-    <div className={`flex items-start justify-between gap-3 ${className}`}>
-      <div className="flex items-start gap-2 min-w-0">
+    <div className={`flex flex-wrap items-start justify-between gap-3 ${className}`}>
+      <div className="flex items-start gap-2 min-w-0 flex-1 basis-24">
         {icon && <div className="p-2 bg-blue-50 rounded-xl text-blue-600 shrink-0">{icon}</div>}
         <div className="min-w-0">
           <HeroCard.Title className="font-semibold text-slate-900 text-base leading-tight">{title}</HeroCard.Title>

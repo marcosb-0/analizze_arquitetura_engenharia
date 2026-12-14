@@ -323,7 +323,7 @@ function ClientesTab({
             se procura e se ordena. */}
         <div className="p-4 border-b border-slate-200 space-y-3 shrink-0">
           <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 text-slate-500" size={14} />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" size={14} />
             <Input
               id="cliente-search-input"
               type="text"
@@ -433,9 +433,9 @@ function ClientesTab({
           <article id="cliente-detail-view" aria-labelledby="cliente-nome" className="space-y-4 text-left scroll-mt-4">
             {/* Identificação */}
             <Card className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex min-w-0 items-center gap-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-4">
                 <Avatar nome={cli.nome} tamanho="lg" tom="solido" />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1 basis-32">
                   <Titulo papel="cartao" como="h2" id="cliente-nome" tabIndex={-1} className="leading-tight break-words">{cli.nome}</Titulo>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
                     <Chip tom="neutro">{pj ? 'Pessoa jurídica' : 'Pessoa física'}</Chip>
@@ -503,7 +503,7 @@ function ClientesTab({
             {/* Histórico: obras e propostas, mais recentes primeiro */}
             <Card semPadding>
               <div className="px-5 pt-4">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <Titulo papel="bloco" como="h3">Histórico</Titulo>
                   <Button id="nova-proposta-cliente-btn" variante="fantasma" tamanho="sm" onClick={() => setNovaProposta(true)}>
                     <Plus size={12} />
@@ -530,9 +530,9 @@ function ClientesTab({
                     <ul className="divide-y divide-slate-100">
                       {obrasCli.map((proj) => (
                         <li key={proj.id}>
-                          <BotaoLivre onClick={() => onAbrirObra(proj.id)} className="w-full justify-between gap-3 rounded-none px-5 py-3 text-left font-normal">
-                          <div className="min-w-0">
-                            <Typography type="body-sm" weight="semibold" className="truncate">{proj.nome}</Typography>
+                          <BotaoLivre onClick={() => onAbrirObra(proj.id)} className="w-full flex-wrap justify-between gap-3 rounded-none px-5 py-3 text-left font-normal whitespace-normal">
+                          <div className="min-w-0 flex-1 basis-32">
+                            <Typography type="body-sm" weight="semibold" className="line-clamp-3 break-words">{proj.nome}</Typography>
                             <Typography type="body-xs" color="muted" className="mt-0.5 truncate">
                               {proj.responsavelInterno || 'Sem responsável'}
                               {proj.dataInicio && <> · início {formatarDataBR(proj.dataInicio)}</>}
@@ -550,15 +550,15 @@ function ClientesTab({
                   <ul className="divide-y divide-slate-100">
                     {propostasCli.map((prop) => (
                       <li key={prop.id}>
-                        <BotaoLivre onClick={() => onAbrirProposta(prop.id)} className="w-full justify-between gap-3 rounded-none px-5 py-3 text-left font-normal">
-                        <div className="min-w-0">
-                          <Typography type="body-sm" className="truncate">
+                        <BotaoLivre onClick={() => onAbrirProposta(prop.id)} className="w-full flex-wrap justify-between gap-3 rounded-none px-5 py-3 text-left font-normal whitespace-normal">
+                        <div className="min-w-0 flex-1 basis-32">
+                          <Typography type="body-sm" className="line-clamp-3 break-words">
                             <span className="font-mono text-slate-500 mr-2">{prop.numero}</span>
                             <span className="font-semibold">{prop.descricao}</span>
                           </Typography>
                           <Typography type="body-xs" color="muted" className="mt-0.5">Válida até {formatarDataBR(prop.dataValidade)}</Typography>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
+                        <div className="flex flex-wrap items-center gap-3">
                           <span className="text-sm font-semibold text-slate-900 font-mono">{formatBRL(prop.valorEstimado)}</span>
                           <StatusBadge type="proposta" status={prop.status} size="sm" />
                         </div>
@@ -600,9 +600,9 @@ function ClientesTab({
                   {docsCli.map((doc) => {
                     const Icon = doc.contentType === 'application/pdf' ? FileText : ImageIcon;
                     return (
-                      <li key={doc.id} className="py-2 flex items-center gap-3">
+                      <li key={doc.id} className="py-2 flex flex-wrap items-center gap-3">
                         <Icon size={16} className="text-slate-500 shrink-0" aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate text-sm text-slate-800">{doc.nome}</span>
+                        <span className="min-w-0 flex-1 basis-32 truncate text-sm text-slate-800">{doc.nome}</span>
                         <span className="text-xs text-slate-500 font-mono shrink-0">{doc.tamanho}</span>
                         <div className="flex items-center shrink-0">
                           <IconButton rotulo={`Baixar ${doc.nome}`} tom="acao" onClick={() => onDownloadClienteDocumento(doc)}>
