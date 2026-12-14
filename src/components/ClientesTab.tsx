@@ -40,6 +40,10 @@ interface ClientesTabProps {
   projetos: Projeto[];
   propostas: Proposta[];
   clienteDocumentos: ClienteDocumento[];
+  /** Carregando ou falhou: substitui o "nenhum" da seção, que aí seria mentira. */
+  avisoObras?: string;
+  avisoPropostas?: string;
+  avisoDocumentos?: string;
   onAddCliente: (cliente: Cliente) => Promise<Cliente | null>;
   onUpdateCliente: (cliente: Cliente) => Promise<Cliente | null>;
   onDeleteCliente: (id: string) => Promise<boolean>;
@@ -64,6 +68,9 @@ function ClientesTab({
   projetos,
   propostas,
   clienteDocumentos,
+  avisoObras,
+  avisoPropostas,
+  avisoDocumentos,
   onAddCliente,
   onUpdateCliente,
   onDeleteCliente,
@@ -470,10 +477,11 @@ function ClientesTab({
                   onClick={() => {
                     confirm({
                       title: 'Confirmar exclusão de cliente',
-                      message: `Tem certeza de que deseja remover o cliente ${cli.nome}?${docsCli.length ? ` ${docsCli.length === 1 ? '1 documento anexado será apagado' : `${docsCli.length} documentos anexados serão apagados`} junto.` : ''} Esta operação não pode ser desfeita.`,
+                      message: `Tem certeza de que deseja remover o cliente ${cli.nome}?${avisoDocumentos ? ' Os documentos anexados, se houver, serão apagados junto.' : docsCli.length ? ` ${docsCli.length === 1 ? '1 documento anexado será apagado' : `${docsCli.length} documentos anexados serão apagados`} junto.` : ''} Esta operação não pode ser desfeita.`,
                       onConfirm: async () => {
                         if (!await onDeleteCliente(cli.id)) return;
-                        setSelectedCliente(clientes.find(c => c.id !== cli.id) || null);
+                        // O próximo sai do que a busca mostra, não da lista inteira.
+                        setSelectedCliente(lista.visiveis.find(c => c.id !== cli.id) || null);
                         toast.success('Cliente removido com sucesso.');
                       }
                     });
@@ -526,15 +534,15 @@ function ClientesTab({
                   ativa={abaHist}
                   onTrocar={setAbaHistorico}
                   abas={[
-                    { id: 'obras', rotulo: 'Obras', contagem: obrasCli.length },
-                    { id: 'propostas', rotulo: 'Propostas', contagem: propostasCli.length },
+                    { id: 'obras', rotulo: 'Obras', contagem: avisoObras ? undefined : obrasCli.length },
+                    { id: 'propostas', rotulo: 'Propostas', contagem: avisoPropostas ? undefined : propostasCli.length },
                   ]}
                 />
               </div>
               <PainelAba prefixo={`cliente-hist-${cli.id}`} ativa={abaHist}>
                 {abaHist === 'obras' ? (
                   obrasCli.length === 0 ? (
-                    <Typography type="body-sm" color="muted" className="px-5 py-6">Nenhuma obra para este cliente ainda.</Typography>
+                    <Typography type="body-sm" color="muted" className="px-5 py-6" role="status">{avisoObras ?? 'Nenhuma obra para este cliente ainda.'}</Typography>
                   ) : (
                     <ul className="divide-y divide-slate-100">
                       {obrasCli.map((proj) => (
@@ -554,7 +562,7 @@ function ClientesTab({
                     </ul>
                   )
                 ) : propostasCli.length === 0 ? (
-                  <Typography type="body-sm" color="muted" className="px-5 py-6">Nenhuma proposta para este cliente ainda.</Typography>
+                  <Typography type="body-sm" color="muted" className="px-5 py-6" role="status">{avisoPropostas ?? 'Nenhuma proposta para este cliente ainda.'}</Typography>
                 ) : (
                   <ul className="divide-y divide-slate-100">
                     {propostasCli.map((prop) => (
@@ -603,7 +611,7 @@ function ClientesTab({
                 onChange={handleDocFileChange}
               />
               {docsCli.length === 0 ? (
-                <Typography type="body-sm" color="muted">Nenhum documento anexado.</Typography>
+                <Typography type="body-sm" color="muted" role="status">{avisoDocumentos ?? 'Nenhum documento anexado.'}</Typography>
               ) : (
                 <ul className="-my-2 divide-y divide-slate-100">
                   {docsCli.map((doc) => {

@@ -17,7 +17,7 @@ export function useClienteDocumentos(ativo = true) {
   const userId = session?.user.id;
   const [clienteDocumentos, setClienteDocumentos] = useState<ClienteDocumento[]>([]);
 
-  const { loading } = useCarregamento({
+  const { loading, falhou } = useCarregamento({
     ativo,
     buscar: () => clienteDocumentosService.list(),
     aoChegar: setClienteDocumentos,
@@ -62,8 +62,9 @@ export function useClienteDocumentos(ativo = true) {
   return useMemo(() => ({
     clienteDocumentos,
     loading,
+    falhou,
     handleUploadClienteDocumento,
     handleDeleteClienteDocumento,
     handleDownloadClienteDocumento,
-  }), [clienteDocumentos, loading, handleUploadClienteDocumento, handleDeleteClienteDocumento, handleDownloadClienteDocumento]);
+  }), [clienteDocumentos, loading, falhou, handleUploadClienteDocumento, handleDeleteClienteDocumento, handleDownloadClienteDocumento]);
 }
