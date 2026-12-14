@@ -5,7 +5,7 @@ import ModalNovaProposta from './ModalNovaProposta';
 import type { Cliente } from '../../types';
 
 vi.mock('../FeedbackContext', () => ({ useFeedback: () => ({ toast: { success: vi.fn(), error: vi.fn() } }) }));
-vi.mock('../../contexts/DadosContext', () => ({ useEmpresaConfigDados: () => ({ empresa: null }) }));
+vi.mock('../../contexts/DadosContext', () => ({ useEmpresaConfigDados: () => ({ empresa: null }), useClientesDados: () => ({ handleAddCliente: vi.fn() }) }));
 
 afterEach(cleanup);
 

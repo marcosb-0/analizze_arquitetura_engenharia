@@ -543,6 +543,7 @@ begin
     v_res := v_res || format('[OK ] recusa proposta nao aprovada (%s)%s', sqlerrm, E'\n');
   end;
 
+  update public.propostas set status='Enviada' where id = v_proposta_secoes;
   update public.propostas set status='Aprovada' where id = v_proposta_secoes;
   select public.fn_gerar_contrato_from_proposta(
     v_proposta_secoes, '{"foro":"Comarca de Sao Paulo"}'::jsonb) into v_contrato;

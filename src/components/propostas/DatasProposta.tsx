@@ -3,7 +3,9 @@ import type { Contrato, Proposta } from '../../types';
 import { diasAte, formatarDataBR } from '../../lib/data';
 import { Secao, Typography } from '../ui';
 
-/** Os marcos da proposta. A data da aprovação não entra: o banco não a registra. */
+const FORMA = { manual: 'Registrada pela empresa', link: 'Aceite pelo link', aditivo: 'Aceite do aditivo' } as const;
+
+/** Os marcos da proposta. */
 export default function DatasProposta({ proposta, contrato }: { proposta: Proposta; contrato?: Contrato }) {
   const { dataCriacao, dataEnvio, status } = proposta;
   const revisao = proposta.revisoes.reduce<Proposta['revisoes'][number] | undefined>(
@@ -24,6 +26,11 @@ export default function DatasProposta({ proposta, contrato }: { proposta: Propos
       detalhe: revisao && `Versão ${revisao.versao}`,
     },
     {
+      rotulo: 'Aprovada em',
+      valor: proposta.aprovadaEm ? new Date(proposta.aprovadaEm).toLocaleDateString('pt-BR') : status === 'Aprovada' ? 'Sem registro' : 'Não aprovada',
+      detalhe: proposta.aprovacaoForma && FORMA[proposta.aprovacaoForma],
+    },
+    {
       rotulo: 'Contrato assinado',
       valor: contrato?.dataAssinatura ? formatarDataBR(contrato.dataAssinatura) : 'Ainda não assinado',
       detalhe: contrato && `Contrato ${contrato.numero}`,
@@ -32,7 +39,7 @@ export default function DatasProposta({ proposta, contrato }: { proposta: Propos
 
   return (
     <Secao icone={<CalendarDays size={16} />} titulo="Datas">
-      <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-5">
         {marcos.map((m) => (
           <div key={m.rotulo}>
             <dt><Typography type="body-xs" color="muted">{m.rotulo}</Typography></dt>

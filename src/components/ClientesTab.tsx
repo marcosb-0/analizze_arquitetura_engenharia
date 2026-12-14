@@ -400,7 +400,7 @@ function ClientesTab({
                   onClick={() => {
                     confirm({
                       title: 'Confirmar exclusão de cliente',
-                      message: `Tem certeza de que deseja remover o cliente ${cli.nome}? Esta operação não pode ser desfeita.`,
+                      message: `Tem certeza de que deseja remover o cliente ${cli.nome}?${docsCli.length ? ` ${docsCli.length === 1 ? '1 documento anexado será apagado' : `${docsCli.length} documentos anexados serão apagados`} junto.` : ''} Esta operação não pode ser desfeita.`,
                       onConfirm: async () => {
                         if (!await onDeleteCliente(cli.id)) return;
                         setSelectedCliente(clientes.find(c => c.id !== cli.id) || null);

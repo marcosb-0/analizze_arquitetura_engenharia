@@ -284,6 +284,9 @@ type PropostaRow = {
   /** Orçamento de aditivo (20261213132143). */
   aditivo_obra_id?: string | null;
   aditivo_id?: string | null;
+  /** Preenchidas por trigger na aprovação. */
+  aprovada_em?: string | null;
+  aprovacao_forma?: 'manual' | 'link' | 'aditivo' | null;
   id: string;
   numero: string;
   cliente_id: string;
@@ -449,6 +452,8 @@ type ContratoRow = {
   data_assinatura: string | null;
   arquivo_path: string | null;
   arquivo_nome: string | null;
+  /** Gravada por trigger na emissão. */
+  qualificacao?: unknown;
   forma_pagamento: string | null;
   reajuste: string | null;
   indice_reajuste: string | null;

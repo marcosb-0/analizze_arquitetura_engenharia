@@ -137,6 +137,20 @@ Segurança e higiene:
 - **P6 fechado pela tela:** a mudança de status só grava se a proposta ainda está como a tela mostrava. O banco continua aceitando qualquer transição (P5).
 - **C3 fechado:** CPF/CNPJ conferido quando preenchido (só o CNPJ numérico) e sem repetição no banco. Cliente sem documento pode repetir o nome.
 
+Restante (migração `20261214000916_restante_do_relatorio.sql` + telas), verificado por `supabase/tests/fluxo_travas.sql`:
+
+- **P5:** o banco só aceita as transições que a tela usa; com contrato não se revisa, com obra a situação não muda.
+- **A1, A2:** para sair da Minuta o cliente precisa de CPF/CNPJ, logradouro e cidade; a tela diz o que falta.
+- **A3:** data e forma da aprovação gravadas e mostradas em Datas. Aprovações anteriores ficam "Sem registro".
+- **A4:** a qualificação das partes é gravada na emissão. Contratos já emitidos continuam lendo o cadastro.
+- **S4, S6:** o PDF precisa existir no bucket; os `confirm()` nativos saíram.
+- **P4:** número de proposta ou contrato excluído não volta.
+- **E4, E5:** CPF/CNPJ do aceite conferido; documento diferente do cadastrado é sinalizado. E5 fecha com E1.
+- **C4, C5:** excluir cliente avisa dos documentos e apaga os arquivos; dá para cadastrar cliente dentro de "Nova proposta".
+- **Modalidade (§4):** se o texto não grava, a modalidade volta.
+
+**Continua aberto:** S5 (anexar o PDF do CONT-2026-001, cujo cliente também está sem documento e endereço); exclusão lógica/"Cancelada" (decisão pendente); aviso de resposta do cliente (nada lê `notificacoes`).
+
 ## 6. Fora do escopo
 
 Aditivos, conversão em obra em si, financeiro, e o teste das telas logado. O verificador do Supabase também aponta `fn_encargos_totais` executável por anônimo, fora deste fluxo.

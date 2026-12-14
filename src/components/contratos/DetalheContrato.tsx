@@ -9,7 +9,7 @@ import { formatBRL } from '../../lib/preco';
 import PainelClausulas from './PainelClausulas';
 import ArquivoAssinado from './ArquivoAssinado';
 import DocumentoContrato from './DocumentoContrato';
-import { Button, FaixaKpis, IconButton, Kpi, Secao, Select, Titulo, Typography } from '../ui';
+import { Aviso, Button, FaixaKpis, IconButton, Kpi, Secao, Select, Titulo, Typography } from '../ui';
 
 interface Props {
   contrato: Contrato;
@@ -79,6 +79,10 @@ export default function DetalheContrato({
     : undefined;
 
   const semClausulas = contrato.qtdClausulas === 0;
+  // O que o banco exige para sair da Minuta.
+  const faltaNoCadastro = contrato.status === 'Minuta' && cliente
+    ? [!cliente.cpfCnpj && 'CPF/CNPJ', !cliente.logradouro?.trim() && 'logradouro', !cliente.cidade?.trim() && 'cidade'].filter(Boolean)
+    : [];
 
   const mudarStatus = async (novo: StatusContrato) => {
     if (novo === 'Assinado' && !contrato.dataAssinatura) {
@@ -168,6 +172,12 @@ export default function DetalheContrato({
             quadro-resumo.
           </Typography>
         </div>
+      )}
+
+      {faltaNoCadastro.length > 0 && (
+        <Aviso tom="atencao">
+          Para emitir o contrato, complete o cadastro do cliente (aba Clientes): {faltaNoCadastro.join(', ')}.
+        </Aviso>
       )}
 
       {obra && (

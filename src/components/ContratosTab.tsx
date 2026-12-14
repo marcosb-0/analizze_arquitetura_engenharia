@@ -62,7 +62,7 @@ function ContratosTab({
   onFazerAditivo,
   onAbrirAditivo,
 }: ContratosTabProps) {
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
   const [editando, setEditando] = useState(false);
   const [gerandoObra, setGerandoObra] = useState<string | null>(null);
@@ -93,16 +93,19 @@ function ContratosTab({
     p.id === selecionado.projetoId || (!!selecionado.propostaId && p.propostaId === selecionado.propostaId));
   const detalheCarregando = !!selecionado && carregandoDetalhe === selecionado.id;
 
-  const excluir = async () => {
+  const excluir = () => {
     if (!selecionado) return;
-    if (!confirm(`Excluir o contrato ${selecionado.numero}? Esta ação não pode ser desfeita.`)) {
-      return;
-    }
-    const ok = await onDeleteContrato(selecionado.id);
-    if (ok) {
-      setSelecionadoId(null);
-      toast.success('Contrato excluído.');
-    }
+    confirm({
+      title: 'Excluir contrato',
+      message: `Excluir o contrato ${selecionado.numero}? Esta ação não pode ser desfeita.`,
+      onConfirm: async () => {
+        const ok = await onDeleteContrato(selecionado.id);
+        if (ok) {
+          setSelecionadoId(null);
+          toast.success('Contrato excluído.');
+        }
+      },
+    });
   };
 
   return (

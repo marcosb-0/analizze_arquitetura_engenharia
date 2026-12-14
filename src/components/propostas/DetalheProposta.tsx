@@ -248,7 +248,7 @@ export default function DetalheProposta({
         onExcluir={onExcluir}
       />
 
-      <LinkAceite proposta={proposta} onRespostaDoCliente={onRespostaDoCliente} />
+      <LinkAceite proposta={proposta} documentoCliente={cliente?.cpfCnpj} onRespostaDoCliente={onRespostaDoCliente} />
 
       {/* O que falta antes de enviar. Com valor, prazo e validade saindo do
           cadastro, o risco novo é a proposta chegar ao cliente pela metade. Em
@@ -330,12 +330,16 @@ export default function DetalheProposta({
               onSalvar={async modalidade => {
                 // Duas gravações: a coluna, que muda o valor gravado, e o texto do
                 // descritivo, que é o que o cliente lê e o que vira cláusula.
+                const anterior = proposta.modalidade;
                 if (!await onUpdateModalidade(proposta.id, modalidade)) return false;
                 const existente = secoes.find(s => s.titulo === TITULO_MODALIDADE);
                 const corpo = MODALIDADES[modalidade].texto;
-                return existente
-                  ? descritivo.onUpdate(existente.id, { corpo })
+                const gravou = existente
+                  ? await descritivo.onUpdate(existente.id, { corpo })
                   : !!await descritivo.onAdd(proposta.id, TITULO_MODALIDADE, 'antes', corpo);
+                // Sem o texto, o valor não muda sozinho.
+                if (!gravou && anterior) await onUpdateModalidade(proposta.id, anterior);
+                return gravou;
               }}
             />
 

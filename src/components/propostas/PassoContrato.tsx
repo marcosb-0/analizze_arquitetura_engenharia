@@ -30,16 +30,19 @@ interface Props extends AcoesContratoDaProposta {
 export default function PassoContrato({
   contrato, clausulas, carregandoDetalhe, carregarClausulas, onUpdateContrato, onDeleteContrato, cliente, ...resto
 }: Props) {
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const [editando, setEditando] = useState(false);
 
   // Só o id: a função do hook muda de identidade e dispararia a busca em loop.
   useEffect(() => { carregarClausulas(contrato.id); }, [contrato.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const excluir = async () => {
-    if (!confirm(`Excluir o contrato ${contrato.numero}? Esta ação não pode ser desfeita.`)) return;
-    if (await onDeleteContrato(contrato.id)) toast.success('Contrato excluído.');
-  };
+  const excluir = () => confirm({
+    title: 'Excluir contrato',
+    message: `Excluir o contrato ${contrato.numero}? Esta ação não pode ser desfeita.`,
+    onConfirm: async () => {
+      if (await onDeleteContrato(contrato.id)) toast.success('Contrato excluído.');
+    },
+  });
 
   return (
     <>
@@ -51,7 +54,7 @@ export default function PassoContrato({
         cliente={cliente}
         carregando={carregandoDetalhe === contrato.id}
         onEditar={() => setEditando(true)}
-        onExcluir={() => void excluir()}
+        onExcluir={excluir}
       />
       <ModalContrato
         aberto={editando}

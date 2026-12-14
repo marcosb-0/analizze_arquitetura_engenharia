@@ -26,6 +26,7 @@ type LinhaContrato = {
   garantia_meses: number | null; foro: string | null; observacoes: string | null;
   status: StatusContrato; qtd_clausulas?: number; proposta_numero: string;
   arquivo_path?: string | null; arquivo_nome?: string | null;
+  qualificacao?: unknown;
 };
 
 function fromRow(row: LinhaContrato): Contrato {
@@ -53,6 +54,7 @@ function fromRow(row: LinhaContrato): Contrato {
     propostaNumero: row.proposta_numero,
     arquivoPath: row.arquivo_path ?? undefined,
     arquivoNome: row.arquivo_nome ?? undefined,
+    qualificacao: (row.qualificacao ?? undefined) as Contrato['qualificacao'],
   };
 }
 

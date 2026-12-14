@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useFeedback } from '../FeedbackContext';
 import { ArrowDown, ArrowUp, BookOpen, FileText, Lock, Plus, Trash2 } from 'lucide-react';
 import { ModeloTexto, PosicaoSecao, SecaoProposta } from '../../types';
 import { useCampoAutoSalvo } from '../../hooks/useCampoAutoSalvo';
@@ -43,6 +44,7 @@ export default function PainelDescritivo({
   onRemove,
   onReordenar,
 }: Props) {
+  const { confirm } = useFeedback();
   const [tituloNovo, setTituloNovo] = useState('');
   const [posicaoNova, setPosicaoNova] = useState<PosicaoSecao>('antes');
   const [biblioteca, setBiblioteca] = useState(false);
@@ -132,9 +134,7 @@ export default function PainelDescritivo({
                             rotulo={`Remover a seção "${secao.titulo}"`}
                             tom="perigo"
                             onClick={() => {
-                              if (confirm(`Remover a seção "${secao.titulo}" desta proposta?`)) {
-                                void onRemove(secao.id);
-                              }
+                              confirm({ title: 'Remover seção', message: `Remover a seção "${secao.titulo}" desta proposta?`, onConfirm: () => onRemove(secao.id) });
                             }}
                           >
                             <Trash2 size={14} />
