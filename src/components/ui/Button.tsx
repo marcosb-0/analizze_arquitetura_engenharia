@@ -150,6 +150,9 @@ interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
   className?: string;
 }
 
+/** A alça sobre a borda: 24 px à vista (o HeroUI força 36) e 44 de toque pelo `after`. */
+const ALCA = "rounded-full !size-6 !min-h-6 !min-w-6 !p-0 after:absolute after:-inset-2.5 after:content-['']";
+
 /** Os mesmos três papéis do `Variante`, no botão que não tem texto. */
 const TONS_ICONE = {
   neutro: `text-slate-500 hover:text-slate-800 hover:bg-slate-100 ${FOCO}`,
@@ -190,7 +193,7 @@ export function IconButton({
       }}
       isDisabled={disabled || carregando}
       className={`transition shrink-0 disabled:opacity-40
-        ${forma === 'circulo' ? 'rounded-full' : 'rounded-xl'}
+        ${forma === 'circulo' ? ALCA : 'rounded-xl'}
         ${TONS_ICONE[tom]} ${ALVO[tamanho]} ${tom === 'perigo' ? ALVO_PERIGO_SEPARADO : ''}
         ${tamanho === 'sm' ? 'p-1' : 'p-1.5'} ${className}`}
       {...(rest as object)}

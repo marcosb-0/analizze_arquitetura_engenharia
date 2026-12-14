@@ -212,10 +212,9 @@ export function NavegacaoProvider({ children }: { children: ReactNode }) {
 
   const setActiveTab = useCallback(
     (tabId: string) => {
-      // A obra aberta NÃO é limpa aqui, e isso é o comportamento de antes: quem
-      // troca de aba pela sidebar já a limpa explicitamente, e o atalho de obra
-      // depende de ela sobreviver. `montarRota` é que não a escreve na URL de
-      // outra aba. A proposta aberta segue a mesma regra: quem sai pela sidebar
+      // A obra aberta NÃO é limpa aqui: ela sobrevive ao desvio pela sidebar, e
+      // só o item "Obras" (ou o caminho do topo) a fecha. `montarRota` é que não
+      // a escreve na URL de outra aba. A proposta aberta segue a mesma regra: quem sai pela sidebar
       // e volta pela sidebar reencontra a proposta em que estava. `navigateTab`
       // é que zera as duas — lá o destino é escolhido, não é um desvio.
       definirRota((atual) => (atual.aba === tabId ? atual : { ...atual, aba: tabId }));

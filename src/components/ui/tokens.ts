@@ -688,19 +688,11 @@ export const MENU_LARGURA = {
  * exatamente onde o campo — com luva e sol — mais precisa acertar o clique.
  */
 export const MENU_ITEM = {
-  base: 'relative w-full flex items-center h-10 rounded-xl text-sm font-medium transition-colors duration-150',
+  base: 'relative w-full flex items-center h-10 pointer-coarse:h-11 shrink-0 rounded-xl text-sm font-medium transition-colors duration-150',
   padding: 'px-4',
   ativo: 'bg-blue-100 text-blue-700 font-semibold',
   inativo: 'text-slate-500 hover:bg-slate-100 hover:text-slate-900',
 } as const;
-
-/**
- * A lingueta da trena — o gancho amarelo na ponta da fita. Marca o destino
- * ativo de uma navegação vertical (menu, pastas). É um elemento DENTRO do
- * item, não borda: não ocupa espaço na caixa, e o rótulo não pula ao ser
- * selecionado (o defeito que o filete `border-l` já causou duas vezes).
- */
-export const MENU_LINGUETA = 'pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 h-4 w-[3px] rounded-full bg-blue-500';
 
 /**
  * Espaço entre grupos do menu, e entre o cabeçalho do grupo e o primeiro item.
@@ -708,12 +700,14 @@ export const MENU_LINGUETA = 'pointer-events-none absolute left-1 top-1/2 -trans
  * Segue a mesma tese do `SECAO_ESPACO` da página — sem moldura, o espaço em
  * branco é o separador — só que na escala do menu: 16 px entre grupos (o
  * `space-y-4` que já estava lá) e 8 px sob o cabeçalho, que é o suficiente para
- * o rótulo maiúsculo de 12 px colar no grupo que ele nomeia em vez de flutuar
+ * o rótulo de 12 px colar no grupo que ele nomeia em vez de flutuar
  * entre dois.
  */
 export const MENU_GRUPO_ESPACO = {
   entreGrupos: 'space-y-4',
   entreItens: 'space-y-1',
+  /** Entre blocos de seções da obra (planejar, executar, registros), sem cabeçalho. */
+  entreBlocos: '!mt-4',
   sobCabecalho: 'mb-2',
 } as const;
 

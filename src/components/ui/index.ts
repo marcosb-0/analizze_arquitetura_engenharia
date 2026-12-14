@@ -59,7 +59,6 @@ export {
   MENU_GRUPO_ESPACO,
   MENU_ITEM,
   MENU_LARGURA,
-  MENU_LINGUETA,
   MENU_ROLAGEM,
   PAGINA_LARGURA,
   PREENCHIMENTO,
@@ -67,3 +66,4 @@ export {
   SECAO_ESPACO,
 } from './tokens';
 export type { LarguraPagina, TomChip } from './tokens';
+export { ItemMenu } from './ItemMenu';

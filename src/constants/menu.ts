@@ -49,6 +49,8 @@ export interface ItemDeMenu {
   icone: LucideIcon;
   /** Nome contextual no menu quando o cabeçalho do grupo já informa o módulo. */
   rotulo?: string;
+  /** Só no console da obra: seções do mesmo bloco ficam juntas, com respiro entre blocos. */
+  bloco?: number;
 }
 
 export interface GrupoDeMenu {
@@ -109,8 +111,8 @@ export const MENU: readonly GrupoDeMenu[] = [
  * precisa das duas coisas: o ícone para o modo recolhido e o slug para a URL
  * (`SLUG_POR_SECAO`, em `rotas.ts`).
  *
- * A ordem é a mesma do alternador que elas substituem — mudá-la aqui mudaria a
- * ordem nos dois lugares, já que a barra do console passa a ler daqui também.
+ * A ordem é a do trabalho (planejar, executar, registros) e vale nos dois
+ * lugares: a barra do console no celular lê daqui também.
  *
  * Ícones escolhidos para não colidir com os do menu global, que tratam de outro
  * assunto com nome parecido: `FolderOpen` (documento DA OBRA) contra
@@ -118,15 +120,19 @@ export const MENU: readonly GrupoDeMenu[] = [
  * `UserSquare2` (ficha do colaborador).
  */
 export const MENU_OBRA: readonly ItemDeMenu[] = [
-  { aba: 'geral', icone: Gauge },
-  { aba: 'orcamento', icone: Calculator },
-  { aba: 'cronograma', icone: CalendarRange },
-  { aba: 'medicoes', icone: Ruler },
-  { aba: 'diario', icone: ClipboardList },
-  { aba: 'fisicoFinanceiro', icone: TrendingUp },
-  { aba: 'compras', icone: ShoppingCart },
-  { aba: 'documentos', icone: FolderOpen },
-  { aba: 'equipe', icone: HardHat },
+  // Visão geral
+  { aba: 'geral', icone: Gauge, bloco: 0 },
+  // Planejar
+  { aba: 'orcamento', icone: Calculator, bloco: 1 },
+  { aba: 'cronograma', icone: CalendarRange, bloco: 1 },
+  { aba: 'fisicoFinanceiro', icone: TrendingUp, bloco: 1 },
+  // Executar
+  { aba: 'medicoes', icone: Ruler, bloco: 2 },
+  { aba: 'diario', icone: ClipboardList, bloco: 2 },
+  { aba: 'compras', icone: ShoppingCart, bloco: 2 },
+  // Registros
+  { aba: 'documentos', icone: FolderOpen, bloco: 3 },
+  { aba: 'equipe', icone: HardHat, bloco: 3 },
 ];
 
 /** Rótulo de cada seção do console — o equivalente de `TAB_LABELS` para o 2º nível. */

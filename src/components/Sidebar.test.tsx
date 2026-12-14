@@ -10,7 +10,7 @@
  * aparecem por reclamação.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import Sidebar from './Sidebar';
 import type { Database as DB, Role } from '../lib/database.types';
 
@@ -155,9 +155,9 @@ describe('o bloco da obra aberta', () => {
       'geral',
       'orcamento',
       'cronograma',
+      'fisicoFinanceiro',
       'medicoes',
       'diario',
-      'fisicoFinanceiro',
       'compras',
       'documentos',
       'equipe',
@@ -168,10 +168,41 @@ describe('o bloco da obra aberta', () => {
    * "← Todas as obras" já é o destino do item `projetos`; mantê-lo no menu de
    * baixo seriam dois caminhos para o mesmo lugar na mesma tela.
    */
-  it('o item Obras sai do menu enquanto o bloco existe', () => {
-    comObra();
+  it('dentro da obra o menu da empresa fica dobrado, com a soma das pendências', () => {
+    montar('admin', {
+      activeTab: 'projetos',
+      activeProjectName: 'Obra X',
+      secaoObra: 'geral',
+      counts: { tarefas: 3, propostas: 2 },
+    });
+    const dobra = document.getElementById('sidebar-empresa-toggle') as HTMLElement;
+    expect(destinos()).toEqual([]);
+    expect(dobra.textContent).toContain('5');
+    fireEvent.click(dobra);
+    expect(dobra.getAttribute('aria-expanded')).toBe('true');
+    expect(destinos()).toContain('catalogo');
     expect(destinos()).not.toContain('projetos');
-    expect(document.getElementById('sidebar-clear-project-btn')).toBeTruthy();
+  });
+
+  it('menu curto não se dobra: o campo mantém a chamada à mão', () => {
+    comObra('campo');
+    expect(document.getElementById('sidebar-empresa-toggle')).toBeNull();
+    expect(destinos()).toContain('equipe');
+  });
+
+  it('num desvio pela empresa a obra vira um atalho de volta, sem fechar', () => {
+    const props = montar('admin', { activeTab: 'catalogo', activeProjectName: 'Obra X', secaoObra: 'orcamento' });
+    expect(document.getElementById('sidebar-obra')).toBeNull();
+    fireEvent.click(document.getElementById('sidebar-tab-clientes') as HTMLElement);
+    expect(props.clearSelectedProject).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar para a obra Obra X' }));
+    expect(props.setActiveTab).toHaveBeenLastCalledWith('projetos');
+  });
+
+  it('num desvio, "Obras" leva à lista', () => {
+    const props = montar('admin', { activeTab: 'catalogo', activeProjectName: 'Obra X' });
+    fireEvent.click(document.getElementById('sidebar-tab-projetos') as HTMLElement);
+    expect(props.clearSelectedProject).toHaveBeenCalled();
   });
 
   /** A matriz do console é escolha de produto e NÃO espelha a RLS — ver tabAccess. */
@@ -227,6 +258,7 @@ describe('o selo', () => {
     const medicoes = document.getElementById('sidebar-obra-medicoes');
     expect(within(medicoes as HTMLElement).getByText('4')).toBeTruthy();
     // O item global `documentos` não herda selo de `obra:documentos`.
+    fireEvent.click(document.getElementById('sidebar-empresa-toggle') as HTMLElement);
     const documentos = document.getElementById('sidebar-tab-documentos');
     expect(within(documentos as HTMLElement).queryByText('4')).toBeNull();
   });
@@ -236,15 +268,32 @@ describe('menu recolhido', () => {
   it('a preferência sobrevive ao recarregar', () => {
     localStorage.setItem('analizze:menu-recolhido', '1');
     montar('admin');
-    // Recolhido, o rótulo sai do texto e vira `title` — com o grupo junto, que
+    // Recolhido, o rótulo sai do texto e vira o nome acessível — com o grupo junto, que
     // é a única pista de agrupamento que sobra nessa largura.
     expect(screen.queryByText('Catálogo')).toBeNull();
-    expect(document.getElementById('sidebar-tab-catalogo')?.title).toBe('Operação · Catálogo');
+    expect(screen.getByRole('button', { name: 'Operação · Catálogo' }).id).toBe('sidebar-tab-catalogo');
+  });
+
+  it('recolhido, a pendência e a seção atual continuam ditas', () => {
+    localStorage.setItem('analizze:menu-recolhido', '1');
+    montar('admin', { activeTab: 'propostas', counts: { propostas: 2 } });
+    const item = screen.getByRole('button', { name: 'Comercial · Propostas, 2 pendências' });
+    expect(item.getAttribute('aria-current')).toBe('page');
   });
 
   it('a gaveta ignora o recolhido — ela já ocupa a largura toda', () => {
     localStorage.setItem('analizze:menu-recolhido', '1');
     montar('admin', { menuAberto: true });
     expect(screen.getByText('Catálogo')).toBeTruthy();
+  });
+});
+
+describe('a gaveta', () => {
+  it('é um diálogo só enquanto aberta', () => {
+    montar('admin', { menuAberto: true });
+    expect(screen.getByRole('dialog', { name: 'Menu' }).getAttribute('aria-modal')).toBe('true');
+    document.body.innerHTML = '';
+    montar('admin');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
