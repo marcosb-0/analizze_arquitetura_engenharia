@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, useCallback } from 'react';
 import {
   useClienteDocumentosDados,
   useClientesDados,
@@ -15,6 +15,9 @@ export default function ClientesConectado() {
   const { propostas, handleAddProposta } = usePropostasDados();
   // A aba é só de admin e gestão, que alcançam obras e propostas.
   const { navigateTab } = useNavegacao();
+  // Estáveis para o `memo` da tela valer.
+  const abrirObra = useCallback((id: string) => navigateTab('projetos', id), [navigateTab]);
+  const abrirProposta = useCallback((id: string) => navigateTab('propostas', id), [navigateTab]);
   const {
     clienteDocumentos,
     handleUploadClienteDocumento,
@@ -36,8 +39,8 @@ export default function ClientesConectado() {
       onUploadClienteDocumento={handleUploadClienteDocumento}
       onDeleteClienteDocumento={handleDeleteClienteDocumento}
       onDownloadClienteDocumento={handleDownloadClienteDocumento}
-      onAbrirObra={(id) => navigateTab('projetos', id)}
-      onAbrirProposta={(id) => navigateTab('propostas', id)}
+      onAbrirObra={abrirObra}
+      onAbrirProposta={abrirProposta}
       onAddProposta={handleAddProposta}
     />
   );

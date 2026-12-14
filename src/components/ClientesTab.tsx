@@ -51,6 +51,12 @@ interface ClientesTabProps {
   onAddProposta: (prop: NovaProposta) => Promise<Proposta | null>;
 }
 
+function contarPorCliente(itens: { clienteId?: string }[]) {
+  const total = new Map<string, number>();
+  for (const { clienteId } of itens) if (clienteId) total.set(clienteId, (total.get(clienteId) ?? 0) + 1);
+  return total;
+}
+
 function ClientesTab({
   clientes,
   loading,
@@ -117,16 +123,18 @@ function ClientesTab({
     if (tipo === 'CPF') setFormResponsavel('');
   };
 
+  // Uma passada por lista, em vez de refiltrar obras e propostas a cada linha e comparação.
+  const nObrasPor = useMemo(() => contarPorCliente(projetos), [projetos]);
+  const nPropostasPor = useMemo(() => contarPorCliente(propostas), [propostas]);
+
   // Search Filter
   const filteredClientes = useMemo(() => clientes.filter(c => clienteCasaBusca(c, search)), [clientes, search]);
 
   const ORDENS_CLIENTE = useMemo<OpcaoOrdenacao<Cliente>[]>(() => [
     { id: 'nome', label: 'Nome (A–Z)', comparar: (a, b) => compararTexto(a.nome, b.nome) },
-    { id: 'obras', label: 'Mais obras', comparar: (a, b) =>
-        projetos.filter(p => p.clienteId === b.id).length - projetos.filter(p => p.clienteId === a.id).length },
-    { id: 'propostas', label: 'Mais propostas', comparar: (a, b) =>
-        propostas.filter(p => p.clienteId === b.id).length - propostas.filter(p => p.clienteId === a.id).length },
-  ], [projetos, propostas]);
+    { id: 'obras', label: 'Mais obras', comparar: (a, b) => (nObrasPor.get(b.id) ?? 0) - (nObrasPor.get(a.id) ?? 0) },
+    { id: 'propostas', label: 'Mais propostas', comparar: (a, b) => (nPropostasPor.get(b.id) ?? 0) - (nPropostasPor.get(a.id) ?? 0) },
+  ], [nObrasPor, nPropostasPor]);
 
   const lista = useListaOrdenada({ itens: filteredClientes, opcoes: ORDENS_CLIENTE });
 
@@ -380,7 +388,7 @@ function ClientesTab({
             >
               {lista.visiveis.map((cli, index) => {
                 const isSelected = selectedCliente?.id === cli.id;
-                const nObras = getClienteProjects(cli.id).length;
+                const nObras = nObrasPor.get(cli.id) ?? 0;
 
                 return (
                   <ListBox.Item
