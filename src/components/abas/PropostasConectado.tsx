@@ -67,7 +67,7 @@ export default function PropostasConectado() {
   } = useModelosTextoDados();
   const {
     contratos, clausulas, carregandoDetalhe: carregandoContrato, carregarClausulas, handleUpdateContrato,
-    handleUpdateStatusContrato, handleDeleteContrato, handleAddClausula, handleInserirModeloNoContrato,
+    handleUpdateStatusContrato, marcarCancelado, handleDeleteContrato, handleAddClausula, handleInserirModeloNoContrato,
     handleUpdateClausula, handleRemoveClausula, handleReordenarClausula,
   } = useContratosDados();
   const { clientes } = useClientesDados();
@@ -79,6 +79,11 @@ export default function PropostasConectado() {
   const { converterPropostaEmObra, gerarContratoDaProposta } = useAcoes();
   const { navigateTab, propostaAberta, setPropostaAberta } = useNavegacao();
 
+  const mudarStatusDaProposta = useCallback<typeof handleUpdateStatusProposta>(async (id, status, motivo) => {
+    const ok = await handleUpdateStatusProposta(id, status, motivo);
+    if (ok && status === 'Cancelada') marcarCancelado(id);
+    return ok;
+  }, [handleUpdateStatusProposta, marcarCancelado]);
   const abrirContratos = useCallback(() => navigateTab('contratos', null), [navigateTab]);
 
   /**
@@ -183,6 +188,7 @@ export default function PropostasConectado() {
     [clausulas, carregandoContrato, carregarClausulas, handleUpdateContrato, handleUpdateStatusContrato, handleDeleteContrato, clausulasProps]
   );
 
+
   return (
     <PropostasTab
       acoesContrato={acoesContrato}
@@ -211,7 +217,7 @@ export default function PropostasConectado() {
       onAddProposta={handleAddProposta}
       onUpdateProposta={handleUpdateProposta}
       onDuplicarProposta={handleDuplicarProposta}
-      onUpdateStatus={handleUpdateStatusProposta}
+      onUpdateStatus={mudarStatusDaProposta}
       onAbrirObra={abrirObra}
       onUpdateBdi={handleUpdateBdi}
       onUpdateModalidade={handleUpdateModalidade}

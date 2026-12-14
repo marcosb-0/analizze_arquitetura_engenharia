@@ -307,7 +307,7 @@ type PropostaRow = {
   /** Dias corridos. Nulo = ainda não definido (20260726120001). */
   prazo_execucao_dias: number | null;
   data_validade: string | null;
-  status: 'Elaboração' | 'Enviada' | 'Aprovada' | 'Rejeitada';
+  status: 'Elaboração' | 'Enviada' | 'Aprovada' | 'Rejeitada' | 'Cancelada';
   data_envio: string | null;
   motivo_rejeicao: string | null;
   /**
@@ -462,7 +462,7 @@ type ContratoRow = {
   garantia_meses: number | null;
   foro: string | null;
   observacoes: string | null;
-  status: 'Minuta' | 'Emitido' | 'Assinado' | 'Encerrado';
+  status: 'Minuta' | 'Emitido' | 'Assinado' | 'Encerrado' | 'Cancelado';
   created_at: string;
   updated_at: string;
 }

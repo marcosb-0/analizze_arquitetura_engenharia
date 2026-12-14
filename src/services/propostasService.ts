@@ -225,7 +225,7 @@ export const propostasService = {
       motivo_rejeicao: string | null;
     } = {
       status,
-      motivo_rejeicao: status === 'Rejeitada' ? extras.motivoRejeicao ?? null : null,
+      motivo_rejeicao: status === 'Rejeitada' || status === 'Cancelada' ? extras.motivoRejeicao ?? null : null,
     };
 
     if (status === 'Enviada' && !extras.dataEnvioAtual) patch.data_envio = hojeISO();

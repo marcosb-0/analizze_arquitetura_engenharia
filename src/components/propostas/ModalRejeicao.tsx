@@ -12,6 +12,8 @@ interface Props {
   onFechar: () => void;
   proposta: Proposta;
   onRejeitar: (id: string, motivo: string) => Promise<boolean>;
+  /** A mesma pergunta para a desistência, que é definitiva. */
+  cancelar?: boolean;
 }
 
 /**
@@ -26,7 +28,7 @@ export default function ModalRejeicao({ aberto, onFechar, ...resto }: Props) {
       id="rejeicao-modal"
       open={aberto}
       onClose={onFechar}
-      title="Registrar recusa"
+      title={resto.cancelar ? 'Cancelar proposta' : 'Registrar recusa'}
       size="sm"
       bloqueado={salvando}
     >
@@ -39,6 +41,7 @@ function Formulario({
   proposta,
   onRejeitar,
   onFechar,
+  cancelar,
   salvando,
   setSalvando,
 }: Omit<Props, 'aberto'> & {
@@ -53,22 +56,25 @@ function Formulario({
   const submeter = async (e: React.FormEvent) => {
     e.preventDefault();
     const texto = textoDaRecusa(motivo, detalhe);
-    if (!validar([{ campo: 'motivo', invalido: !texto, erro: motivo ? 'Descreva o motivo.' : 'Selecione o motivo da recusa.' }])) return;
+    if (!validar([{ campo: 'motivo', invalido: !texto, erro: motivo ? 'Descreva o motivo.' : 'Selecione o motivo.' }])) return;
     setSalvando(true);
     const ok = await onRejeitar(proposta.id, texto);
     setSalvando(false);
     if (!ok) return;
     onFechar();
-    toast.success('Proposta marcada como rejeitada.', 'O motivo ficou registrado no histórico.');
+    toast.success(cancelar ? 'Proposta cancelada.' : 'Proposta marcada como rejeitada.', 'O motivo ficou registrado no histórico.');
   };
 
   return (
     <form ref={areaRef as React.RefObject<HTMLFormElement>} onSubmit={submeter} className="p-4 space-y-4 text-left">
       <Typography type="body-sm" color="muted" className="leading-relaxed">
         A proposta <strong className="font-mono text-slate-900">{proposta.numero}</strong> será
-        marcada como rejeitada. O orçamento fica preservado como histórico.
+        {cancelar
+          ? ' cancelada, junto com o contrato dela, se houver. Fica no histórico, mas não volta nem pode ser excluída: para retomar, duplique.'
+          : ' marcada como rejeitada. O orçamento fica preservado como histórico.'}
       </Typography>
       <CampoMotivoRecusa
+        rotulo={cancelar ? 'Motivo do cancelamento' : undefined}
         motivo={motivo}
         detalhe={detalhe}
         erro={erros.motivo}
@@ -78,7 +84,7 @@ function Formulario({
       />
       <div className="pt-4 border-t border-slate-200 flex justify-end gap-2 shrink-0">
         <Button variante="fantasma" disabled={salvando} onClick={onFechar}>
-          Cancelar
+          {cancelar ? 'Voltar' : 'Cancelar'}
         </Button>
         <Button
           type="submit"
@@ -90,7 +96,7 @@ function Formulario({
               <span>Registrando...</span>
             </>
           ) : (
-            <span>Marcar como rejeitada</span>
+            <span>{cancelar ? 'Cancelar proposta' : 'Marcar como rejeitada'}</span>
           )}
         </Button>
       </div>

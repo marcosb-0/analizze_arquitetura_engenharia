@@ -17,8 +17,8 @@ export const DIAS_ALERTA_VALIDADE = 7;
 export type SituacaoValidadeProposta = 'sem-validade' | 'vencida' | 'vence-hoje' | 'a-vencer' | 'vigente';
 
 export function situacaoValidade(proposta: Proposta): SituacaoValidadeProposta {
-  // Aprovada e rejeitada já saíram da mesa: cobrar validade delas seria ruído.
-  if (proposta.status === 'Aprovada' || proposta.status === 'Rejeitada') return 'vigente';
+  // Aprovada, rejeitada e cancelada já saíram da mesa: cobrar validade delas seria ruído.
+  if (proposta.status === 'Aprovada' || proposta.status === 'Rejeitada' || proposta.status === 'Cancelada') return 'vigente';
 
   const dias = diasAte(proposta.dataValidade);
   if (dias === null) return 'sem-validade';

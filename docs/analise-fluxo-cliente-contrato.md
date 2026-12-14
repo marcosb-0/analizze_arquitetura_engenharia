@@ -149,7 +149,9 @@ Restante (migração `20261214000916_restante_do_relatorio.sql` + telas), verifi
 - **C4, C5:** excluir cliente avisa dos documentos e apaga os arquivos; dá para cadastrar cliente dentro de "Nova proposta".
 - **Modalidade (§4):** se o texto não grava, a modalidade volta.
 
-**Continua aberto:** S5 (anexar o PDF do CONT-2026-001, cujo cliente também está sem documento e endereço); exclusão lógica/"Cancelada" (decisão pendente); aviso de resposta do cliente (nada lê `notificacoes`).
+**Continua aberto:** S5 (anexar o PDF do CONT-2026-001, cujo cliente também está sem documento e endereço); aviso de resposta do cliente (nada lê `notificacoes`).
+
+**"Cancelada"** (migração `20261214003522_situacao_cancelada.sql`, verificada por `supabase/tests/fluxo_cancelada.sql`): a proposta em Elaboração, Enviada ou Aprovada pode ser cancelada no passo Negociação, com motivo, se não tiver obra nem contrato encerrado. O contrato dela vira Cancelado junto. É definitivo (para retomar, duplica) e nenhum dos dois pode ser excluído; PDF, qualificação e data de aprovação ficam.
 
 ## 6. Fora do escopo
 

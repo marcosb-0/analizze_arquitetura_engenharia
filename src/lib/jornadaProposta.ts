@@ -27,7 +27,7 @@ interface Entrada {
  */
 export function jornadaDaProposta({ proposta, qtdItens, descritivoTrabalhado, cronogramaCompleto, contrato }: Entrada): Passo[] {
   const { status } = proposta;
-  const encerrada = status === 'Rejeitada';
+  const encerrada = status === 'Rejeitada' || status === 'Cancelada';
   const jaEnviada = status === 'Enviada' || status === 'Aprovada' || (encerrada && !!proposta.dataEnvio);
   const passos: [PassoId, string, boolean][] = [
     ['orcamento', 'Orçamento', qtdItens > 0 || proposta.valorManual > 0],
@@ -39,7 +39,7 @@ export function jornadaDaProposta({ proposta, qtdItens, descritivoTrabalhado, cr
     ['envio', 'Envio', jaEnviada],
     ['negociacao', 'Negociação', status === 'Aprovada'],
     // Minuta é o texto que nasce sozinho do descritivo: só emitir conclui o passo.
-    ['contrato', 'Contrato', !!contrato && contrato.status !== 'Minuta'],
+    ['contrato', 'Contrato', !!contrato && contrato.status !== 'Minuta' && contrato.status !== 'Cancelado'],
     ['assinatura', 'Contrato assinado', contrato?.status === 'Assinado' || contrato?.status === 'Encerrado'],
   ];
   // O atual vem DEPOIS do último feito: um passo pulado lá atrás (ex.: cronograma

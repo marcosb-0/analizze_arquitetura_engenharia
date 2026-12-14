@@ -219,6 +219,7 @@ function PropostasTab({
   const [novaProposta, setNovaProposta] = useState(false);
   const [propostaEmEdicao, setPropostaEmEdicao] = useState<Proposta | null>(null);
   const [rejeitando, setRejeitando] = useState(false);
+  const [cancelando, setCancelando] = useState(false);
   const [duplicando, setDuplicando] = useState(false);
   const [propostaParaAprovar, setPropostaParaAprovar] = useState<Proposta | null>(null);
   const [propostaParaConverter, setPropostaParaConverter] = useState<Proposta | null>(null);
@@ -274,6 +275,10 @@ function PropostasTab({
     // embora — preço, prazo, escopo ou concorrente.
     if (status === 'Rejeitada') {
       setRejeitando(true);
+      return;
+    }
+    if (status === 'Cancelada') {
+      setCancelando(true);
       return;
     }
     const ok = await onUpdateStatus(selecionada.id, status);
@@ -436,6 +441,16 @@ function PropostasTab({
           onFechar={() => setRejeitando(false)}
           proposta={selecionada}
           onRejeitar={(id, motivo) => onUpdateStatus(id, 'Rejeitada', motivo)}
+        />
+      )}
+
+      {selecionada && (
+        <ModalRejeicao
+          cancelar
+          aberto={cancelando}
+          onFechar={() => setCancelando(false)}
+          proposta={selecionada}
+          onRejeitar={(id, motivo) => onUpdateStatus(id, 'Cancelada', motivo)}
         />
       )}
 

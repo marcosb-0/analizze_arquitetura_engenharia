@@ -67,10 +67,13 @@ export default function DetalheContrato({
 }: Props) {
   const [mostrarDocumento, setMostrarDocumento] = useState(false);
 
-  const bloqueado = contrato.status === 'Assinado' || contrato.status === 'Encerrado';
+  const cancelado = contrato.status === 'Cancelado';
+  const bloqueado = contrato.status === 'Assinado' || contrato.status === 'Encerrado' || cancelado;
   // Com obra, o banco não deixa o contrato sair de assinado nem ser excluído.
   const preso = bloqueado && !!obra;
-  const motivoBloqueio = bloqueado
+  const motivoBloqueio = cancelado
+    ? 'Contrato cancelado junto com a proposta. Fica como histórico e não muda.'
+    : bloqueado
     ? contrato.status === 'Assinado'
       ? obra
         ? 'Contrato assinado e com obra. Valor, condições e cláusulas ficam congelados como registro do que foi acordado; mudanças de escopo, valor ou prazo vão por aditivo.'
@@ -115,9 +118,12 @@ export default function DetalheContrato({
                 value={contrato.status}
                 aria-label="Situação do contrato"
                 onChange={(e) => void mudarStatus(e.target.value as StatusContrato)}
+                disabled={cancelado}
                 tamanho="sm"
                 largura="automatica"
               >
+                {/* Só se chega aqui cancelando a proposta. */}
+                {cancelado && <option value="Cancelado">Cancelado</option>}
                 <option value="Minuta" disabled={preso}>Minuta</option>
                 <option value="Emitido" disabled={preso}>Emitido</option>
                 <option value="Assinado" disabled={!bloqueado && !contrato.arquivoPath}>Assinado</option>
@@ -128,7 +134,7 @@ export default function DetalheContrato({
               </Button>
             <IconButton
               rotulo="Excluir este contrato"
-              dica={obra ? 'Contrato com obra não pode ser excluído' : bloqueado ? 'Para excluir, volte antes a situação para Minuta' : undefined}
+              dica={cancelado ? 'Contrato cancelado fica como histórico' : obra ? 'Contrato com obra não pode ser excluído' : bloqueado ? 'Para excluir, volte antes a situação para Minuta' : undefined}
               tom="perigo"
               disabled={bloqueado || !!obra}
               onClick={onExcluir}
@@ -162,7 +168,7 @@ export default function DetalheContrato({
         </div>
       )}
 
-      {bloqueado && <ArquivoAssinado contrato={contrato} />}
+      {bloqueado && (!cancelado || contrato.arquivoPath) && <ArquivoAssinado contrato={contrato} />}
 
       {semClausulas && !carregando && !bloqueado && (
         <div className="p-3 bg-blue-50 border border-blue-200/70 rounded-xl flex items-start gap-3">
@@ -191,7 +197,7 @@ export default function DetalheContrato({
         </div>
       )}
 
-      {!obra && contrato.status !== 'Encerrado' && (
+      {!obra && !cancelado && contrato.status !== 'Encerrado' && (
         <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3">
           <Typography type="body-sm" color="muted" className="leading-relaxed">
             {contrato.status === 'Assinado' ? 'Este contrato ainda não tem obra.' : 'A obra é liberada depois da assinatura do contrato.'}

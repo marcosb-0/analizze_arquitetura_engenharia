@@ -57,9 +57,9 @@ export default function ArquivoAssinado({ contrato }: { contrato: Contrato }) {
               <ExternalLink size={12} aria-hidden="true" /> Abrir em nova aba
             </a>
           )}
-          <Button variante={path ? 'secundario' : undefined} tamanho="sm" carregando={enviando} onClick={() => entrada.current?.click()}>
+          {contrato.status !== 'Cancelado' && <Button variante={path ? 'secundario' : undefined} tamanho="sm" carregando={enviando} onClick={() => entrada.current?.click()}>
             <Upload size={12} /> {path ? 'Substituir' : 'Anexar PDF'}
-          </Button>
+          </Button>}
           <input
             ref={entrada}
             type="file"

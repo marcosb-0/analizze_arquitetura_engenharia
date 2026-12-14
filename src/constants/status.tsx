@@ -52,6 +52,7 @@ export const STATUS_CONFIG = {
     'Enviada': 'informativo',
     'Aprovada': 'positivo',
     'Rejeitada': 'negativo',
+    'Cancelada': 'neutro',
   },
   /**
    * O contrato. Tinha mapa próprio dentro de `ListaContratos` (`TOM_STATUS`),
@@ -64,6 +65,7 @@ export const STATUS_CONFIG = {
     'Emitido': 'informativo',
     'Assinado': 'positivo',
     'Encerrado': 'neutro',
+    'Cancelado': 'negativo',
   },
   etapa: {
     'Não Iniciado': 'neutro',
