@@ -46,14 +46,16 @@ function OpcaoApresentacao({
   dica,
   marcado,
   onAlterar,
+  travado,
 }: {
   rotulo: string;
   dica: string;
   marcado: boolean;
   onAlterar: (marcado: boolean) => void;
+  travado: boolean;
 }) {
   return (
-    <Checkbox checked={marcado} onChange={onAlterar} className="flex items-center gap-1.5 text-sm text-slate-600 cursor-pointer select-none">
+    <Checkbox checked={marcado} onChange={onAlterar} disabled={travado} className="flex items-center gap-1.5 text-sm text-slate-600 cursor-pointer select-none">
       <span>
         {rotulo}
         <span className="block text-xs text-slate-500 leading-tight">{dica}</span>
@@ -84,6 +86,9 @@ export default function DocumentoProposta({
   onGerarLink,
 }: Props) {
   const apresentacao = proposta.apresentacao;
+  // Depois do envio a apresentação é a que o cliente recebeu, com a data de lá.
+  const travado = proposta.status !== 'Elaboração';
+  const enviadoEm = travado ? proposta.dataEnvio : undefined;
   const alterarApresentacao = (patch: Partial<ApresentacaoDocumento>) =>
     void onAlterarApresentacao(proposta.id, { ...apresentacao, ...patch });
   const detalhado = apresentacao.nivel === 'itens';
@@ -119,7 +124,7 @@ export default function DocumentoProposta({
     setGerandoLink(true);
     const token = await onGerarLink(
       proposta.id,
-      congelarDocumento({ proposta, itens, secoes, cliente, timbre, componentesAtuais, folhasAtuais, totais }, hojeISO())
+      congelarDocumento({ proposta, itens, secoes, cliente, timbre, componentesAtuais, folhasAtuais, totais }, enviadoEm ?? hojeISO())
     );
     setGerandoLink(false);
     if (!token) return;
@@ -182,24 +187,25 @@ export default function DocumentoProposta({
                 <Alternador
                   rotulo="Nível de detalhe do orçamento"
                   valor={apresentacao.nivel}
+                  desabilitado={travado}
                   onTrocar={(nivel) => alterarApresentacao({ nivel })}
                   opcoes={NIVEIS_DETALHE.map((n) => ({ id: n.valor, rotulo: n.rotulo, dica: n.dica }))}
                 />
                 {detalhado && (
                   <>
-                    <OpcaoApresentacao
+                    <OpcaoApresentacao travado={travado}
                       rotulo="Preços unitários"
                       dica={apresentacao.precoUnitario ? 'Preço e total de cada serviço' : 'Só quantidades; o total no fim'}
                       marcado={apresentacao.precoUnitario}
                       onAlterar={(v) => alterarApresentacao({ precoUnitario: v })}
                     />
-                    <OpcaoApresentacao
+                    <OpcaoApresentacao travado={travado}
                       rotulo="Composição dos serviços"
                       dica="Insumos de cada serviço, sem custo"
                       marcado={apresentacao.composicao}
                       onAlterar={(v) => alterarApresentacao({ composicao: v })}
                     />
-                    <OpcaoApresentacao
+                    <OpcaoApresentacao travado={travado}
                       rotulo="Resumo por categoria"
                       dica="Mão de obra, material e terceirizados abaixo da planilha"
                       marcado={apresentacao.resumoCategoria}
@@ -207,19 +213,24 @@ export default function DocumentoProposta({
                     />
                   </>
                 )}
-                <OpcaoApresentacao
+                <OpcaoApresentacao travado={travado}
                   rotulo="Quantitativo de materiais"
                   dica="Materiais somados de todas as composições"
                   marcado={apresentacao.materiais}
                   onAlterar={(v) => alterarApresentacao({ materiais: v })}
                 />
                 {bdiComoLinha && proposta.bdiPercentual !== 0 && (
-                  <OpcaoApresentacao
+                  <OpcaoApresentacao travado={travado}
                     rotulo="BDI como linha"
                     dica={proposta.bdiVisivelPdf ? 'Separado dos serviços' : 'Embutido nos preços'}
                     marcado={proposta.bdiVisivelPdf}
                     onAlterar={(v) => void onAlternarBdiVisivel(proposta.id, v)}
                   />
+                )}
+                {travado && (
+                  <p className="basis-full text-xs text-slate-500">
+                    Proposta fora de elaboração: a apresentação fica como está. Para mudar, revise a proposta.
+                  </p>
                 )}
               </div>
             )}
@@ -257,6 +268,7 @@ export default function DocumentoProposta({
                 componentesAtuais={componentesAtuais}
                 folhasAtuais={folhasAtuais}
                 materiaisProntos={!carregandoMateriais && !erroMateriais}
+                emitidoEm={enviadoEm}
               />
             </div>
           </div>

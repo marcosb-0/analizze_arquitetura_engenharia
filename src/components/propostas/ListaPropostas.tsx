@@ -215,10 +215,8 @@ export default function ListaPropostas({
             </Pilula>
           ))}
 
-          {/* `shrink-0`: sem ele os dois controles são espremidos em vez de
-              descerem para a linha de baixo — o seletor de ordenação chega a
-              mostrar "Mais re…" no lugar do nome da ordem. */}
-          <div className="ml-auto flex items-center gap-2 shrink-0">
+          {/* O grupo quebra linha em vez de encolher: o seletor mantém o nome da ordem e nada transborda em 320px. */}
+          <div className="ml-auto flex max-w-full flex-wrap justify-end items-center gap-2">
             <Select
               id="proposta-validade-filter"
               aria-label="Filtrar por validade"

@@ -28,7 +28,7 @@ interface Props extends DoOrcamento {
 export default function DetalheAditivo({
   proposta, obra, onUpdateProposta, onUpdateStatus, onVincularAditivo, onExcluir, onVoltar, ...orcamento
 }: Props) {
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const obraId = proposta.aditivoObraId!;
   // `undefined` = ainda carregando: nada se edita antes de saber se já foi enviado.
   const [aditivo, setAditivo] = useState<Aditivo | null | undefined>(undefined);
@@ -118,7 +118,13 @@ export default function DetalheAditivo({
           acoes={
             <>
               <Button variante="secundario" tamanho="sm" onClick={() => copiar(aditivo.token!)}>Copiar link</Button>
-              <Button variante="secundario" tamanho="sm" disabled={ocupado} onClick={() => void reabrir()}>Voltar a editar</Button>
+              <Button variante="secundario" tamanho="sm" disabled={ocupado} onClick={() => confirm({
+                title: 'Voltar a editar o aditivo?',
+                message: 'O aditivo volta a rascunho e o link enviado ao cliente deixa de valer.',
+                confirmLabel: 'Voltar a editar',
+                tone: 'normal',
+                onConfirm: reabrir,
+              })}>Voltar a editar</Button>
             </>
           }
         >

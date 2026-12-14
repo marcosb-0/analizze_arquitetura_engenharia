@@ -20,6 +20,7 @@ import {
 import { NovoItemProposta } from '../../services/itensPropostaService';
 import { FiltroCatalogo } from '../../services/catalogoService';
 import { diasAte, formatarDataBR, hojeISO } from '../../lib/data';
+import { useFeedback } from '../FeedbackContext';
 import { TOM_VALIDADE, rotuloValidade, situacaoValidade } from '../../lib/validadeProposta';
 import { formatarPrazo } from '../../lib/prazo';
 import { formatBRL } from '../../lib/preco';
@@ -68,7 +69,8 @@ interface Props {
   /** Os seis handlers da composição, agrupados como o `descritivo`. */
   composicao: AcoesComposicaoProposta;
   grupos: AcoesGruposProposta;
-  onMudarStatus: (status: Proposta['status']) => void;
+  /** `aoMudar` roda só se a mudança for confirmada e gravada. */
+  onMudarStatus: (status: Proposta['status'], aoMudar?: () => void) => void;
   /** Fecha a proposta e devolve a carteira — com os filtros de antes. */
   onVoltar: () => void;
   onEditar: () => void;
@@ -145,6 +147,7 @@ export default function DetalheProposta({
   onRemoveItem,
   descritivo,
 }: Props) {
+  const { confirm } = useFeedback();
   const [mostrarDocumento, setMostrarDocumento] = useState(false);
   const [novaRevisao, setNovaRevisao] = useState(false);
   // O resumo não é um passo da jornada: fica de fora de `PassoId`.
@@ -168,10 +171,7 @@ export default function DetalheProposta({
   });
   const concluido = comercialConcluido(passos);
   // Revisar (ou reabrir) devolve a proposta à elaboração: os passos de envio em diante reabrem.
-  const revisar = () => {
-    onMudarStatus('Elaboração');
-    setAba('orcamento');
-  };
+  const revisar = () => onMudarStatus('Elaboração', () => setAba('orcamento'));
 
   const convertida = !!obra;
   const temItens = itens.length > 0;
@@ -694,7 +694,13 @@ export default function DetalheProposta({
                     <Button
                       tamanho="sm"
                       disabled={!contrato.arquivoPath}
-                      onClick={() => void acoesContrato.onMudarStatus(contrato.id, 'Assinado', contrato.dataAssinatura ? undefined : hojeISO())}
+                      onClick={() => confirm({
+                        title: 'Marcar contrato como assinado?',
+                        message: `O contrato ${contrato.numero} fica travado e passa a valer o arquivo anexado.`,
+                        confirmLabel: 'Marcar como assinado',
+                        tone: 'normal',
+                        onConfirm: async () => { await acoesContrato.onMudarStatus(contrato.id, 'Assinado', contrato.dataAssinatura ? undefined : hojeISO()); },
+                      })}
                     >
                       Marcar como assinado
                     </Button>

@@ -263,7 +263,7 @@ function PropostasTab({
     if (await onGerarContrato(prop)) setContratoGerado((c) => ({ propostaId: prop.id, vez: c.vez + 1 }));
   };
 
-  const mudarStatus = async (status: Proposta['status']) => {
+  const mudarStatus = async (status: Proposta['status'], aoMudar?: () => void) => {
     if (!selecionada) return;
     if (obraDaProposta) {
       toast.error('Proposta já convertida em obra.', 'O status não pode mais ser alterado.');
@@ -283,8 +283,32 @@ function PropostasTab({
       setCancelando(true);
       return;
     }
-    const ok = await onUpdateStatus(selecionada.id, status);
-    if (ok) toast.success(`Proposta atualizada para "${status}".`);
+    const aplicar = async () => {
+      const ok = await onUpdateStatus(selecionada.id, status);
+      if (!ok) return;
+      toast.success(`Proposta atualizada para "${status}".`);
+      aoMudar?.();
+    };
+    // Enviar trava o orçamento e revisar revoga o link do cliente: um clique só era pouco.
+    if (status === 'Enviada') {
+      confirm({
+        title: 'Marcar como enviada?',
+        message: 'O orçamento e o descritivo ficam travados. Para mudar depois, será preciso revisar a proposta e enviar de novo.',
+        confirmLabel: 'Marcar como enviada',
+        tone: 'normal',
+        onConfirm: aplicar,
+      });
+    } else if (status === 'Elaboração') {
+      confirm({
+        title: selecionada.status === 'Rejeitada' ? 'Reabrir negociação?' : 'Revisar proposta?',
+        message: `${selecionada.status === 'Aprovada' ? 'A aprovação é desfeita. ' : ''}A proposta volta para elaboração, o link enviado ao cliente deixa de valer e será preciso enviar de novo.`,
+        confirmLabel: selecionada.status === 'Rejeitada' ? 'Reabrir' : 'Revisar',
+        tone: 'normal',
+        onConfirm: aplicar,
+      });
+    } else {
+      await aplicar();
+    }
   };
 
   const duplicar = async () => {

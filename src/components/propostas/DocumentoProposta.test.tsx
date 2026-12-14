@@ -10,7 +10,7 @@ const itens = [{ id: 'i', propostaId: 'p', descricao: 'Parede', categoria: 'Mão
 const componentes = [{ id: 'c', itemPropostaId: 'i', descricao: 'Cimento', categoria: 'Material', unidade: 'sc', coeficiente: 0.3, ordem: 0 }] as ComponenteItemProposta[];
 const props = {
   aberto: true, onFechar: vi.fn(), itens, secoes: [],
-  proposta: { id: 'p', numero: 'P-1', descricao: 'Parede', valorEstimado: 1000, valorItens: 1000, valorCalculado: 1000, bdiPercentual: 0, bdiVisivelPdf: true, dataValidade: '', apresentacao: APRESENTACAO_PADRAO } as Proposta,
+  proposta: { id: 'p', numero: 'P-1', status: 'Elaboração', descricao: 'Parede', valorEstimado: 1000, valorItens: 1000, valorCalculado: 1000, bdiPercentual: 0, bdiVisivelPdf: true, dataValidade: '', apresentacao: APRESENTACAO_PADRAO } as Proposta,
   timbre: { razaoSocial: 'Demonstração' } as EmpresaConfig,
   onAlternarBdiVisivel: vi.fn(),
   onAlterarApresentacao: vi.fn(),
@@ -92,5 +92,11 @@ describe('emissão da proposta', () => {
     expect(screen.getByRole('cell', { name: '30' })).toBeTruthy();
     expect(screen.queryByText('Pedreiro')).toBeNull();
     expect(folhas).toHaveBeenCalledWith(['emboco']);
+  });
+  it('proposta enviada: opções travadas e emissão na data do envio', () => {
+    const proposta = { ...com({ materiais: false }), status: 'Enviada' as const, dataEnvio: '2020-03-05' };
+    render(<DocumentoProposta {...props} proposta={proposta} onCarregarComposicao={vi.fn()} />);
+    expect((screen.getByRole('radio', { name: 'Por categoria' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('Emissão: 05/03/2020')).toBeTruthy();
   });
 });

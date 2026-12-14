@@ -147,7 +147,7 @@ export default function PainelDescritivo({
 
                     <div className="flex items-center justify-between gap-2">
                       <label className="flex items-center gap-2">
-                        <Typography type="body-xs" color="muted" render={(props) => <span {...props} />}>Imprimir</Typography>
+                        <Typography type="body-xs" color="muted" {...{ elementType: 'span' }}>Imprimir</Typography>
                         <Select
                           value={secao.posicao}
                           disabled={bloqueado}
