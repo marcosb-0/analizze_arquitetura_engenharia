@@ -79,6 +79,11 @@ export default function PropostasConectado() {
   const { converterPropostaEmObra, gerarContratoDaProposta } = useAcoes();
   const { navigateTab, propostaAberta, setPropostaAberta } = useNavegacao();
 
+  const mudarStatusDaProposta = useCallback<typeof handleUpdateStatusProposta>(async (id, status, motivo) => {
+    const ok = await handleUpdateStatusProposta(id, status, motivo);
+    if (ok && status === 'Cancelada') marcarCancelado(id);
+    return ok;
+  }, [handleUpdateStatusProposta, marcarCancelado]);
   const abrirContratos = useCallback(() => navigateTab('contratos', null), [navigateTab]);
 
   /**
@@ -183,11 +188,6 @@ export default function PropostasConectado() {
     [clausulas, carregandoContrato, carregarClausulas, handleUpdateContrato, handleUpdateStatusContrato, handleDeleteContrato, clausulasProps]
   );
 
-  const mudarStatusDaProposta: typeof handleUpdateStatusProposta = async (id, status, motivo) => {
-    const ok = await handleUpdateStatusProposta(id, status, motivo);
-    if (ok && status === 'Cancelada') marcarCancelado(id);
-    return ok;
-  };
 
   return (
     <PropostasTab

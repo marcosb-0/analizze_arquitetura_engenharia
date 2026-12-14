@@ -26,6 +26,11 @@ begin
   begin perform public.fn_gerar_contrato_from_proposta(q); r := r || '[FALHOU gerou] ';
   exception when others then r := r || '[ok] não gera contrato. '; end;
 
+  -- retomar é duplicar: a cópia nasce limpa
+  p := (public.fn_duplicar_proposta(q))::uuid;
+  select format('%s/%s/%s', status, motivo_rejeicao is null, aprovada_em is null) into t from public.propostas where id=p;
+  r := r || format('[%s] cópia (%s). ', case when t='Elaboração/t/t' then 'ok' else 'FALHOU' end, t);
+
   -- aprovada com contrato assinado, sem obra: distrato guarda tudo
   insert into public.propostas (cliente_id, descricao, valor_manual) values (v_cli,'ZZ distrato',1000) returning id into p;
   update public.propostas set status='Enviada' where id=p;
