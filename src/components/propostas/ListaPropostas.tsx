@@ -292,15 +292,19 @@ export default function ListaPropostas({
         }}
         onLimparFiltros={() => onFiltrar(FILTROS_INICIAIS)}
       >
+        {/* Container e não breakpoint: com o menu lateral, a largura que sobra
+            para a tabela não é a da janela. Estreito, as colunas viram linhas
+            dentro da primeira. */}
+        <div className="@container">
         <TableWrap>
           <thead>
             <tr>
               <Th>Proposta</Th>
-              <Th>Cliente</Th>
-              <Th>Status</Th>
-              <Th>Validade</Th>
-              <Th align="right">Orçamento</Th>
-              <Th align="right">Valor</Th>
+              <Th className="@max-[60rem]:hidden">Cliente</Th>
+              <Th className="@max-[60rem]:hidden">Status</Th>
+              <Th className="@max-[60rem]:hidden">Validade</Th>
+              <Th className="@max-[60rem]:hidden" align="right">Orçamento</Th>
+              <Th className="@max-[60rem]:hidden" align="right">Valor</Th>
               {/* A coluna do botão não tem nome: o rótulo está no próprio
                   botão de cada linha, e um "Ação" no cabeçalho só repetiria. */}
               <Th align="right"><span className="sr-only">Abrir</span></Th>
@@ -334,24 +338,32 @@ export default function ListaPropostas({
                       horizontal). Com `max-width: 0` a coluna passa a valer o
                       que sobrar das outras seis, em qualquer largura de janela. */}
                   <Td className="w-full max-w-0">
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 @max-[60rem]:flex-wrap">
                       <span className="font-mono text-xs font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-lg shrink-0">
                         {prop.numero}
                       </span>
-                      <span className="font-semibold text-slate-900 truncate" title={prop.descricao}>
+                      <span className="font-semibold text-slate-900 truncate @max-[60rem]:basis-full @max-[60rem]:whitespace-normal @max-[60rem]:break-words" title={prop.descricao}>
                         {prop.descricao}
                       </span>
                     </div>
+                    <div className="hidden @max-[60rem]:block mt-1 space-y-1">
+                      <span className="block text-slate-500 break-words">{nomeCliente}</span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <StatusBadge type="proposta" status={prop.status} />
+                        {rotulo && TOM_VALIDADE[situacao] && <Chip tom={TOM_VALIDADE[situacao]!}>{rotulo}</Chip>}
+                        <span className="font-mono font-semibold text-slate-900">{formatBRL(prop.valorEstimado)}</span>
+                      </span>
+                    </div>
                   </Td>
-                  <Td className="text-slate-500">
+                  <Td className="text-slate-500 @max-[60rem]:hidden">
                     <span className="block truncate max-w-[24ch]" title={nomeCliente}>
                       {nomeCliente}
                     </span>
                   </Td>
-                  <Td>
+                  <Td className="@max-[60rem]:hidden">
                     <StatusBadge type="proposta" status={prop.status} />
                   </Td>
-                  <Td>
+                  <Td className="@max-[60rem]:hidden">
                     {rotulo && TOM_VALIDADE[situacao] ? (
                       <Chip tom={TOM_VALIDADE[situacao]!}>{rotulo}</Chip>
                     ) : (
@@ -369,7 +381,7 @@ export default function ListaPropostas({
                       rouba largura do escopo, que é a coluna que se lê. O que
                       merece ser visto de longe é a proposta que iria ao
                       cliente só com a tabela de preços. */}
-                  <Td align="right" className="text-slate-500 whitespace-nowrap">
+                  <Td align="right" className="text-slate-500 whitespace-nowrap @max-[60rem]:hidden">
                     {prop.qtdItens > 0
                       ? `${prop.qtdItens} ${prop.qtdItens === 1 ? 'item' : 'itens'}`
                       : 'Valor global'}
@@ -377,7 +389,7 @@ export default function ListaPropostas({
                       <span className="text-slate-500"> · sem descritivo</span>
                     )}
                   </Td>
-                  <Td align="right" mono className="font-semibold text-slate-900 whitespace-nowrap">
+                  <Td align="right" mono className="font-semibold text-slate-900 whitespace-nowrap @max-[60rem]:hidden">
                     {formatBRL(prop.valorEstimado)}
                   </Td>
                   <Td align="right">
@@ -397,6 +409,7 @@ export default function ListaPropostas({
             })}
           </tbody>
         </TableWrap>
+        </div>
       </EstadoDaLista>
     </div>
   );

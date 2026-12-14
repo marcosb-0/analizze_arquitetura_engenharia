@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Check, LayoutDashboard, X } from 'lucide-react';
 import type { Passo, PassoId, SituacaoPasso } from '../../lib/jornadaProposta';
 import { FOCO, PREENCHIMENTO } from '../ui';
@@ -26,8 +27,21 @@ export default function TrilhaProposta({ passos, aberto, onAbrir }: {
   aberto: 'resumo' | PassoId;
   onAbrir: (id: 'resumo' | PassoId) => void;
 }) {
+  // Em tela estreita a trilha rola: o passo aberto (no resumo, o atual) fica à
+  // vista. `scrollLeft` e não `scrollIntoView`, que rolaria a página junto.
+  const trilha = useRef<HTMLOListElement>(null);
+  const emFoco = aberto === 'resumo' ? passos.find((p) => p.situacao === 'atual')?.id : aberto;
+  useEffect(() => {
+    const ol = trilha.current;
+    const botao = ol?.querySelector(`#proposta-passo-${emFoco}`);
+    if (!ol || !botao) return;
+    const a = ol.getBoundingClientRect();
+    const b = botao.getBoundingClientRect();
+    ol.scrollLeft += b.left - a.left - (a.width - b.width) / 2;
+  }, [emFoco]);
+
   return (
-    <div className="flex items-center gap-2 py-1">
+    <div className="flex flex-wrap items-center gap-2 py-1">
       <button
         type="button"
         id="proposta-resumo"
@@ -40,8 +54,8 @@ export default function TrilhaProposta({ passos, aberto, onAbrir }: {
         <LayoutDashboard size={16} aria-hidden="true" />
         Resumo
       </button>
-      <span aria-hidden="true" className="h-8 w-px shrink-0 bg-slate-200" />
-      <ol aria-label="Etapas da proposta" className="flex min-w-0 flex-1 items-center overflow-x-auto">
+      <span aria-hidden="true" className="h-8 w-px shrink-0 bg-slate-200 max-sm:hidden" />
+      <ol ref={trilha} aria-label="Etapas da proposta" className="flex min-w-0 flex-1 basis-72 items-center overflow-x-auto">
         {passos.map((passo, i) => (
           <li
             key={passo.id}

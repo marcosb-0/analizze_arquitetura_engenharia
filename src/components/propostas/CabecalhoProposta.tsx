@@ -38,14 +38,14 @@ export default function CabecalhoProposta({
   }, [proposta.id]);
 
   return (
-    <div className="flex justify-between items-start gap-4 border-b border-slate-200 pb-3">
+    <div className="flex flex-wrap justify-between items-start gap-4 border-b border-slate-200 pb-3">
       {/* A volta é a primeira coisa do cabeçalho, no mesmo lugar e com o mesmo
           desenho do console da obra (`ConsoleHeader`): as duas telas são o
           mesmo movimento — uma lista que sai para um registro entrar — e um
           "voltar" em dois cantos diferentes obrigaria a procurá-lo. Ela existe
           além do botão voltar do browser e da migalha da topbar, porque é a que
           fica ao alcance do olho de quem já está lendo a proposta. */}
-      <div className="flex items-start gap-3 min-w-0">
+      <div className="flex items-start gap-3 min-w-0 flex-1 basis-64">
         <button
           id="back-to-propostas-btn"
           onClick={onVoltar}
@@ -56,7 +56,7 @@ export default function CabecalhoProposta({
           <ChevronLeft size={16} />
         </button>
 
-        <div className="text-left min-w-0">
+        <div className="text-left min-w-0 break-words">
           <Chip tom="informativo" className="font-mono">
             {proposta.numero}
           </Chip>
@@ -69,7 +69,7 @@ export default function CabecalhoProposta({
         </div>
       </div>
 
-      <div className="flex flex-col gap-1 items-end shrink-0">
+      <div className="flex flex-col gap-1 items-end shrink-0 ml-auto">
         <div className="flex items-center gap-1.5">
           <StatusBadge type="proposta" status={proposta.status} />
           {/* Valor, BDI, prazo e validade deixaram de ser pedidos no cadastro;

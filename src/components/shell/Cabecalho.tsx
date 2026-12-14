@@ -84,7 +84,7 @@ export default function Cabecalho() {
       id="top-navbar"
       className="bg-slate-50 h-14 shrink-0 flex items-center gap-4 px-4 lg:px-6"
     >
-      <div className="flex items-center gap-3 min-w-0 shrink-0">
+      <div className="flex items-center gap-3 min-w-0">
         {/* Abre a gaveta. Some a partir de `lg`, onde a sidebar já está visível. */}
         <IconButton
           rotulo="Abrir menu de navegação"
@@ -96,7 +96,9 @@ export default function Cabecalho() {
         </IconButton>
 
         {/* Breadcrumbs dinâmicos e clicáveis — cada nível anterior navega de volta */}
-        <nav className="flex items-center gap-2 text-sm text-slate-500">
+        {/* Com registro aberto, a raiz sai no celular: o menu já leva a ela, e a
+            trilha inteira empurrava o avatar para fora da tela. */}
+        <nav className={`flex items-center gap-2 min-w-0 text-sm text-slate-500 ${registro ? 'max-sm:[&>:nth-child(-n+2)]:hidden' : ''}`}>
           {/* Raiz: Indicadores (= página inicial). Clicável quando não estamos nela. */}
           {activeTab === 'dashboard' ? (
             <span className="font-semibold text-slate-900">{TAB_LABELS.dashboard}</span>
@@ -136,12 +138,12 @@ export default function Cabecalho() {
               {secaoNoCaminho ? (
                 <button
                   onClick={irParaGeral}
-                  className="font-medium text-slate-500 hover:text-blue-600 transition truncate max-w-[16ch] lg:max-w-none"
+                  className="font-medium text-slate-500 hover:text-blue-600 transition truncate min-w-0 max-w-[16ch] lg:max-w-none"
                 >
                   {registro.nome}
                 </button>
               ) : (
-                <span className="font-semibold text-slate-900 truncate max-w-[16ch] lg:max-w-[40ch]">
+                <span className="font-semibold text-slate-900 truncate min-w-0 max-w-[16ch] lg:max-w-[40ch]">
                   {registro.nome}
                 </span>
               )}

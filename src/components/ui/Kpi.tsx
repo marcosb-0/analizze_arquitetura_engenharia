@@ -91,6 +91,8 @@ export function Kpi({ rotulo, valor, detalhe, icone, onClick, className = '', id
 /**
  * A fileira de KPIs. Duas colunas no celular (um número por linha inteira
  * desperdiça a tela sem ganhar leitura) e o número pedido a partir de `md`.
+ * Abaixo de 24rem é uma só: um valor em reais não cabe em meia tela e invadia o
+ * vizinho. Em `rem`, para valer também com o texto ampliado.
  *
  * `gap-x-8` é o dobro do espaço entre cards de antes: é ele que faz o papel que
  * a borda fazia, e com menos espaço os pares rótulo/número encostam e voltam a
@@ -104,9 +106,9 @@ interface FaixaKpisProps {
 }
 
 const COLUNAS = {
-  2: 'grid-cols-2',
-  3: 'grid-cols-2 md:grid-cols-3',
-  4: 'grid-cols-2 md:grid-cols-4',
+  2: 'grid-cols-1 min-[24rem]:grid-cols-2',
+  3: 'grid-cols-1 min-[24rem]:grid-cols-2 md:grid-cols-3',
+  4: 'grid-cols-1 min-[24rem]:grid-cols-2 md:grid-cols-4',
 } as const;
 
 export function FaixaKpis({ colunas = 4, children, className = '', id }: FaixaKpisProps) {
