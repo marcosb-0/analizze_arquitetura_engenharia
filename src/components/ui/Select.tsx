@@ -126,7 +126,7 @@ export function Select({ tamanho = 'md', fundo = 'branco', largura = 'cheia', cl
     >
       <HeroSelect.Trigger
         id={id}
-        className={`${CAMPO_BASE} ${CAMPO_FUNDO[fundo]} ${CAMPO_TAMANHO[tamanho]} ${CONTROLE_ALTURA[tamanho]} w-full min-h-0 pe-7 flex items-center justify-between gap-2 text-left cursor-pointer data-[disabled]:cursor-not-allowed data-[disabled]:bg-slate-50 data-[disabled]:text-slate-400 data-[invalid]:border-rose-400 ${noGatilho}`}
+        className={`${CAMPO_BASE} ${CAMPO_FUNDO[fundo]} ${CAMPO_TAMANHO[tamanho]} ${CONTROLE_ALTURA[tamanho]} w-full min-h-0 pe-7 flex items-center justify-between gap-2 text-left cursor-pointer data-[disabled]:cursor-not-allowed data-[disabled]:bg-slate-50 data-[disabled]:text-slate-600 data-[disabled]:opacity-100 data-[invalid]:border-rose-400 ${noGatilho}`}
         ref={(el: HTMLButtonElement | null) => {
           if (el) el.title = title ?? '';
         }}

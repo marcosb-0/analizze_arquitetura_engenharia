@@ -97,7 +97,7 @@ export default function DetalheAditivo({
           <ChevronLeft size={16} />
         </IconButton>
         <div className="min-w-0 flex-1">
-          <Titulo papel="bloco" como="h3">{proposta.descricao}</Titulo>
+          <Titulo papel="bloco" como="h1">{proposta.descricao}</Titulo>
           <Typography type="body-sm" color="muted">
             {proposta.numero}{obra && ` · complemento do contrato da obra ${obra.nome}`}
           </Typography>

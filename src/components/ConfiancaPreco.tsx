@@ -120,7 +120,7 @@ export default function ConfiancaPreco({ projetoId, itens, modalidade, recarrega
       <div className="flex items-center gap-2">
         <div className="p-1.5 bg-slate-100 rounded-lg text-slate-500"><ShieldCheck size={14} /></div>
         <div>
-          <Titulo papel="item" como="h3" className="leading-none">Confiança do preço</Titulo>
+          <Titulo papel="item" como={projetoId ? 'h3' : 'h2'} className="leading-none">Confiança do preço</Titulo>
           <Typography type="body-xs" color="muted" className="mt-1">{!itens
               ? 'De onde veio cada real deste orçamento.'
               : modalidade === 'mao_de_obra'

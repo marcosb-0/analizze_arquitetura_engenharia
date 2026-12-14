@@ -49,7 +49,8 @@ export const FOCO_PERIGO = 'focus-visible:outline-none focus-visible:ring-2 focu
 export const CAMPO_BASE =
   'rounded-xl border border-slate-200 text-slate-800 placeholder:text-slate-500 ' +
   `transition ${FOCO} focus-visible:border-blue-500 ` +
-  'disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ' +
+  // Bloqueado ainda é para ler: o HeroUI baixa a opacidade e o texto sumia (1,5:1).
+  'disabled:bg-slate-50 disabled:text-slate-600 disabled:opacity-100 disabled:cursor-not-allowed ' +
   'aria-[invalid=true]:border-rose-400';
 
 /**

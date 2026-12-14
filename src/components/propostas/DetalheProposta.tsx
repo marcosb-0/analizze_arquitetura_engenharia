@@ -302,7 +302,8 @@ export default function DetalheProposta({
           icone={<AlertCircle size={14} />}
           acoes={
             // Enviada só muda revisando (o que revoga o link); em elaboração basta a nova data.
-            <Button variante="secundario" tamanho="sm" onClick={proposta.status === 'Enviada' ? revisar : onEditar}>
+            // Na negociação o mesmo botão já está no cartão, como ação principal.
+            !(proposta.status === 'Enviada' && aba === 'negociacao') && <Button variante="secundario" tamanho="sm" onClick={proposta.status === 'Enviada' ? revisar : onEditar}>
               {proposta.status === 'Enviada' ? 'Revisar proposta' : 'Definir nova validade'}
             </Button>
           }
@@ -482,7 +483,7 @@ export default function DetalheProposta({
                   <Printer size={14} />
                 </span>
                 <div className="min-w-0">
-                  <Titulo papel="item" como="h3">Emissão da proposta técnica</Titulo>
+                  <Titulo papel="item" como="h2">Emissão da proposta técnica</Titulo>
                   <Typography type="body-xs" color="muted" className="mt-0.5 max-w-md leading-snug">
                     Monta o documento oficial para entrega ao cliente. Na janela de impressão, escolha
                     "Salvar como PDF" para gerar o arquivo.
@@ -571,16 +572,19 @@ export default function DetalheProposta({
                     <Button variante="secundario" tamanho="sm" onClick={() => onMudarStatus('Rejeitada')}>
                       Encerrar negociação
                     </Button>
-                    <Button variante="secundario" tamanho="sm" onClick={revisar}>
-                      Revisar proposta
-                    </Button>
-                    <Button
-                      variante={situacao === 'vencida' ? 'secundario' : undefined}
-                      tamanho="sm"
-                      onClick={() => onMudarStatus('Aprovada')}
-                    >
-                      Cliente aprovou
-                    </Button>
+                    {/* Vencida: o principal passa a ser revisar, e fica por último como todo principal. */}
+                    {(() => {
+                      const vencida = situacao === 'vencida';
+                      const botoes = [
+                        <Button key="revisar" variante={vencida ? undefined : 'secundario'} tamanho="sm" onClick={revisar}>
+                          Revisar proposta
+                        </Button>,
+                        <Button key="aprovar" variante={vencida ? 'secundario' : undefined} tamanho="sm" onClick={() => onMudarStatus('Aprovada')}>
+                          Cliente aprovou
+                        </Button>,
+                      ];
+                      return vencida ? botoes.reverse() : botoes;
+                    })()}
                   </>
                 ) : proposta.status === 'Aprovada' && !contrato && !convertida ? (
                   <Button variante="secundario" tamanho="sm" onClick={revisar}>

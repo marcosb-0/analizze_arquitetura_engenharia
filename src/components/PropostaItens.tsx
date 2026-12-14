@@ -393,7 +393,7 @@ export default function PropostaItens({
   return (
     <div className="space-y-3 border-t border-slate-200 pt-4">
       <div className="flex justify-between items-center">
-        <Titulo papel="item" como="h3" className="flex items-center gap-1.5">
+        <Titulo papel="item" como="h2" className="flex items-center gap-1.5">
           <Calculator size={14} className="text-slate-500" />
           <span>
             Orçamento da proposta{' '}
