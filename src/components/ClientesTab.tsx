@@ -348,6 +348,7 @@ function ClientesTab({
               onChange={lista.setOrdemId}
               mostrando={lista.mostrando}
               total={lista.total}
+              unidade={['cliente', 'clientes']}
             />
           )}
         </div>
@@ -370,7 +371,7 @@ function ClientesTab({
             }}
             semResultado={{
               title: 'Nenhum cliente encontrado',
-              description: 'Nenhum cliente corresponde à busca por nome, documento ou contato.',
+              description: 'Confira a grafia ou tente nome, documento, telefone ou e-mail.',
             }}
             onLimparFiltros={() => setSearch('')}
           >
@@ -564,7 +565,7 @@ function ClientesTab({
                             <span className="font-mono text-slate-500 mr-2">{prop.numero}</span>
                             <span className="font-semibold">{prop.descricao}</span>
                           </Typography>
-                          <Typography type="body-xs" color="muted" className="mt-0.5">Válida até {formatarDataBR(prop.dataValidade)}</Typography>
+                          <Typography type="body-xs" color="muted" className="mt-0.5">{prop.dataValidade ? `Válida até ${formatarDataBR(prop.dataValidade)}` : 'Sem validade definida'}</Typography>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                           <span className="text-sm font-semibold text-slate-900 font-mono">{formatBRL(prop.valorEstimado)}</span>

@@ -15,6 +15,8 @@ interface SeletorOrdenacaoProps {
   /** Mostrado à esquerda: "12 de 340". */
   mostrando?: number;
   total?: number;
+  /** Singular e plural do que se conta, para o número não ficar solto. */
+  unidade?: [string, string];
   className?: string;
 }
 
@@ -24,6 +26,7 @@ export function SeletorOrdenacao({
   onChange,
   mostrando,
   total,
+  unidade,
   className = '',
 }: SeletorOrdenacaoProps) {
   const id = React.useId();
@@ -46,11 +49,11 @@ export function SeletorOrdenacao({
           aria-live="polite"
           aria-atomic="true"
         >
-          <span aria-hidden="true">{mostrando === total ? `${total}` : `${mostrando} de ${total}`}</span>
+          <span aria-hidden="true">{mostrando === total ? `${total}` : `${mostrando} de ${total}`}{unidade && ` ${unidade[total === 1 ? 0 : 1]}`}</span>
           <span className="sr-only">
             {mostrando === total
-              ? `${total} ${total === 1 ? 'resultado' : 'resultados'}`
-              : `mostrando ${mostrando} de ${total} resultados`}
+              ? `${total} ${(unidade ?? ['resultado', 'resultados'])[total === 1 ? 0 : 1]}`
+              : `mostrando ${mostrando} de ${total} ${(unidade ?? ['resultado', 'resultados'])[total === 1 ? 0 : 1]}`}
           </span>
         </span>
       )}
