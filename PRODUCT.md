@@ -14,22 +14,24 @@ banco (`admin`, `gestao`, `financeiro`, `campo`):
 
 - **admin/gestão**: dono e gestores; conduzem proposta → contrato → obra,
   orçamento, cronograma e aprovação de medição, no escritório, em desktop.
-- **financeiro**: lançamentos, contas e conciliação com as medições; enxerga a
-  visão de margem, não edita orçamento.
+- **financeiro**: lançamentos, contas e conciliação com as medições; lança a
+  despesa das compras recebidas; enxerga a visão de margem, não edita orçamento.
 - **campo**: encarregados/apontadores; usam a **view reduzida de campo** para
-  registrar medição e avanço físico — hoje pela web, no futuro por um app
-  React Native/Expo dedicado à medição em campo (decidido, ainda não existe).
+  medição e avanço físico, chamada diária, diário de obra (RDO) e recebimento
+  de compras (sem ver preço) — hoje pela web, no futuro por um app React
+  Native/Expo dedicado à medição em campo (decidido, ainda não existe).
 
-Clientes não têm login: recebem a proposta por link público (slug próprio,
-não o id interno).
+Clientes não têm login: recebem proposta e aditivo por link público (slug
+próprio, não o id interno) e aceitam por ele.
 
 ## Product Purpose
 
 Gestão completa de obras da construtora: propostas, clientes, fornecedores,
-obras, orçamento, cronograma (EAP/Gantt), medições, financeiro, equipe,
-documentos e catálogo de insumos. Sucesso é operar a construtora inteira no
-sistema — da proposta aceita à margem real da obra fechada — sem planilha
-paralela e sem redigitação entre escritório e campo.
+contratos e aditivos, obras, orçamento, cronograma (EAP/Gantt), medições,
+compras, diário de obra, financeiro, equipe (chamada, férias, holerite),
+tarefas, documentos e catálogo de insumos. Sucesso é operar a construtora
+inteira no sistema — da proposta aceita à margem real da obra fechada — sem
+planilha paralela e sem redigitação entre escritório e campo.
 
 O painel de Indicadores reúne Comercial, Operação e Financeiro em uma visão da empresa
 para administradores: resultado por competência e caixa, custos por área e obra,
@@ -46,8 +48,8 @@ usuário em 13/ago/2026):
    montadas no app + cotações próprias + custo-hora da folha — e cada
    obra tem margem real (`custo_origem` + `v_margem_obra`), não margem de
    planilha.
-2. **Campo conectado**: a medição em campo (percentual ou por unidade
-   m²/m³/un) alimenta avanço físico e financeiro por medição sem retrabalho,
+2. **Campo conectado**: a medição em campo, por item (fechado, aberto ou
+   global), alimenta avanço físico e financeiro por medição sem retrabalho,
    com aprovação por papel.
 
 Sistemas de mercado (Sienge, Obra Prima) não entregam esses três juntos no
@@ -57,7 +59,10 @@ tamanho e no custo de uma construtora só.
 
 - Escritório em desktop; campo em tela pequena (view reduzida própria).
 - O fluxo guiado é o eixo do produto: proposta → aceite → contrato → obra →
-  medição → financeiro, com "próximos passos" por fase. Contrato avulso foi
+  medição → financeiro, com "próximos passos" por fase. O cronograma já nasce
+  na proposta. Aditivo de valor e prazo é orçado como proposta ligada à obra e,
+  aceito pelo link, aplica as mudanças. Compra segue pedido (com mapa de
+  concorrência) → recebimento → lançamento. Contrato avulso foi
   removido de propósito; contrato só nasce de proposta aceita.
 - Todo o domínio, a UI e o banco falam português brasileiro (nomes de tabela,
   código e copy). Terminologia fixa: obra/projeto, etapa, medição, insumo,
@@ -76,8 +81,8 @@ tamanho e no custo de uma construtora só.
 - A visão da empresa em Indicadores é uma leitura administrativa dos registros existentes.
   Seu painel de fatos recentes não é um livro de eventos imutável; uma trilha
   histórica transversal exigirá persistência própria no banco.
-- Portão de qualidade: `npm run verify` (strict + ESLint + 518 testes + CI),
-  incluindo `estilo.test.ts` com 11 regras de contraste/escala/a11y/tokens.
+- Portão de qualidade: `npm run verify` (strict + ESLint + testes + CI),
+  incluindo `estilo.test.ts` (contraste, escala, a11y e tokens).
 - Cadastro novo nasce inativo com fila de aprovação (desenho do 4b ainda é
   decisão de produto em aberto).
 - **Decidido e não construído**: app mobile Expo/RN para medição em campo.
@@ -86,18 +91,17 @@ tamanho e no custo de uma construtora só.
 
 ## Brand Commitments
 
-O nome **Analizze** e o azul da marca **`#1585CD`** (escolhido pelo usuário em
-28/out/2026, substituindo o ciano `#2AC6E2`) são vinculantes. A logo definitiva
-existe mas ainda não está no repositório; a marca em `ui/Marca.tsx` e
-`public/favicon.svg` é provisória. O visual atual é o mundo "Prumo"
-(DESIGN.md): simples, arredondado, Figtree, menu claro, com tema claro e
-escuro. O usuário pediu explicitamente menos informação por tela.
+O nome **Analizze** é vinculante. A cor da marca **não está fechada**
+(confirmado pelo usuário em 13/dez/2026): a interface usa hoje o azul do HeroUI
+e a marca provisória (`ui/Marca.tsx`, `public/favicon.svg`) usa outro; a logo
+definitiva existe mas ainda não está no repositório. O sistema visual vigente é
+o do DESIGN.md. O usuário pediu explicitamente menos informação por tela.
 Tom de voz: português brasileiro direto, sem juridiquês.
 
 ## Evidence on Hand
 
-- Dados reais no Supabase de produção: catálogo com custos históricos desde
-  jul/2026, obras e medições reais.
+- Os dados atuais do Supabase de produção (catálogo, obras, medições) são **de
+  teste** (confirmado em 13/dez/2026): não usar como evidência de uso real.
 - Projeto Supabase separado `medicao_obras` com dados reais, ainda não
   reconciliado — não fabricar integração com ele.
 - Diagnósticos escritos: `docs/auditoria-completa.md` (16 seções, nota
@@ -121,7 +125,7 @@ Tom de voz: português brasileiro direto, sem juridiquês.
 ## Accessibility & Inclusion
 
 Sem requisito normativo externo declarado, mas o projeto impõe seu próprio
-piso via `estilo.test.ts` (contraste, escala tipográfica, a11y, tokens — 11
-regras varridas nos `.tsx`, cada uma validada por mutação) e `useValidacao`/
+piso via `estilo.test.ts` (contraste, escala tipográfica, a11y e tokens,
+varridos nos `.tsx`) e `useValidacao`/
 `Field` com `aria-required` (nunca `required` nativo). Trabalho futuro de UI
 não pode rebaixar esse piso.
