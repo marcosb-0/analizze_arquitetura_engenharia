@@ -58,7 +58,7 @@ export function Aviso({ tom, icone, acoes, children, className = '' }: AvisoProp
   return (
     <Alert
       role="status"
-      className={`items-center gap-3 rounded-xl px-4 py-3 text-sm shadow-none ${className}`}
+      className={`flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm shadow-none ${className}`}
       style={{ background: cores.fundo, color: cores.texto }}
     >
       {icone && (
@@ -66,7 +66,7 @@ export function Aviso({ tom, icone, acoes, children, className = '' }: AvisoProp
           {icone}
         </Alert.Indicator>
       )}
-      <Alert.Content className="min-w-0 flex-1 leading-snug">{children}</Alert.Content>
+      <Alert.Content className="min-w-0 flex-1 basis-48 leading-snug">{children}</Alert.Content>
       {acoes && <div className="flex shrink-0 items-center gap-2">{acoes}</div>}
     </Alert>
   );

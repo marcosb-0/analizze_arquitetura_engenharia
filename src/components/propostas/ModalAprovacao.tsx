@@ -1,5 +1,9 @@
-import { FileText } from 'lucide-react';
+import { useState } from 'react';
+import { AlertCircle, FileText } from 'lucide-react';
 import { Proposta } from '../../types';
+import { formatarDataBR } from '../../lib/data';
+import { formatBRL } from '../../lib/preco';
+import { situacaoValidade } from '../../lib/validadeProposta';
 import { useFeedback } from '../FeedbackContext';
 import { Aviso, Button, Modal, Typography } from '../ui';
 
@@ -15,9 +19,20 @@ interface Props {
 export default function ModalAprovacao({ proposta, onFechar, onAprovar, onGerarContrato }: Props) {
   const { toast } = useFeedback();
 
+  const [enviando, setEnviando] = useState(false);
+  // Dois cliques seguidos gerariam dois contratos.
+  const aprovar = async (id: string) => {
+    setEnviando(true);
+    try {
+      return await onAprovar(id, 'Aprovada');
+    } finally {
+      setEnviando(false);
+    }
+  };
+
   const apenasAprovar = async () => {
     if (!proposta) return;
-    const ok = await onAprovar(proposta.id, 'Aprovada');
+    const ok = await aprovar(proposta.id);
     onFechar();
     if (ok) toast.success('Proposta aprovada com sucesso.');
   };
@@ -25,7 +40,7 @@ export default function ModalAprovacao({ proposta, onFechar, onAprovar, onGerarC
   const aprovarEGerarContrato = async () => {
     if (!proposta) return;
     // A aprovação é gravada ANTES: o contrato só nasce de proposta aprovada no servidor.
-    const ok = await onAprovar(proposta.id, 'Aprovada');
+    const ok = await aprovar(proposta.id);
     if (!ok) return;
     onFechar();
     onGerarContrato({ ...proposta, status: 'Aprovada' as const });
@@ -49,6 +64,16 @@ export default function ModalAprovacao({ proposta, onFechar, onAprovar, onGerarC
               </strong>{' '}
               será marcada como <strong>Aprovada</strong>.
             </Typography>
+            <Typography type="body-sm" className="tabular-nums">
+              Valor <strong>{formatBRL(proposta.valorEstimado)}</strong>
+              {' · '}
+              {proposta.dataValidade ? `Validade ${formatarDataBR(proposta.dataValidade)}` : 'Sem data de validade'}
+            </Typography>
+            {situacaoValidade(proposta) === 'vencida' && (
+              <Aviso tom="negativo" icone={<AlertCircle size={14} />}>
+                Fora da validade. Confirme com o cliente que este valor ainda vale antes de aprovar.
+              </Aviso>
+            )}
             <Aviso tom="informativo" icone={<FileText size={14} />}>
               <span className="block font-semibold">Gerar o contrato agora?</span>
               <Typography type="body-xs" className="leading-normal">
@@ -66,12 +91,13 @@ export default function ModalAprovacao({ proposta, onFechar, onAprovar, onGerarC
             >
               Cancelar
             </Button>
-            <Button id="btn-approve-only" variante="secundario" onClick={apenasAprovar}>
+            <Button id="btn-approve-only" variante="secundario" carregando={enviando} onClick={apenasAprovar}>
               Apenas Aprovar
             </Button>
             <Button
               id="btn-convert-fully"
               type="button"
+              carregando={enviando}
               onClick={aprovarEGerarContrato}
             >
               Aprovar e gerar contrato

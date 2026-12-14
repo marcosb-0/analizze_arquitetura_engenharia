@@ -294,7 +294,16 @@ export default function DetalheProposta({
       {/* Vencer não bloqueia nada — prorrogar prazo é rotina comercial. Mas
           seguir para aprovação sem perceber que expirou, não. */}
       {situacao === 'vencida' && (
-        <Aviso tom="negativo" icone={<AlertCircle size={14} />}>
+        <Aviso
+          tom="negativo"
+          icone={<AlertCircle size={14} />}
+          acoes={
+            // Enviada só muda revisando (o que revoga o link); em elaboração basta a nova data.
+            <Button variante="secundario" tamanho="sm" onClick={proposta.status === 'Enviada' ? revisar : onEditar}>
+              {proposta.status === 'Enviada' ? 'Revisar proposta' : 'Definir nova validade'}
+            </Button>
+          }
+        >
           <span className="block font-semibold">Proposta fora da validade</span>
           <p className="leading-relaxed">
             Os preços expiraram em {formatarDataBR(proposta.dataValidade)}. Revise o orçamento e
@@ -520,7 +529,11 @@ export default function DetalheProposta({
                     <Button variante="secundario" tamanho="sm" onClick={revisar}>
                       Revisar proposta
                     </Button>
-                    <Button tamanho="sm" onClick={() => onMudarStatus('Aprovada')}>
+                    <Button
+                      variante={situacao === 'vencida' ? 'secundario' : undefined}
+                      tamanho="sm"
+                      onClick={() => onMudarStatus('Aprovada')}
+                    >
                       Cliente aprovou
                     </Button>
                   </>

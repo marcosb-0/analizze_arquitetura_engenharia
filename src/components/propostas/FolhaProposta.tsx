@@ -251,12 +251,12 @@ export default function FolhaProposta({ proposta, itens, secoes, cliente, timbre
                         CNPJ/CPF:{' '}
                         <strong className="text-slate-800 font-mono">{cliente.cpfCnpj}</strong>
                       </p>}
-                      <p>
+                      {cliente.responsavel && <p>
                         Contato: <strong className="text-slate-800">{cliente.responsavel}</strong>
-                      </p>
-                      <p className="col-span-2">
+                      </p>}
+                      {cliente.endereco && <p className="col-span-2">
                         Endereço: <strong className="text-slate-800">{cliente.endereco}</strong>
-                      </p>
+                      </p>}
                     </div>
                   )}
                   {proposta.enderecoObra && (

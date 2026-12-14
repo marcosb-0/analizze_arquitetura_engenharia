@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ChevronLeft, Copy, Pencil, Trash2 } from 'lucide-react';
 import { Proposta } from '../../types';
 import { ALVO, Chip, IconButton, Titulo, Typography } from '../ui';
@@ -31,6 +32,11 @@ export default function CabecalhoProposta({
   onDuplicar,
   onExcluir,
 }: Props) {
+  // Quem abre pela lista perde o botão que tinha o foco; o título o recebe.
+  useEffect(() => {
+    document.getElementById('proposta-titulo')?.focus({ preventScroll: true });
+  }, [proposta.id]);
+
   return (
     <div className="flex justify-between items-start gap-4 border-b border-slate-200 pb-3">
       {/* A volta é a primeira coisa do cabeçalho, no mesmo lugar e com o mesmo
@@ -54,7 +60,7 @@ export default function CabecalhoProposta({
           <Chip tom="informativo" className="font-mono">
             {proposta.numero}
           </Chip>
-          <Titulo papel="bloco" como="h3" className="mt-1.5 leading-snug">
+          <Titulo papel="bloco" como="h1" id="proposta-titulo" tabIndex={-1} className="mt-1.5 leading-snug outline-none">
             {proposta.descricao}
           </Titulo>
           <Typography type="body-sm" color="muted" className="mt-1">

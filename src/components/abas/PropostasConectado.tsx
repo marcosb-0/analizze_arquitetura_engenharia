@@ -23,6 +23,7 @@ export default function PropostasConectado() {
     gruposProposta,
     secoesProposta,
     loading,
+    falhou,
     carregandoDetalhe,
     carregarDetalheProposta,
     handleAddProposta,
@@ -199,6 +200,7 @@ export default function PropostasConectado() {
       modelos={modelos}
       contratos={contratos}
       loading={loading}
+      falhou={falhou}
       propostaAbertaId={propostaAberta}
       onAbrirProposta={setPropostaAberta}
       onVoltarParaCarteira={voltarParaCarteira}

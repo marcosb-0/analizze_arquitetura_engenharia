@@ -42,6 +42,8 @@ interface Props {
   propostas: Proposta[];
   clientes: Cliente[];
   loading: boolean;
+  /** A carga falhou: lista vazia não quer dizer carteira vazia. */
+  falhou?: boolean;
   filtros: FiltrosCarteira;
   onFiltrar: (filtros: FiltrosCarteira) => void;
   /** Abre a proposta — a carteira sai da tela e a proposta entra. */
@@ -65,6 +67,7 @@ export default function ListaPropostas({
   propostas,
   clientes,
   loading,
+  falhou,
   filtros,
   onFiltrar,
   onAbrir,
@@ -192,6 +195,7 @@ export default function ListaPropostas({
           <Input
             id="proposta-search-input"
             type="text"
+            aria-label="Buscar propostas"
             placeholder="Buscar por descrição, número da proposta ou cliente..."
             value={busca}
             onChange={(e) => aplicar({ busca: e.target.value })} className="pl-9 pr-4"
@@ -270,6 +274,7 @@ export default function ListaPropostas({
 
       <EstadoDaLista
         loading={loading}
+        falhou={falhou}
         total={filtradas.length}
         totalSemFiltro={propostas.length}
         carregandoLabel="Carregando propostas..."
@@ -379,6 +384,7 @@ export default function ListaPropostas({
                       variante="fantasma"
                       tamanho="sm"
                       id={`abrir-proposta-btn-${prop.id}`}
+                      aria-label={`Abrir proposta ${prop.numero}`}
                       onClick={() => onAbrir(prop.id)}
                     >
                       Abrir

@@ -50,6 +50,7 @@ interface PropostasTabProps {
   /** Só para saber quais propostas já geraram contrato. */
   contratos: Contrato[];
   loading: boolean;
+  falhou: boolean;
   /** A proposta aberta, vinda da rota. `null` é a carteira ocupando a tela. */
   propostaAbertaId: string | null;
   onAbrirProposta: (id: string) => void;
@@ -130,6 +131,7 @@ function PropostasTab({
   modelos,
   contratos,
   loading,
+  falhou,
   propostaAbertaId,
   onAbrirProposta,
   onVoltarParaCarteira,
@@ -206,8 +208,8 @@ function PropostasTab({
    * vez — ver o comentário do handler no conector.
    */
   useEffect(() => {
-    if (propostaAbertaId && !loading && !selecionada) onEnderecoQuebrado();
-  }, [propostaAbertaId, loading, selecionada, onEnderecoQuebrado]);
+    if (propostaAbertaId && !loading && !falhou && !selecionada) onEnderecoQuebrado();
+  }, [propostaAbertaId, loading, falhou, selecionada, onEnderecoQuebrado]);
 
   /**
    * Os filtros da carteira moram aqui, e não na lista, porque a lista DESMONTA
@@ -410,6 +412,7 @@ function PropostasTab({
           propostas={propostas.filter((p) => !p.aditivoObraId)}
           clientes={clientes}
           loading={loading}
+          falhou={falhou}
           filtros={filtros}
           onFiltrar={setFiltros}
           onAbrir={onAbrirProposta}
