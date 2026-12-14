@@ -211,9 +211,10 @@ export const ALVO_PERIGO_SEPARADO = '[&:not(:first-child)]:ml-1.5';
  * medida e travada no 5º lote por outra norma (WCAG 2.5.8). Botão de ícone é
  * menor de propósito.
  */
+// No dedo o piso é 44 px, como em `ALVO`; `min-h` vence `h-*`, e campo e botão crescem juntos.
 export const CONTROLE_ALTURA = {
-  sm: 'h-7',
-  md: 'h-10',
+  sm: 'h-7 pointer-coarse:min-h-11',
+  md: 'h-10 pointer-coarse:min-h-11',
 } as const;
 
 /**

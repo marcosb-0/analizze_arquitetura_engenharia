@@ -71,7 +71,7 @@ export function Abas<T extends string>({ abas, ativa, onTrocar, rotulo, prefixo,
           {abas.map((a) => {
             const selecionada = a.id === ativa;
             return (
-              <Tabs.Tab key={a.id} id={a.id} className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold">
+              <Tabs.Tab key={a.id} id={a.id} className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold pointer-coarse:min-h-11">
                 {a.icone && <span aria-hidden="true">{a.icone}</span>}
                 <span id={idAba(prefixo, a.id)}>{a.rotulo}</span>
                 {a.contagem !== undefined && (
