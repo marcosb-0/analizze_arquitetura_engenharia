@@ -9,7 +9,7 @@ import { formatBRL } from '../../lib/preco';
 import PainelClausulas from './PainelClausulas';
 import ArquivoAssinado from './ArquivoAssinado';
 import DocumentoContrato from './DocumentoContrato';
-import { Button, FaixaKpis, IconButton, Kpi, Secao, Select, Titulo, Typography } from '../ui';
+import { Aviso, Button, FaixaKpis, IconButton, Kpi, Secao, Select, Titulo, Typography } from '../ui';
 
 interface Props {
   contrato: Contrato;
@@ -68,13 +68,21 @@ export default function DetalheContrato({
   const [mostrarDocumento, setMostrarDocumento] = useState(false);
 
   const bloqueado = contrato.status === 'Assinado' || contrato.status === 'Encerrado';
+  // Com obra, o banco não deixa o contrato sair de assinado nem ser excluído.
+  const preso = bloqueado && !!obra;
   const motivoBloqueio = bloqueado
     ? contrato.status === 'Assinado'
-      ? 'Contrato assinado. As cláusulas ficam congeladas como registro do que foi acordado — para alterá-las, volte a situação para Minuta (o contrato volta para a proposta).'
+      ? obra
+        ? 'Contrato assinado e com obra. Valor, condições e cláusulas ficam congelados como registro do que foi acordado; mudanças de escopo, valor ou prazo vão por aditivo.'
+        : 'Contrato assinado. Valor, condições e cláusulas ficam congelados como registro do que foi acordado — para alterá-los, volte a situação para Minuta (o contrato volta para a proposta).'
       : 'Contrato encerrado. O texto fica preservado como histórico.'
     : undefined;
 
   const semClausulas = contrato.qtdClausulas === 0;
+  // O que o banco exige para sair da Minuta.
+  const faltaNoCadastro = contrato.status === 'Minuta' && cliente
+    ? [!cliente.cpfCnpj && 'CPF/CNPJ', !cliente.logradouro?.trim() && 'logradouro', !cliente.cidade?.trim() && 'cidade'].filter(Boolean)
+    : [];
 
   const mudarStatus = async (novo: StatusContrato) => {
     if (novo === 'Assinado' && !contrato.dataAssinatura) {
@@ -110,15 +118,21 @@ export default function DetalheContrato({
                 tamanho="sm"
                 largura="automatica"
               >
-                <option value="Minuta">Minuta</option>
-                <option value="Emitido">Emitido</option>
+                <option value="Minuta" disabled={preso}>Minuta</option>
+                <option value="Emitido" disabled={preso}>Emitido</option>
                 <option value="Assinado" disabled={!bloqueado && !contrato.arquivoPath}>Assinado</option>
                 <option value="Encerrado" disabled={!bloqueado && !contrato.arquivoPath}>Encerrado</option>
               </Select>
-              <Button variante="secundario" tamanho="sm" onClick={onEditar}>
+              <Button variante="secundario" tamanho="sm" onClick={onEditar} disabled={bloqueado}>
                 Editar
               </Button>
-            <IconButton rotulo="Excluir este contrato" tom="perigo" onClick={onExcluir}>
+            <IconButton
+              rotulo="Excluir este contrato"
+              dica={obra ? 'Contrato com obra não pode ser excluído' : bloqueado ? 'Para excluir, volte antes a situação para Minuta' : undefined}
+              tom="perigo"
+              disabled={bloqueado || !!obra}
+              onClick={onExcluir}
+            >
               <Trash2 size={14} />
             </IconButton>
           </>
@@ -158,6 +172,12 @@ export default function DetalheContrato({
             quadro-resumo.
           </Typography>
         </div>
+      )}
+
+      {faltaNoCadastro.length > 0 && (
+        <Aviso tom="atencao">
+          Para emitir o contrato, complete o cadastro do cliente (aba Clientes): {faltaNoCadastro.join(', ')}.
+        </Aviso>
       )}
 
       {obra && (

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { AlertCircle, ArrowRight, FileText } from 'lucide-react';
+import { ArrowRight, FileText } from 'lucide-react';
 import { Cliente, NovaProposta, Proposta } from '../../types';
 import { useFeedback } from '../FeedbackContext';
-import { useEmpresaConfigDados } from '../../contexts/DadosContext';
+import { useClientesDados, useEmpresaConfigDados } from '../../contexts/DadosContext';
 import Spinner from '../Spinner';
-import { Aviso, Button, Field, Modal, Textarea, Busca } from '../ui';
+import { Button, Field, Input, Modal, Select, Textarea, Busca } from '../ui';
 import CamposObra, { DadosObra, OBRA_VAZIA, lerArea } from './CamposObra';
 import { comporEndereco } from '../../lib/enderecoObra';
 import { useValidacao } from '../../hooks/useValidacao';
@@ -63,6 +63,25 @@ function Formulario({
   const [obra, setObra] = useState<DadosObra>(OBRA_VAZIA);
   const cliente = clientes.find((c) => c.id === clienteId);
   const [passo, setPasso] = useState<1 | 2>(1);
+
+  const { handleAddCliente } = useClientesDados();
+  const [novo, setNovo] = useState<{ nome: string; tipo: 'CPF' | 'CNPJ' } | null>(null);
+  const [cadastrando, setCadastrando] = useState(false);
+  // Só o nome: o resto do cadastro se completa na aba Clientes, e o contrato exige antes de emitir.
+  const cadastrar = async () => {
+    const nome = novo?.nome.trim();
+    if (!novo || !nome || cadastrando) return;
+    setCadastrando(true);
+    const criado = await handleAddCliente({
+      id: crypto.randomUUID(), nome, tipoPessoa: novo.tipo, cpfCnpj: '', telefone: '', email: '',
+      logradouro: '', numero: '', bairro: '', cidade: '', cep: '', endereco: '', responsavel: nome, observacoes: '',
+    });
+    setCadastrando(false);
+    if (!criado) return;
+    setClienteId(criado.id);
+    limparErro('cliente');
+    setNovo(null);
+  };
 
   const submeter = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,15 +154,7 @@ function Formulario({
       </ol>
 
       <div className={passo === 1 ? 'space-y-4' : 'hidden'}>
-        {clientes.length === 0 ? (
-          // Sem cliente não existe proposta.
-          <Aviso tom="atencao" icone={<AlertCircle size={14} />}>
-            <span className="text-xs leading-relaxed">
-              Nenhum cliente cadastrado. Cadastre o cliente na aba <strong>Clientes</strong> antes de
-              abrir a proposta.
-            </span>
-          </Aviso>
-        ) : (
+        {clientes.length > 0 && (
           <Field id="add-prop-cliente" label="Cliente solicitante" erro={erros.cliente} required>
             {(c) => (
               <Busca
@@ -157,6 +168,29 @@ function Formulario({
               />
             )}
           </Field>
+        )}
+        {novo ? (
+          <div className="flex flex-wrap items-end gap-2">
+            <Field id="add-prop-novo-cliente" label="Nome do novo cliente" className="flex-1 min-w-48">
+              {(c) => (
+                <Input {...c} autoFocus value={novo.nome} disabled={cadastrando}
+                  onChange={(e) => setNovo({ ...novo, nome: e.target.value })}
+                  // Enter aqui cadastra o cliente, não envia a proposta.
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void cadastrar(); } }} />
+              )}
+            </Field>
+            <Select aria-label="Tipo de pessoa" value={novo.tipo} largura="automatica" disabled={cadastrando}
+              onChange={(e) => setNovo({ ...novo, tipo: e.target.value as 'CPF' | 'CNPJ' })}>
+              <option value="CPF">Pessoa física</option>
+              <option value="CNPJ">Pessoa jurídica</option>
+            </Select>
+            <Button variante="secundario" carregando={cadastrando} disabled={!novo.nome.trim()} onClick={() => void cadastrar()}>Cadastrar</Button>
+            <Button variante="fantasma" disabled={cadastrando} onClick={() => setNovo(null)}>Cancelar</Button>
+          </div>
+        ) : (
+          <Button variante="fantasma" tamanho="sm" disabled={salvando} onClick={() => setNovo({ nome: '', tipo: 'CPF' })}>
+            + Novo cliente
+          </Button>
         )}
       </div>
 

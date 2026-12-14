@@ -17,6 +17,7 @@ function fromRow(row: {
   qtd_itens?: number; valor_itens?: number; valor_calculado?: number; qtd_secoes?: number;
   modalidade?: Proposta['modalidade'] | null; valor_itens_completo?: number;
   aditivo_obra_id?: string | null; aditivo_id?: string | null;
+  aprovada_em?: string | null; aprovacao_forma?: Proposta['aprovacaoForma'] | null;
   tipo_obra?: Proposta['tipoObra'] | null; endereco_obra?: string | null; area_m2?: number | string | null;
   categoria_obra?: Proposta['categoriaObra'] | null; nome_obra?: string | null; endereco_obra_partes?: unknown;
 }, revisoes: RevisaoProposta[]): Proposta {
@@ -46,6 +47,8 @@ function fromRow(row: {
     dataCriacao: row.created_at,
     dataEnvio: row.data_envio ?? undefined,
     motivoRejeicao: row.motivo_rejeicao ?? undefined,
+    aprovadaEm: row.aprovada_em ?? undefined,
+    aprovacaoForma: row.aprovacao_forma ?? undefined,
     revisoes,
     tipoObra: row.tipo_obra ?? undefined,
     enderecoObra: row.endereco_obra ?? undefined,
@@ -212,8 +215,8 @@ export const propostasService = {
   async updateStatus(
     id: string,
     status: Proposta['status'],
-    extras: { dataEnvioAtual?: string; motivoRejeicao?: string } = {}
-  ): Promise<{ dataEnvio?: string; motivoRejeicao?: string }> {
+    extras: { dataEnvioAtual?: string; motivoRejeicao?: string; statusAnterior?: Proposta['status'] } = {}
+  ): Promise<Pick<Proposta, 'dataEnvio' | 'motivoRejeicao' | 'aprovadaEm' | 'aprovacaoForma'>> {
     const patch: {
       status: Proposta['status'];
       data_envio?: string;
@@ -227,16 +230,20 @@ export const propostasService = {
 
     if (status === 'Enviada' && !extras.dataEnvioAtual) patch.data_envio = hojeISO();
 
-    const { data, error } = await supabase
-      .from('propostas')
-      .update(patch)
-      .eq('id', id)
-      .select('data_envio, motivo_rejeicao')
-      .single();
+    // Só grava se a proposta ainda está como a tela mostrava: o cliente pode ter
+    // respondido pelo link enquanto ela estava aberta.
+    let escrita = supabase.from('propostas').update(patch).eq('id', id);
+    if (extras.statusAnterior) escrita = escrita.eq('status', extras.statusAnterior);
+    const { data, error } = await escrita.select('data_envio, motivo_rejeicao, aprovada_em, aprovacao_forma').maybeSingle();
     if (error) throw error;
+    if (!data) {
+      throw new Error('A situação desta proposta mudou (o cliente pode ter respondido) ou você não tem permissão. Recarregue a página.');
+    }
     return {
       dataEnvio: data.data_envio ?? undefined,
       motivoRejeicao: data.motivo_rejeicao ?? undefined,
+      aprovadaEm: data.aprovada_em ?? undefined,
+      aprovacaoForma: data.aprovacao_forma ?? undefined,
     };
   },
 

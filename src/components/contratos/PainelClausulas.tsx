@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useFeedback } from '../FeedbackContext';
 import { ArrowDown, ArrowUp, BookOpen, Lock, Plus, Scale, Trash2 } from 'lucide-react';
 import { ClausulaContrato, ModeloTexto } from '../../types';
 import { rotuloClausula } from '../../lib/ordinais';
@@ -49,6 +50,7 @@ export default function PainelClausulas({
   onRemove,
   onReordenar,
 }: Props) {
+  const { confirm } = useFeedback();
   const [tituloNovo, setTituloNovo] = useState('');
   const [biblioteca, setBiblioteca] = useState(false);
 
@@ -141,9 +143,7 @@ export default function PainelClausulas({
                             rotulo={`Remover a cláusula "${clausula.titulo}"`}
                             tom="perigo"
                             onClick={() => {
-                              if (confirm(`Remover a cláusula "${clausula.titulo}"?`)) {
-                                void onRemove(clausula.id);
-                              }
+                              confirm({ title: 'Remover cláusula', message: `Remover a cláusula "${clausula.titulo}"?`, onConfirm: () => onRemove(clausula.id) });
                             }}
                           >
                             <Trash2 size={14} />

@@ -99,8 +99,16 @@ export const clientesService = {
   },
 
   async remove(id: string): Promise<void> {
+    // As linhas de documento caem em cascata; os arquivos precisam ser lidos antes.
+    const docs = await supabase.from('cliente_documentos').select('storage_path').eq('cliente_id', id);
+    if (docs.error) throw docs.error;
     const { data, error } = await supabase.from('clientes').delete().eq('id', id).select('id');
     if (error) throw error;
     garantirEscrita(data, semPermissao('excluir clientes'));
+    if (docs.data.length) {
+      const { error: erroArquivo } = await supabase.storage.from('cliente-documentos').remove(docs.data.map((d) => d.storage_path));
+      // Não relança: o cliente já saiu.
+      if (erroArquivo) console.warn('Cliente excluído, mas há arquivos no bucket:', erroArquivo.message);
+    }
   },
 };

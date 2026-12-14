@@ -38,9 +38,13 @@ export default function DocumentoContrato({
   onFechar,
   contrato,
   clausulas,
-  cliente,
-  timbre,
+  cliente: clienteAtual,
+  timbre: timbreAtual,
 }: Props) {
+  // Emitido em diante, valem as partes como estavam na emissão. Contrato anterior a isso lê o cadastro.
+  const q = contrato.qualificacao;
+  const cliente = q ? ({ ...clienteAtual, ...q.cliente } as Cliente) : clienteAtual;
+  const timbre = q ? ({ ...timbreAtual, ...q.empresa } as EmpresaConfig) : timbreAtual;
   const armadilha = useArmadilhaDeFoco<HTMLDivElement>(aberto);
   useEscapeParaFechar(aberto, onFechar);
   // 150ms é o contrato com `.anim-dialogo-sai` em index.css: menos que isso e o

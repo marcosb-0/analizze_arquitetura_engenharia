@@ -7,7 +7,7 @@ import ComparadorRevisoes from './ComparadorRevisoes';
 
 interface Props {
   revisoes: RevisaoProposta[];
-  /** Convertida, aprovada ou rejeitada: o histórico não recebe mais versões. */
+  /** Fora de Elaboração (ou já em obra): o histórico não recebe versão nova. */
   bloqueado: boolean;
   /** O orçamento da proposta ainda está sendo buscado. */
   carregando: boolean;
@@ -42,7 +42,7 @@ export default function PainelRevisoes({
         ) : bloqueado ? (
           // O botão simplesmente sumia. Sem rastro, não dá para saber se a
           // função não existe ou se está indisponível agora.
-          <Chip tom="neutro">Histórico encerrado</Chip>
+          <Chip tom="neutro">Histórico travado</Chip>
         ) : null}
       </>}
     >

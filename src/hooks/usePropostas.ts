@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   NovaProposta, Proposta, ItemProposta, GrupoProposta, AjustePreco, ModeloTexto, PosicaoSecao, SecaoProposta,
 } from '../types';
@@ -37,6 +37,10 @@ export function usePropostas(ativo = true) {
    */
   const detalhesCarregados = useRef(new Set<string>());
   const [carregandoDetalhe, setCarregandoDetalhe] = useState<string | null>(null);
+
+  // O que a tela mostra agora, para os handlers lerem sem trocar de identidade.
+  const carteiraAtual = useRef(propostas);
+  useEffect(() => { carteiraAtual.current = propostas; }, [propostas]);
 
   const { loading } = useCarregamento({
     ativo,
@@ -184,15 +188,13 @@ export function usePropostas(ativo = true) {
     // `dataEnvioAtual` tem de ser lido ANTES da atualização otimista: o service
     // usa isso para não reiniciar a contagem de "quanto tempo o cliente está com
     // a proposta" num reenvio. Capturado aqui, não do array do render.
-    let dataEnvioAtual: string | undefined;
+    const anterior = carteiraAtual.current.find((p) => p.id === id);
     const { aplicar, desfazer } = comRollback(setPropostas);
-    aplicar((prev) => {
-      dataEnvioAtual = prev.find((p) => p.id === id)?.dataEnvio;
-      return prev.map((p) => (p.id === id ? { ...p, status } : p));
-    });
+    aplicar((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)));
     try {
       const marcos = await propostasService.updateStatus(id, status, {
-        dataEnvioAtual,
+        dataEnvioAtual: anterior?.dataEnvio,
+        statusAnterior: anterior?.status,
         motivoRejeicao,
       });
       // Data de envio e motivo saem do banco, não de um palpite local.

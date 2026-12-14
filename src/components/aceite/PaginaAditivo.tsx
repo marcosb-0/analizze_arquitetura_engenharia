@@ -45,7 +45,7 @@ export default function PaginaAditivo({ token }: { token: string }) {
     <main className="min-h-dvh bg-slate-50 py-6 px-3 sm:px-6">
       <div className="max-w-3xl mx-auto space-y-4">
         {situacao === 'aceita' && (
-          <Aviso tom="positivo" icone={<CheckCircle2 size={14} />}>Aditivo aceito por {link.aceiteNome} em {quando(link.respondidoEm!)}. A empresa já foi avisada.</Aviso>
+          <Aviso tom="positivo" icone={<CheckCircle2 size={14} />}>Aditivo aceito por {link.aceiteNome} em {quando(link.respondidoEm!)}.</Aviso>
         )}
         {situacao === 'recusada' && <Aviso tom="negativo" icone={<XCircle size={14} />}>Aditivo recusado em {quando(link.respondidoEm!)}. Obrigado pela resposta.</Aviso>}
         {AVISO_FECHADO[situacao] && <Aviso tom="atencao">{AVISO_FECHADO[situacao]}</Aviso>}

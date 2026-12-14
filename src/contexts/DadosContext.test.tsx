@@ -73,7 +73,7 @@ const cliente: Cliente = {
 /** Contadores por sonda, para comparar quem re-renderizou e quem não. */
 const renders = { clientes: 0, financeiro: 0, acoes: 0 };
 
-let adicionar: (c: Cliente) => Promise<void>;
+let adicionar: (c: Cliente) => Promise<unknown>;
 let abrirMenu: () => void;
 let acoesVistas: unknown[] = [];
 /** Último valor de `useAcoes()` visto antes de o teste zerar os contadores. */

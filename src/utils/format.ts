@@ -52,6 +52,22 @@ export function isValidCpf(value: string): boolean {
   return checkDigit(9) === Number(d[9]) && checkDigit(10) === Number(d[10]);
 }
 
+/** Dígitos verificadores do CNPJ numérico. */
+export function isValidCnpj(value: string): boolean {
+  const d = onlyDigits(value);
+  if (d.length !== 14) return false;
+  if (/^(\d)\1{13}$/.test(d)) return false;
+
+  const checkDigit = (len: number): number => {
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += Number(d[i]) * (((len - 1 - i) % 8) + 2);
+    const rest = sum % 11;
+    return rest < 2 ? 0 : 11 - rest;
+  };
+
+  return checkDigit(12) === Number(d[12]) && checkDigit(13) === Number(d[13]);
+}
+
 /** Formats a CEP progressively: 00000-000 */
 export function maskCep(value: string): string {
   const d = onlyDigits(value).slice(0, 8);

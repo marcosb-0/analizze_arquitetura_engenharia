@@ -11,7 +11,7 @@ import { Aviso, Button, Secao, Typography } from '../ui';
 /** O PDF assinado (digital ou escaneado): anexar, ver e abrir. */
 export default function ArquivoAssinado({ contrato }: { contrato: Contrato }) {
   const { handleAnexarContrato } = useContratosDados();
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const entrada = useRef<HTMLInputElement>(null);
   const [enviando, setEnviando] = useState(false);
   const [vista, setVista] = useState<{ path: string; url?: string; erro?: string } | null>(null);
@@ -26,12 +26,21 @@ export default function ArquivoAssinado({ contrato }: { contrato: Contrato }) {
     return () => { vivo = false; };
   }, [path]);
 
-  const enviar = async (file?: File) => {
-    if (!file) return;
-    if (path && !confirm('Substituir o arquivo assinado deste contrato?')) return;
+  const anexar = async (file: File) => {
     setEnviando(true);
     if (await handleAnexarContrato(contrato.id, file)) toast.success('Contrato assinado anexado.');
     setEnviando(false);
+  };
+  const enviar = (file?: File) => {
+    if (!file) return;
+    if (!path) return void anexar(file);
+    confirm({
+      title: 'Substituir arquivo',
+      message: 'Substituir o arquivo assinado deste contrato?',
+      confirmLabel: 'Substituir',
+      tone: 'normal',
+      onConfirm: () => anexar(file),
+    });
   };
 
   const atual = vista?.path === path ? vista : null;
@@ -57,7 +66,7 @@ export default function ArquivoAssinado({ contrato }: { contrato: Contrato }) {
             accept="application/pdf"
             className="hidden"
             aria-label="Arquivo do contrato assinado"
-            onChange={(e) => { void enviar(e.target.files?.[0]); e.target.value = ''; }}
+            onChange={(e) => { enviar(e.target.files?.[0]); e.target.value = ''; }}
           />
         </>
       }

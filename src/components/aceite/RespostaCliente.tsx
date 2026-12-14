@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useValidacao } from '../../hooks/useValidacao';
 import { mensagemDeErro } from '../../lib/erros';
-import { isValidCpf, maskCnpj, maskCpf, onlyDigits } from '../../utils/format';
+import { isValidCnpj, isValidCpf, maskCnpj, maskCpf, onlyDigits } from '../../utils/format';
 import { Aviso, Button, Checkbox, Field, Input, Titulo, Typography } from '../ui';
 import CampoMotivoRecusa from '../propostas/CampoMotivoRecusa';
 import { textoDaRecusa } from '../../lib/motivosRecusa';
@@ -44,7 +44,7 @@ export function Resposta({ oQue, documento: oDocumento, responder, onRespondida 
           { campo: 'nome', invalido: !nome.trim(), erro: 'Informe seu nome completo.' },
           {
             campo: 'documento',
-            invalido: digitos.length === 11 ? !isValidCpf(digitos) : digitos.length !== 14,
+            invalido: !(digitos.length === 11 ? isValidCpf(digitos) : isValidCnpj(digitos)),
             erro: 'Informe um CPF ou CNPJ válido.',
           },
           { campo: 'li', invalido: !li, erro: 'Confirme que leu a proposta.' },

@@ -311,7 +311,7 @@ function PropostasTab({
     }
     confirm({
       title: 'Confirmar exclusão de proposta',
-      message: `Tem certeza de que deseja remover a proposta ${alvo.numero}? Esta operação não pode ser desfeita e o histórico de revisões será apagado. Propostas já convertidas em obra não podem ser excluídas.`,
+      message: `Tem certeza de que deseja remover a proposta ${alvo.numero}? Esta operação não pode ser desfeita e o histórico de revisões será apagado. Propostas aprovadas ou já respondidas pelo cliente no link não podem ser excluídas.`,
       onConfirm: async () => {
         const ok = await onDeleteProposta(alvo.id);
         if (!ok) return;

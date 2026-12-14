@@ -10,7 +10,7 @@ interface Props {
   onVoltar: () => void;
   /** Convertida em obra: não pode mais ser excluída. */
   convertida: boolean;
-  /** Convertida, aprovada ou rejeitada — orçamento e cabeçalho ficam travados. */
+  /** Fora de Elaboração ou convertida — orçamento e cabeçalho ficam travados. */
   bloqueado: boolean;
   motivoBloqueio?: string;
   duplicando: boolean;
@@ -97,11 +97,11 @@ export default function CabecalhoProposta({
           <span className="w-px h-5 bg-slate-200 mx-0.5" aria-hidden="true" />
           <IconButton
             rotulo="Excluir proposta"
-            dica={convertida ? 'Proposta convertida em obra — não pode ser excluída' : 'Excluir Proposta'}
+            dica={convertida ? 'Proposta convertida em obra — não pode ser excluída' : proposta.status === 'Aprovada' ? 'Proposta aprovada não pode ser excluída' : 'Excluir Proposta'}
             tom="perigo"
             id={`delete-proposta-btn-${proposta.id}`}
             onClick={onExcluir}
-            disabled={convertida}
+            disabled={convertida || proposta.status === 'Aprovada'}
           >
             <Trash2 size={16} />
           </IconButton>

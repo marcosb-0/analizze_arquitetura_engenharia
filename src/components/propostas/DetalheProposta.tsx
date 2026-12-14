@@ -179,17 +179,19 @@ export default function DetalheProposta({
   /**
    * Uma proposta que já virou obra é o documento que originou um contrato em
    * execução: mexer nos itens, no BDI ou no status mudaria retroativamente o
-   * valor de venda de uma obra em andamento. Rejeitada e aprovada também param
-   * de aceitar edição — a aprovada ainda pode ser reaberta pelo status.
+   * valor de venda de uma obra em andamento. Fora de Elaboração o banco também
+   * recusa: o que foi enviado só muda revisando, o que revoga o link.
    */
-  const bloqueado = convertida || proposta.status === 'Rejeitada' || proposta.status === 'Aprovada';
+  const bloqueado = convertida || proposta.status !== 'Elaboração';
   const motivoBloqueio = convertida
     ? `Proposta já convertida na obra "${obra.nome}". O orçamento ficou congelado como registro do que foi vendido.`
     : proposta.status === 'Aprovada'
       ? 'Proposta aprovada pelo cliente. Para mudar o orçamento, use Revisar proposta no passo Negociação.'
       : proposta.status === 'Rejeitada'
         ? 'Negociação encerrada. Para retomar, use Reabrir negociação no passo Negociação.'
-        : undefined;
+        : proposta.status === 'Enviada'
+          ? 'Proposta enviada ao cliente. Para mudar, use Revisar proposta no passo Negociação.'
+          : undefined;
 
   /**
    * O que ainda falta para a proposta poder ir ao cliente. Só o que impede um
@@ -246,7 +248,7 @@ export default function DetalheProposta({
         onExcluir={onExcluir}
       />
 
-      <LinkAceite proposta={proposta} onRespostaDoCliente={onRespostaDoCliente} />
+      <LinkAceite proposta={proposta} documentoCliente={cliente?.cpfCnpj} onRespostaDoCliente={onRespostaDoCliente} />
 
       {/* O que falta antes de enviar. Com valor, prazo e validade saindo do
           cadastro, o risco novo é a proposta chegar ao cliente pela metade. Em
@@ -328,12 +330,16 @@ export default function DetalheProposta({
               onSalvar={async modalidade => {
                 // Duas gravações: a coluna, que muda o valor gravado, e o texto do
                 // descritivo, que é o que o cliente lê e o que vira cláusula.
+                const anterior = proposta.modalidade;
                 if (!await onUpdateModalidade(proposta.id, modalidade)) return false;
                 const existente = secoes.find(s => s.titulo === TITULO_MODALIDADE);
                 const corpo = MODALIDADES[modalidade].texto;
-                return existente
-                  ? descritivo.onUpdate(existente.id, { corpo })
+                const gravou = existente
+                  ? await descritivo.onUpdate(existente.id, { corpo })
                   : !!await descritivo.onAdd(proposta.id, TITULO_MODALIDADE, 'antes', corpo);
+                // Sem o texto, o valor não muda sozinho.
+                if (!gravou && anterior) await onUpdateModalidade(proposta.id, anterior);
+                return gravou;
               }}
             />
 

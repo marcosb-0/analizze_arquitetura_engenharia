@@ -262,9 +262,12 @@ describe('useClientes — exclusão otimista com rollback (§3.5)', () => {
     const { result } = renderHook(() => useClientes(true));
     await waitFor(() => expect(result.current.clientes).toHaveLength(2));
 
+    let ok: boolean | undefined;
     await act(async () => {
-      await result.current.handleDeleteCliente('a');
+      ok = await result.current.handleDeleteCliente('a');
     });
+    // A tela só anuncia "removido" com `true`.
+    expect(ok).toBe(false);
 
     expect(result.current.clientes.map((c) => c.id)).toEqual(['a', 'b']);
     expect(toastError).toHaveBeenCalled();

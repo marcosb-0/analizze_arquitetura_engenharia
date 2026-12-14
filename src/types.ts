@@ -182,6 +182,8 @@ export interface Contrato {
   arquivoPath?: string;
   arquivoNome?: string;
   status: StatusContrato;
+  /** As partes como estavam na emissão. Gravada pelo banco. */
+  qualificacao?: { cliente: Partial<Cliente>; empresa: Partial<EmpresaConfig> };
   /** Derivados de v_contratos — só leitura. */
   qtdClausulas: number;
   propostaNumero: string;
@@ -197,7 +199,7 @@ export interface Contrato {
  */
 export type EdicaoContrato = Omit<
   Contrato,
-  'id' | 'numero' | 'qtdClausulas' | 'propostaId' | 'propostaNumero' | 'clienteId' | 'status'
+  'id' | 'numero' | 'qtdClausulas' | 'propostaId' | 'propostaNumero' | 'clienteId' | 'status' | 'qualificacao'
 >;
 
 /**
@@ -251,6 +253,9 @@ export interface Proposta {
   areaM2?: number;
   /** Preenchido = orçamento de aditivo desta obra, fora da carteira. */
   aditivoObraId?: string;
+  /** Preenchidos pelo banco na aprovação; ausentes nas aprovadas antes disso. */
+  aprovadaEm?: string;
+  aprovacaoForma?: 'manual' | 'link' | 'aditivo';
   /** O aditivo gerado no último envio. */
   aditivoId?: string;
   /** O que o documento impresso mostra — ver `lib/apresentacaoProposta.ts`. */

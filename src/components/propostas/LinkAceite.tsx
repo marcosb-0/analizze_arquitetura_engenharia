@@ -3,6 +3,7 @@ import { Link2 } from 'lucide-react';
 import { Proposta } from '../../types';
 import { propostaLinksService, ResumoLink, urlDoLink } from '../../services/propostaLinksService';
 import { formatarDataBR } from '../../lib/data';
+import { onlyDigits } from '../../utils/format';
 import { Aviso, Button } from '../ui';
 
 const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -13,8 +14,10 @@ const mascarar = (doc: string) => `•••${doc.slice(-4)}`;
  * Situação do último link de aceite da proposta (§7.2). Relê quando o status
  * muda, que é o que o link faz quando o cliente responde.
  */
-export default function LinkAceite({ proposta, onRespostaDoCliente }: {
+export default function LinkAceite({ proposta, documentoCliente, onRespostaDoCliente }: {
   proposta: Proposta;
+  /** O CPF/CNPJ do cadastro, para sinalizar quando quem aceitou informou outro. */
+  documentoCliente?: string;
   /** O banco já mudou o status; a tela alcança sem gravar. Sem isso, contrato e obra só apareciam no F5. */
   onRespostaDoCliente: (id: string, status: 'Aprovada' | 'Rejeitada', motivoRejeicao?: string) => void;
 }) {
@@ -41,6 +44,8 @@ export default function LinkAceite({ proposta, onRespostaDoCliente }: {
     return (
       <Aviso tom="positivo" icone={<Link2 size={14} />}>
         Aceita pelo cliente no link: {link.aceiteNome} ({link.aceiteDocumento ? mascarar(link.aceiteDocumento) : 'sem documento'}), em {quando(link.respondidoEm!)}.
+        {documentoCliente && link.aceiteDocumento && onlyDigits(documentoCliente) !== link.aceiteDocumento &&
+          ' Atenção: o documento informado é diferente do cadastrado para o cliente.'}
       </Aviso>
     );
   }
