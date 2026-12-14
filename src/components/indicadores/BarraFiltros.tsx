@@ -33,7 +33,7 @@ interface Props {
  * A barra de filtros — uma fileira só, acima de tudo que ela filtra.
  *
  * Período em pílulas (são seis opções curtas e saber que existem é metade do
- * valor), e as quatro dimensões em `<select>`, porque obra e contrato são
+ * valor), e as quatro dimensões em `Select`, porque obra e contrato são
  * conjuntos abertos. As opções de cada select já vêm recortadas pelos outros
  * filtros: escolher "Pausado" deixa no select de obra só as obras pausadas, e
  * escolher a obra deixa no de contrato só os contratos dela. É o que impede o
@@ -42,27 +42,42 @@ interface Props {
 export default function BarraFiltros({
   filtros, onMudar, onLimpar, ativos, obras, contratos, responsaveis, intervalo, anterior,
 }: Props) {
-  // No celular as quatro dimensões empilhadas empurravam os KPIs para baixo da
-  // dobra. Ficam recolhidas atrás de um botão que mostra quantas estão ligadas;
-  // a partir de `sm` a grade aparece sempre.
+  // Recolhida em toda largura: a linha de resumo diz o recorte em vigor, e os
+  // controles só aparecem para quem vai mudá-lo.
   const [abertos, setAbertos] = useState(false);
+  // Com a barra fechada, o filtro em vigor precisa aparecer por nome.
+  const contrato = contratos?.find((c) => c.id === filtros.contratoId);
+  const dimensoes = [
+    obras.find((o) => o.id === filtros.obraId)?.nome,
+    contrato && `Contrato ${contrato.numero}`,
+    responsaveis.find((r) => r.id === filtros.responsavelId)?.nome,
+    filtros.situacao,
+  ].filter(Boolean);
   return (
-    <Card className="space-y-4">
-      <SeletorPeriodo filtros={filtros} onMudar={onMudar} />
+    <Card>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Typography type="body-sm" color="muted">
+          <span className="font-semibold text-slate-800">{ROTULO_PERIODO[filtros.periodo]}</span>
+          {filtros.periodo !== 'tudo' && <> · {formatarIntervalo(intervalo)}</>}
+          {comparaPeriodo(filtros) && <> · comparado com {formatarIntervalo(anterior)}</>}
+          {dimensoes.length > 0 && <span className="font-semibold text-slate-800"> · {dimensoes.join(' · ')}</span>}
+        </Typography>
+        <div className="flex flex-wrap items-center gap-2">
+          {ativos > 0 && (
+            <Button variante="fantasma" tamanho="sm" onClick={onLimpar}>
+              <X size={14} aria-hidden="true" /> Limpar filtros ({ativos})
+            </Button>
+          )}
+          <Button variante="secundario" tamanho="sm" aria-expanded={abertos} aria-controls="bi-filtros" onClick={() => setAbertos((a) => !a)}>
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            {abertos ? 'Ocultar filtros' : 'Filtrar'}
+          </Button>
+        </div>
+      </div>
 
-      <Button
-        variante="secundario"
-        tamanho="sm"
-        className="sm:hidden"
-        aria-expanded={abertos}
-        aria-controls="bi-dimensoes"
-        onClick={() => setAbertos((a) => !a)}
-      >
-        <SlidersHorizontal size={14} aria-hidden="true" />
-        {abertos ? 'Ocultar filtros' : `Filtrar por obra, contrato…${ativos > 0 ? ` (${ativos})` : ''}`}
-      </Button>
-
-      <div id="bi-dimensoes" className={`${abertos ? 'grid' : 'hidden'} grid-cols-1 gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-4`}>
+      <div id="bi-filtros" className={abertos ? 'mt-4 space-y-4 border-t border-slate-100 pt-4' : 'hidden'}>
+        <SeletorPeriodo filtros={filtros} onMudar={onMudar} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Obra">
           {(p) => (
             <Select {...p} value={filtros.obraId ?? ''} onChange={(e) => onMudar({ obraId: e.target.value || null })}>
@@ -97,18 +112,7 @@ export default function BarraFiltros({
             </Select>
           )}
         </Field>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-        <Typography type="body-xs" color="muted">
-          <span className="font-semibold text-slate-800">{filtros.periodo === 'tudo' ? 'Todo o histórico' : formatarIntervalo(intervalo)}</span>
-          {comparaPeriodo(filtros) && <> · comparado com {formatarIntervalo(anterior)}</>}
-        </Typography>
-        {ativos > 0 && (
-          <Button variante="fantasma" tamanho="sm" onClick={onLimpar}>
-            <X size={14} aria-hidden="true" /> Limpar filtros ({ativos})
-          </Button>
-        )}
+        </div>
       </div>
     </Card>
   );

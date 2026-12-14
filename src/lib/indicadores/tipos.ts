@@ -72,11 +72,6 @@ export interface FaturamentoBI {
   pago: boolean;
 }
 
-export interface RejeicaoBI {
-  medicaoId: string;
-  motivo?: string;
-}
-
 /** Um item do orçamento da obra (`itens_orcamento`). */
 export interface ItemBI {
   id: string;
@@ -102,7 +97,6 @@ export interface DadosBI {
   vinculos: VinculoBI[];
   contratos: ContratoBI[];
   faturamentos: FaturamentoBI[];
-  rejeicoes: RejeicaoBI[];
 }
 
 /**
@@ -131,7 +125,7 @@ export function acessoDoPapel(role?: Role | null): AcessoBI {
   };
 }
 
-export type CategoriaBI = 'geral' | 'obras' | 'financeiro' | 'medicoes' | 'produtividade' | 'prazos' | 'qualidade';
+export type CategoriaBI = 'geral' | 'obras' | 'financeiro' | 'medicoes' | 'produtividade' | 'prazos';
 
 export interface FiltrosBI {
   periodo: PresetPeriodo;

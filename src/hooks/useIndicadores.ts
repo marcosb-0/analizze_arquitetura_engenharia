@@ -7,7 +7,7 @@ import { useCarregamento } from './useCarregamento';
 import { mensagemDeErro } from '../lib/erros';
 import { registrarErro } from '../lib/telemetria';
 
-const VAZIO: DadosBI = { medicoes: [], etapas: [], itens: [], vinculos: [], contratos: [], faturamentos: [], rejeicoes: [] };
+const VAZIO: DadosBI = { medicoes: [], etapas: [], itens: [], vinculos: [], contratos: [], faturamentos: [] };
 
 /**
  * As linhas do painel de indicadores (ver `indicadoresService`).

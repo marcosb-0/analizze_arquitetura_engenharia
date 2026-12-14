@@ -199,3 +199,21 @@ export function IconButton({
     </HeroButton>
   );
 }
+
+/**
+ * Área clicável de conteúdo livre: linha de lista, cabeçalho ordenável, legenda.
+ * O HeroUI dá foco, teclado e toque; espaçamento, raio, peso e quebra de linha são de quem chama
+ * (repetir aqui `font-*` ou `whitespace-*` venceria o de quem chama pela ordem do CSS).
+ */
+export function BotaoLivre({ className = '', children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <HeroButton
+      type="button"
+      variant="ghost"
+      className={`h-auto md:h-auto min-w-0 pointer-coarse:min-h-11 ${className}`}
+      {...(rest as object)}
+    >
+      {children}
+    </HeroButton>
+  );
+}

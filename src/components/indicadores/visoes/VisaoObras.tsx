@@ -115,7 +115,7 @@ export default function VisaoObras(ctx: ContextoVisao) {
           )}
         </BlocoGrafico>
 
-        <BlocoGrafico
+        <BlocoGrafico interativo
           titulo="Obras por situação"
           descricao="Clique numa situação para filtrar o painel."
           vazio={q.obras.length > 0 ? null : 'Nenhuma obra no recorte.'}

@@ -14,7 +14,7 @@ export function useClientes(ativo = true) {
   const { toast } = useFeedback();
   const [clientes, setClientes] = useState<Cliente[]>([]);
 
-  const { loading } = useCarregamento({
+  const { loading, falhou } = useCarregamento({
     ativo,
     buscar: () => clientesService.list(),
     aoChegar: setClientes,
@@ -61,7 +61,7 @@ export function useClientes(ativo = true) {
   }, [toast]);
 
   return useMemo(
-    () => ({ clientes, loading, handleAddCliente, handleUpdateCliente, handleDeleteCliente }),
-    [clientes, loading, handleAddCliente, handleUpdateCliente, handleDeleteCliente]
+    () => ({ clientes, loading, falhou, handleAddCliente, handleUpdateCliente, handleDeleteCliente }),
+    [clientes, loading, falhou, handleAddCliente, handleUpdateCliente, handleDeleteCliente]
   );
 }

@@ -109,7 +109,7 @@ export default function VisaoMedicoes(ctx: ContextoVisao) {
           )}
         </BlocoGrafico>
 
-        <BlocoGrafico
+        <BlocoGrafico interativo
           titulo="Boletins por status"
           descricao="Clique num status para recortar a tabela abaixo."
           vazio={q.total.atual > 0 ? null : 'Nenhum boletim registrado no período.'}

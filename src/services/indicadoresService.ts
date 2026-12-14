@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabaseClient';
 import { buscarTudo } from './paginacao';
-import type { AcessoBI, ContratoBI, DadosBI, EtapaBI, FaturamentoBI, ItemBI, MedicaoBI, RejeicaoBI, VinculoBI } from '../lib/indicadores/tipos';
+import type { AcessoBI, ContratoBI, DadosBI, EtapaBI, FaturamentoBI, ItemBI, MedicaoBI, VinculoBI } from '../lib/indicadores/tipos';
 
 /**
  * As leituras do painel de indicadores.
@@ -165,29 +165,15 @@ async function listarFaturamentos(): Promise<FaturamentoBI[]> {
   }));
 }
 
-/** O motivo da rejeição não está em `v_medicao_recente`; vem só das rejeitadas. */
-async function listarRejeicoes(): Promise<RejeicaoBI[]> {
-  const linhas = await buscarTudo((de, ate) =>
-    supabase
-      .from('medicoes_obra')
-      .select('id, motivo_rejeicao')
-      .eq('status', 'Rejeitada')
-      .order('id', { ascending: true })
-      .range(de, ate)
-  );
-  return linhas.map((r) => ({ medicaoId: r.id, motivo: r.motivo_rejeicao ?? undefined }));
-}
-
 export const indicadoresService = {
   async carregar(acesso: AcessoBI): Promise<DadosBI> {
     const base = await listarItensEVinculos();
-    const [medicoes, etapas, contratos, faturamentos, rejeicoes] = await Promise.all([
+    const [medicoes, etapas, contratos, faturamentos] = await Promise.all([
       listarMedicoes(new Map(base.itens.map((i) => [i.id, i]))),
       listarEtapas(base),
       acesso.contratos ? listarContratos() : Promise.resolve([]),
       acesso.razao ? listarFaturamentos() : Promise.resolve([]),
-      listarRejeicoes(),
     ]);
-    return { medicoes, etapas, ...base, contratos, faturamentos, rejeicoes };
+    return { medicoes, etapas, ...base, contratos, faturamentos };
   },
 };

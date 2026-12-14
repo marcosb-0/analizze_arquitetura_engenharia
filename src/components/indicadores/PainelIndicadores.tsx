@@ -1,6 +1,6 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import {
-  AlertTriangle, BarChart3, CalendarClock, ClipboardCheck, Gauge, HardHat, RefreshCw, Ruler, Wallet,
+  AlertTriangle, BarChart3, CalendarClock, Gauge, HardHat, RefreshCw, Ruler, Wallet,
 } from 'lucide-react';
 import type { Funcionario, Projeto, ResumoObra, Tarefa, Cliente } from '../../types';
 import { Abas, Aviso, Button, IconButton, PaginaAba, PainelAba, type AbaDef, Titulo, Typography } from '../ui';
@@ -12,12 +12,13 @@ import type { AcessoBI, CategoriaBI, DadosBI, FiltrosBI } from '../../lib/indica
 import BarraFiltros from './BarraFiltros';
 import type { ContextoVisao } from './contexto';
 import VisaoGeral from './visoes/VisaoGeral';
-import VisaoObras from './visoes/VisaoObras';
-import VisaoFinanceiro from './visoes/VisaoFinanceiro';
-import VisaoMedicoes from './visoes/VisaoMedicoes';
-import VisaoProdutividade from './visoes/VisaoProdutividade';
-import VisaoPrazos from './visoes/VisaoPrazos';
-import VisaoQualidade from './visoes/VisaoQualidade';
+
+// Só a Visão geral não tem gráfico: as outras abas (e o `recharts`) descem quando abertas.
+const VisaoObras = lazy(() => import('./visoes/VisaoObras'));
+const VisaoFinanceiro = lazy(() => import('./visoes/VisaoFinanceiro'));
+const VisaoMedicoes = lazy(() => import('./visoes/VisaoMedicoes'));
+const VisaoProdutividade = lazy(() => import('./visoes/VisaoProdutividade'));
+const VisaoPrazos = lazy(() => import('./visoes/VisaoPrazos'));
 
 /**
  * O painel de Indicadores como ferramenta de BI (15/nov/2026).
@@ -27,12 +28,9 @@ import VisaoQualidade from './visoes/VisaoQualidade';
  * essa fonte única que garante que um filtro mexe em tudo: nenhuma visão
  * recorta os dados por conta própria.
  *
- * O que muda em relação à "Regra do Detalhe na Aba" do DESIGN.md: a regra
- * dizia que o painel responde só "preciso agir?". O usuário pediu, com todas
- * as letras, um centro de análise. A resposta foi separar as duas coisas na
- * mesma tela: a análise é filtrável e mora nas categorias; o "preciso agir?"
- * continua existindo, na Visão Geral, sob "Para agir agora" — fora dos filtros,
- * porque uma pendência não deixa de existir quando o filtro está em outra obra.
+ * O que muda em relação à "Regra do Detalhe na Aba" do DESIGN.md: o usuário
+ * pediu um centro de análise. A análise é filtrável e mora nas categorias; o
+ * "preciso agir?" fica na Visão geral, ACIMA da barra de filtros.
  */
 
 const CATEGORIAS: { id: CategoriaBI; rotulo: string; icone: React.ReactNode; exige?: keyof AcessoBI }[] = [
@@ -42,7 +40,6 @@ const CATEGORIAS: { id: CategoriaBI; rotulo: string; icone: React.ReactNode; exi
   { id: 'medicoes', rotulo: 'Medições', icone: <Ruler size={14} /> },
   { id: 'produtividade', rotulo: 'Produtividade', icone: <Gauge size={14} /> },
   { id: 'prazos', rotulo: 'Prazos', icone: <CalendarClock size={14} /> },
-  { id: 'qualidade', rotulo: 'Qualidade', icone: <ClipboardCheck size={14} /> },
 ];
 
 /**
@@ -102,6 +99,12 @@ function primeiroNome(valor?: string | null): string | undefined {
   return nome && !nome.includes('@') ? nome.split(/\s+/)[0] : undefined;
 }
 
+const CARREGANDO = (
+  <div className="flex min-h-[240px] items-center justify-center gap-2 text-sm text-slate-500" role="status">
+    <Spinner size={16} /> Carregando indicadores…
+  </div>
+);
+
 interface Props {
   dados: DadosBI;
   acesso: AcessoBI;
@@ -116,13 +119,14 @@ interface Props {
   funcionarios: Funcionario[];
   nomeUsuario?: string | null;
   onAbrirObra: (id: string) => void;
-  /** A fila "Para agir agora" — vem pronta do conector. */
-  foraDosFiltros: React.ReactNode;
+  /** A fila e o resumo da empresa, fora dos filtros — vêm prontos do conector. */
+  fila: React.ReactNode;
+  resumo: React.ReactNode;
 }
 
 export default function PainelIndicadores({
   dados, acesso, carregando, atualizando, erro, onRecarregar,
-  projetos, resumos, tarefas, clientes, funcionarios, nomeUsuario, onAbrirObra, foraDosFiltros,
+  projetos, resumos, tarefas, clientes, funcionarios, nomeUsuario, onAbrirObra, fila, resumo,
 }: Props) {
   const hoje = hojeISO();
   const [estado, setEstado] = useState(() => lerSessao(hoje));
@@ -201,6 +205,7 @@ export default function PainelIndicadores({
       <div id="bi-topo" className="scroll-mt-24 space-y-4">
         {/* Sem rolagem própria: o `Tabs.ListContainer` do HeroUI já põe setas e bordas esmaecidas quando não cabe. */}
         <Abas abas={abas} ativa={categoria} onTrocar={(c) => atualizar((a) => ({ ...a, categoria: c }))} rotulo="Área dos indicadores" prefixo="bi" />
+        {categoria === 'geral' && fila}
         <BarraFiltros
           filtros={filtrosEfetivos}
           onMudar={filtrar}
@@ -224,9 +229,7 @@ export default function PainelIndicadores({
             Os indicadores não puderam ser carregados. Nenhum número é mostrado para não exibir um zero que não é verdade.
           </Aviso>
         ) : carregando ? (
-          <div className="flex min-h-[240px] items-center justify-center gap-2 text-sm text-slate-500" role="status">
-            <Spinner size={16} /> Carregando indicadores…
-          </div>
+          CARREGANDO
         ) : (
           <div className="space-y-5">
             {semObrasNoRecorte && (
@@ -234,16 +237,20 @@ export default function PainelIndicadores({
                 Nenhuma obra corresponde a esta combinação de filtros.
               </Aviso>
             )}
-            {categoria === 'geral' && <VisaoGeral {...ctx} foraDosFiltros={foraDosFiltros} />}
-            {categoria === 'obras' && <VisaoObras {...ctx} />}
-            {categoria === 'financeiro' && <VisaoFinanceiro {...ctx} />}
-            {categoria === 'medicoes' && <VisaoMedicoes {...ctx} />}
-            {categoria === 'produtividade' && <VisaoProdutividade {...ctx} />}
-            {categoria === 'prazos' && <VisaoPrazos {...ctx} />}
-            {categoria === 'qualidade' && <VisaoQualidade {...ctx} />}
+            {/* Fronteira local: sem ela, abrir uma aba trocaria o painel inteiro pelo spinner do app. */}
+            <Suspense fallback={CARREGANDO}>
+              {categoria === 'geral' && <VisaoGeral {...ctx} />}
+              {categoria === 'obras' && <VisaoObras {...ctx} />}
+              {categoria === 'financeiro' && <VisaoFinanceiro {...ctx} />}
+              {categoria === 'medicoes' && <VisaoMedicoes {...ctx} />}
+              {categoria === 'produtividade' && <VisaoProdutividade {...ctx} />}
+              {categoria === 'prazos' && <VisaoPrazos {...ctx} />}
+            </Suspense>
           </div>
         )}
       </PainelAba>
+
+      {categoria === 'geral' && resumo}
     </PaginaAba>
   );
 }

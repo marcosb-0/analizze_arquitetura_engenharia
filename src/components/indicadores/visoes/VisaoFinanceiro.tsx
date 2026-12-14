@@ -181,7 +181,7 @@ export default function VisaoFinanceiro(ctx: ContextoVisao) {
         </BlocoGrafico>
 
         {acesso.contratos && (
-          <BlocoGrafico
+          <BlocoGrafico interativo
             titulo="Distribuição por contrato"
             descricao="Valor dos contratos vigentes. Clique num contrato para filtrar o painel."
             vazio={fatias.length > 0 ? null : 'Nenhum contrato vigente no recorte.'}

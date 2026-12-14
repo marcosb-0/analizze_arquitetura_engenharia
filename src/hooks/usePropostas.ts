@@ -42,7 +42,7 @@ export function usePropostas(ativo = true) {
   const carteiraAtual = useRef(propostas);
   useEffect(() => { carteiraAtual.current = propostas; }, [propostas]);
 
-  const { loading } = useCarregamento({
+  const { loading, falhou } = useCarregamento({
     ativo,
     // Só a lista. Itens e snapshots vêm por proposta aberta — carregar tudo
     // custava o produto (propostas × itens) em toda entrada na aba. Recarregar a
@@ -742,7 +742,7 @@ export function usePropostas(ativo = true) {
     itensProposta,
     gruposProposta,
     secoesProposta,
-    loading,
+    loading, falhou,
     carregandoDetalhe,
     carregarDetalheProposta,
     handleAddProposta,
@@ -781,5 +781,5 @@ export function usePropostas(ativo = true) {
     handleReordenarItem,
     handleReordenarGrupo,
     handleAtualizarPrecos,
-  }), [carteira, vincularAditivo, propostas, itensProposta, gruposProposta, secoesProposta, loading, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleGerarLinkAceite, sincronizarRespostaDoCliente, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleCronogramaGrupo, handleExcluirGrupo, handleMoverItemParaGrupo, handleReordenarItem, handleReordenarGrupo, handleAtualizarPrecos]);
+  }), [carteira, vincularAditivo, propostas, itensProposta, gruposProposta, secoesProposta, loading, falhou, carregandoDetalhe, carregarDetalheProposta, handleAddProposta, handleUpdateProposta, handleDuplicarProposta, handleUpdateBdiVisivelPdf, handleUpdateApresentacao, handleGerarLinkAceite, sincronizarRespostaDoCliente, handleUpdateStatusProposta, handleUpdateBdi, handleUpdateModalidade, handleAddRevision, handleDeleteProposta, handleAddItemProposta, handleCarregarComposicao, handleCarregarFolhasCatalogo, handleCopiarComposicaoDoCatalogo, handleAjustarComponente, handleAddComponente, handleRemoverComponente, handleSalvarNoCatalogo, handleAjustarItemProposta, handleAjustarQuantidadeItemProposta, handleRemoveItemProposta, handleAddSecao, handleInserirModeloNaProposta, handleUpdateSecao, handleRemoveSecao, handleReordenarSecao, handleCriarGrupo, handleRenomearGrupo, handleCronogramaGrupo, handleExcluirGrupo, handleMoverItemParaGrupo, handleReordenarItem, handleReordenarGrupo, handleAtualizarPrecos]);
 }

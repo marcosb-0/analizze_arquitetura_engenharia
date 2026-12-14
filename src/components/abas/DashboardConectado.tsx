@@ -26,17 +26,16 @@ const DashboardOverview = lazy(() => import('../DashboardOverview'));
  * Cada conector assina só os domínios da sua aba. Antes, com tudo no `App`, um
  * lançamento financeiro re-renderizava o painel de indicadores.
  *
- * Desde 15/nov/2026 a aba é o painel de BI (`PainelIndicadores`); o painel
- * antigo (`DashboardOverview`) virou a seção "Para agir agora" da Visão Geral,
- * e chega pronto aqui para o painel não precisar assinar propostas e
- * controladoria só para repassá-los.
+ * A aba é o painel de BI (`PainelIndicadores`). A fila "Precisa de você" e o
+ * resumo "Empresa hoje" (`DashboardOverview`) chegam prontos daqui, para o
+ * painel não precisar assinar propostas e controladoria só para repassá-los.
  */
 export default function DashboardConectado() {
   const { profile } = useAuth();
   const { navigateTab } = useNavegacao();
-  const { clientes } = useClientesDados();
-  const { propostas } = usePropostasDados();
-  const { projetos } = useProjetosDados();
+  const { clientes, loading: clientesLoading, falhou: clientesFalhou } = useClientesDados();
+  const { propostas, loading: propostasLoading, falhou: propostasFalhou } = usePropostasDados();
+  const { projetos, loading: projetosLoading, falhou: projetosFalhou } = useProjetosDados();
   const { tarefas } = useTarefasDados();
   /**
    * Três assinaturas a menos que antes — orçamento, cronograma e medições saíram
@@ -44,7 +43,7 @@ export default function DashboardConectado() {
    * qualquer escrita no console da obra o re-renderizava inteiro, mesmo estando
    * em outra aba.
    */
-  const { resumos, desvios, atrasos, medicoesRecentes, recarregar: recarregarResumos } = useResumoObrasDados();
+  const { resumos, desvios, atrasos, medicoesRecentes, loading: resumosLoading, falhou: resumosFalhou, recarregar: recarregarResumos } = useResumoObrasDados();
   const { funcionarios } = useFuncionariosDados();
   const indicadores = useIndicadoresDados();
   // O administrador combina os agregados financeiros com os operacionais no
@@ -67,6 +66,27 @@ export default function DashboardConectado() {
   }, [recarregarIndicadores, recarregarResumos, recarregarControle, admin]);
   const abrirObra = useCallback((id: string) => navigateTab('projetos', id), [navigateTab]);
 
+  // Lista que ainda não chegou é lista vazia, e vazio viraria "Tudo em dia".
+  // shortcut: `falhou` só limpa ao recarregar a página ("Atualizar dados" não o zera); zerar no refetch se a falha virar queixa.
+  const estado: 'carregando' | 'falhou' | 'pronto' =
+    clientesFalhou || propostasFalhou || projetosFalhou || resumosFalhou ? 'falhou'
+      : clientesLoading || propostasLoading || projetosLoading || resumosLoading ? 'carregando' : 'pronto';
+
+  const propsVisaoGeral = {
+    estado,
+    clientes,
+    propostas,
+    projetos,
+    resumos,
+    desvios,
+    atrasos,
+    role: profile?.role,
+    onNavigate: navigateTab,
+    quadroEmpresa,
+    controleLoading,
+    lancamentos: admin ? lancamentos : undefined,
+  };
+
   return (
     <PainelIndicadores
       dados={indicadores.dados}
@@ -82,21 +102,8 @@ export default function DashboardConectado() {
       funcionarios={funcionarios}
       nomeUsuario={profile?.full_name}
       onAbrirObra={abrirObra}
-      foraDosFiltros={
-        <DashboardOverview
-          clientes={clientes}
-          propostas={propostas}
-          projetos={projetos}
-          resumos={resumos}
-          desvios={desvios}
-          atrasos={atrasos}
-          role={profile?.role}
-          onNavigate={navigateTab}
-          quadroEmpresa={quadroEmpresa}
-          controleLoading={controleLoading}
-          lancamentos={admin ? lancamentos : undefined}
-        />
-      }
+      fila={<DashboardOverview parte="fila" {...propsVisaoGeral} />}
+      resumo={<DashboardOverview parte="resumo" {...propsVisaoGeral} />}
     />
   );
 }

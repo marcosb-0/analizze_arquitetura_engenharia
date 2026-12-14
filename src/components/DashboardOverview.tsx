@@ -1,4 +1,4 @@
-import React, { memo, useMemo } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import {
   AlertTriangle, ArrowRight, CheckCircle2, FileText, HardHat,
   Ruler, Send, TrendingUp, UserPlus, Wallet,
@@ -10,23 +10,23 @@ import type { montarControladoria } from '../lib/controladoria';
 import { formatarDataBR, formatarISO } from '../lib/data';
 import { dinheiro, dinheiroCurto } from '../lib/indicadores/formato';
 import { canAccessTab } from '../constants/tabAccess';
-import { Button, Card, Chip, Titulo, Typography } from './ui';
+import { BotaoLivre, Button, Card, Titulo, Typography } from './ui';
 import ReceitaDespesaMensal from './dashboard/ReceitaDespesaMensal';
 import { rotuloCategoriaCusto } from '../constants/categorias';
 
 /**
  * A parte do painel de Indicadores que NÃO segue os filtros: a fila "Precisa de
- * você", o resultado da empresa e a atividade recente.
- *
- * Até 15/nov/2026 este componente ERA o painel — saudação, fila, os três
- * pilares (Comercial, Obras, Financeiro) e a atividade. Com o painel de BI
- * (`indicadores/PainelIndicadores`), os pilares viraram as categorias do
- * seletor, a saudação subiu para o cabeçalho da página e sobrou aqui o que
- * responde "o que eu preciso fazer agora", que não tem recorte por obra nem
- * por período: uma proposta aprovada sem obra continua pedindo ação mesmo com
- * o filtro em outra obra.
+ * você", o resultado da empresa e a atividade recente. Só na Visão geral, em
+ * duas partes: a `fila` acima da barra de filtros e o `resumo` depois dos
+ * indicadores filtrados — uma pendência não some porque o filtro está em outra obra.
  */
+/** Sem data de validade a proposta não vence. */
+const expirou = (p: Proposta, hoje: string) => p.dataValidade !== '' && p.dataValidade < hoje;
+
 interface DashboardOverviewProps {
+  parte: 'fila' | 'resumo';
+  /** Carga das listas que alimentam a tela; fora de `pronto` nada é afirmado. */
+  estado?: 'carregando' | 'falhou' | 'pronto';
   clientes: Cliente[];
   propostas: Proposta[];
   projetos: Projeto[];
@@ -54,9 +54,11 @@ interface NextStep {
 }
 
 function DashboardOverview({
-  clientes, propostas, projetos, resumos, desvios, atrasos,
-  role, onNavigate, quadroEmpresa, controleLoading, lancamentos = [],
+  parte, clientes, propostas, projetos, resumos, desvios, atrasos,
+  role, onNavigate, quadroEmpresa, controleLoading, lancamentos = [], estado = 'pronto',
 }: DashboardOverviewProps) {
+  const [verTodas, setVerTodas] = useState(false);
+  const hojeISO = formatarISO(new Date());
   const nomesObra = useMemo(() => new Map(projetos.map((projeto) => [projeto.id, projeto.nome])), [projetos]);
   const resumosObra = useMemo(() => new Map(resumos.map((resumo) => [resumo.projetoId, resumo])), [resumos]);
 
@@ -93,6 +95,18 @@ function DashboardOverview({
           title: `Iniciar obra da proposta ${proposta.numero}`, description: proposta.descricao,
           actionLabel: 'Abrir proposta', onAction: () => onNavigate('propostas', proposta.id) }));
     }
+    // Aprovar é papel de admin/gestão; para os outros a linha não teria o que fazer.
+    if (role === 'admin' || role === 'gestao') {
+      resumos.filter((r) => r.medicoesPendentes > 0).forEach((r) => passos.push({ id: `aprovar-${r.projetoId}`, priority: 1.2,
+        icon: Ruler, tone: 'amber', title: r.medicoesPendentes === 1 ? 'Aprovar 1 medição' : `Aprovar ${r.medicoesPendentes} medições`,
+        description: nomesObra.get(r.projetoId) ?? 'Obra', actionLabel: 'Abrir obra', onAction: () => onNavigate('projetos', r.projetoId) }));
+    }
+    if (pode('propostas')) {
+      propostas.filter((p) => p.status === 'Enviada' && expirou(p, hojeISO))
+        .forEach((p) => passos.push({ id: `vencida-${p.id}`, priority: 1.5, icon: Send, tone: 'amber',
+          title: `Proposta ${p.numero} vencida`, description: `Retome com o cliente · ${p.descricao}`,
+          actionLabel: 'Abrir proposta', onAction: () => onNavigate('propostas', p.id) }));
+    }
     if (pode('projetos')) {
       projetos.filter((obra) => obra.situacao === 'Planejamento' && (resumosObra.get(obra.id)?.medicoesTotal ?? 0) === 0)
         .forEach((obra) => passos.push({ id: `medicao-${obra.id}`, priority: 2, icon: Ruler, tone: 'sky',
@@ -112,7 +126,7 @@ function DashboardOverview({
         description: 'Conclua a elaboração e envie ao cliente.', actionLabel: 'Abrir propostas', onAction: () => onNavigate('propostas') });
     }
     return passos.sort((a, b) => a.priority - b.priority);
-  }, [role, clientes, propostas, projetos, resumosObra, atrasos, nomesObra, onNavigate]);
+  }, [role, clientes, propostas, projetos, resumos, resumosObra, atrasos, nomesObra, onNavigate, hojeISO]);
 
   const temDados = projetos.length > 0 || propostas.length > 0 || clientes.length > 0;
   const resultadoCompetencia = quadroEmpresa?.raiz
@@ -136,7 +150,7 @@ function DashboardOverview({
       acao: () => onNavigate('projetos', a.projetoId),
     })),
   ];
-  const filaVisivel = fila.slice(0, 3);
+  const filaVisivel = verTodas ? fila : fila.slice(0, 3);
 
   /* ---------- Pilares que ficaram ----------
      Comercial e o resultado da empresa. O pilar Obras saiu: avanço, medições a
@@ -145,31 +159,36 @@ function DashboardOverview({
   const podeComercial = canAccessTab(role, 'propostas');
   const enviadas = propostas.filter((p) => p.status === 'Enviada');
   const emElaboracao = propostas.filter((p) => p.status === 'Elaboração').length;
-  const aprovadasSemObra = propostas.filter((p) => p.status === 'Aprovada' && !projetos.some((o) => o.propostaId === p.id)).length;
-  const valorNegociacao = enviadas.reduce((t, p) => t + p.valorEstimado, 0);
-  const hojeISO = formatarISO(new Date());
+  // Vencida não está "em negociação": sai do número e vira item da fila.
+  const vigentes = enviadas.filter((p) => !expirou(p, hojeISO));
+  const vencidas = enviadas.length - vigentes.length;
+  const valorNegociacao = vigentes.reduce((t, p) => t + p.valorEstimado, 0);
   const propostasDaLista = propostas
-    .filter((p) => p.status === 'Enviada' || p.status === 'Elaboração')
+    .filter((p) => (p.status === 'Enviada' && !expirou(p, hojeISO)) || p.status === 'Elaboração')
     .sort((a, b) => a.dataValidade.localeCompare(b.dataValidade))
     .slice(0, 3);
 
-  return (
-    <section aria-labelledby="fora-dos-filtros" className="space-y-5">
-      <div>
-        <Titulo papel="cartao" como="h2" id="fora-dos-filtros">Para agir agora</Titulo>
-        <Typography type="body-sm" color="muted" className="mt-1">A fila de ações e o resultado da empresa olham o sistema inteiro — não seguem os filtros acima.</Typography>
-      </div>
+  if (estado !== 'pronto') return parte === 'resumo' ? null : (
+    <Card className="md:p-6">
+      <Titulo papel="bloco" como="h2">Precisa de você</Titulo>
+      <Typography type="body" color="muted" className="mt-3" role={estado === 'falhou' ? 'alert' : 'status'}>
+        {estado === 'falhou' ? 'Não foi possível carregar as pendências. Recarregue a página.' : 'Carregando pendências…'}
+      </Typography>
+    </Card>
+  );
 
-      {/* PRECISA DE VOCÊ — a fila única de ações. */}
+  if (parte === 'fila') return (
       <Card className="md:p-6">
           <section aria-labelledby="fila-titulo">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Titulo papel="bloco" como="h3" id="fila-titulo" className="inline-flex items-center gap-2">
+              <Titulo papel="bloco" como="h2" id="fila-titulo" className="inline-flex items-center gap-2">
                 Precisa de você
                 {fila.length > 0 && <span className="font-mono rounded-full bg-blue-50 px-2 text-base font-semibold text-blue-700">{fila.length}</span>}
               </Titulo>
-              {fila.length > filaVisivel.length && (
-                <span className="text-sm text-slate-500">Mostrando as {filaVisivel.length} mais importantes</span>
+              {fila.length > 3 && (
+                <Button variante="fantasma" tamanho="sm" aria-expanded={verTodas} onClick={() => setVerTodas((v) => !v)}>
+                  {verTodas ? 'Ver menos' : `Ver todas (${fila.length})`}
+                </Button>
               )}
             </div>
             {filaVisivel.length === 0 ? (
@@ -187,7 +206,7 @@ function DashboardOverview({
                         <Icone size={16} />
                       </span>
                       <div className="min-w-[180px] flex-1">
-                        <Typography type="body" weight="semibold" className="leading-snug">{item.titulo}</Typography>
+                        <Typography type="body" weight="semibold" className="leading-snug break-words">{item.titulo}</Typography>
                         <Typography type="body-sm" color="muted" className="mt-0.5 truncate" title={item.detalhe}>{item.detalhe}</Typography>
                       </div>
                       <Button tamanho="sm" variante={n === 0 ? 'primario' : 'secundario'} onClick={item.acao}>
@@ -200,6 +219,12 @@ function DashboardOverview({
             )}
           </section>
       </Card>
+  );
+
+  if (!podeComercial && !quadroEmpresa) return null;
+  return (
+    <section aria-labelledby="empresa-hoje" className="space-y-5">
+      <Titulo papel="cartao" como="h2" id="empresa-hoje">Empresa hoje <span className="text-sm font-normal text-slate-500">· sem filtro</span></Titulo>
 
       {(podeComercial || quadroEmpresa) && (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] items-stretch gap-5">
@@ -210,13 +235,12 @@ function DashboardOverview({
               rotulo="Em negociação"
               valor={dinheiroCurto(valorNegociacao)}
               valorTitulo={dinheiro(valorNegociacao)}
-              legenda={`${enviadas.length} ${enviadas.length === 1 ? 'proposta aguardando' : 'propostas aguardando'} o cliente · ${emElaboracao} em elaboração`}
-              alertas={aprovadasSemObra > 0 ? [`${aprovadasSemObra} ${aprovadasSemObra === 1 ? 'aprovada sem obra' : 'aprovadas sem obra'}`] : []}
+              legenda={`${vigentes.length} ${vigentes.length === 1 ? 'proposta aguardando' : 'propostas aguardando'} o cliente · ${vencidas > 0 ? `${vencidas} ${vencidas === 1 ? 'vencida' : 'vencidas'} · ` : ''}${emElaboracao} em elaboração`}
               rodape={{ rotulo: 'Propostas', acao: () => onNavigate('propostas') }}
             >
               <ListaDoPilar titulo="Vencem primeiro" vazio="Nenhuma proposta em aberto.">
                 {propostasDaLista.map((p) => {
-                  const vencida = p.dataValidade < hojeISO;
+                  const vencida = expirou(p, hojeISO);
                   return (
                     <LinhaDoPilar key={p.id} onClick={() => onNavigate('propostas', p.id)} rotulo={`Abrir proposta ${p.numero}`}>
                       <span className="min-w-0">
@@ -244,7 +268,6 @@ function DashboardOverview({
               valorTitulo={resultadoCompetencia === null ? undefined : dinheiro(resultadoCompetencia)}
               valorTom={resultadoCompetencia !== null && resultadoCompetencia < 0 ? 'negativo' : undefined}
               legenda={controleLoading ? 'Atualizando…' : resultadoCaixa === null ? 'Pelos lançamentos registrados' : `Em caixa: ${dinheiroCurto(resultadoCaixa)}`}
-              alertas={[]}
               rodape={{ rotulo: 'Financeiro', acao: () => onNavigate('empresa') }}
             >
               <ReceitaDespesaMensal lancamentos={lancamentos} formatar={dinheiroCurto} />
@@ -262,14 +285,14 @@ function DashboardOverview({
               const registroId = fato.propostaId ?? (destino === 'projetos' ? fato.projetoId : undefined);
               return (
                 <li key={fato.id}>
-                  <button type="button" onClick={() => onNavigate(destino, registroId)} aria-label={`Abrir ${fato.titulo}`}
-                    className="group flex w-full items-center justify-between gap-4 rounded-xl px-2 py-3 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-500">
+                  <BotaoLivre onClick={() => onNavigate(destino, registroId)} aria-label={`Abrir ${fato.titulo}`}
+                    className="group flex w-full items-center justify-between gap-4 rounded-xl px-2 py-3 text-left font-normal whitespace-normal">
                     <span className="min-w-0">
                       <span className="block truncate text-base font-medium text-slate-900 group-hover:text-blue-600">{fato.titulo}</span>
                       <span className="block text-sm text-slate-500">{formatarDataBR(fato.data)}{fato.projetoId && nomesObra.get(fato.projetoId) ? ` · ${nomesObra.get(fato.projetoId)}` : ''}</span>
                     </span>
-                    {fato.valor !== undefined && <span className={`font-mono shrink-0 text-base font-semibold ${fato.valor < 0 ? 'text-slate-900' : 'text-emerald-700'}`}>{dinheiroCurto(fato.valor)}</span>}
-                  </button>
+                    {fato.valor !== undefined && <span className={`font-mono shrink-0 text-base font-semibold ${fato.origem === 'Financeiro' && fato.valor > 0 ? 'text-emerald-700' : 'text-slate-900'}`}>{dinheiroCurto(fato.valor)}</span>}
+                  </BotaoLivre>
                 </li>
               );
             })}</ul>
@@ -283,15 +306,15 @@ function DashboardOverview({
 /* ---------- Peças do pilar ---------- */
 
 
-function Pilar({ icone: Icone, titulo, rotulo, valor, valorTitulo, valorTom, legenda, alertas, rodape, children }: {
+function Pilar({ icone: Icone, titulo, rotulo, valor, valorTitulo, valorTom, legenda, rodape, children }: {
   icone: LucideIcon; titulo: string; rotulo: string; valor: string; valorTitulo?: string; valorTom?: 'negativo';
-  legenda: string; alertas: string[]; rodape: { rotulo: string; acao: () => void }; children: React.ReactNode;
+  legenda: string; rodape: { rotulo: string; acao: () => void }; children: React.ReactNode;
 }) {
   return (
     <Card className="flex flex-col">
       <section aria-label={titulo} className="flex flex-1 flex-col">
         <div className="flex items-center justify-between gap-3">
-          <Titulo papel="bloco" como="h2" className="flex items-center gap-3">
+          <Titulo papel="bloco" como="h3" className="flex items-center gap-3">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600" aria-hidden="true">
               <Icone size={16} />
             </span>
@@ -306,11 +329,6 @@ function Pilar({ icone: Icone, titulo, rotulo, valor, valorTitulo, valorTom, leg
           {valor}
         </p>
         <Typography type="body-sm" color="muted" className="mt-2">{legenda}</Typography>
-        {alertas.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {alertas.map((a) => <Chip key={a} tom="atencao" ponto>{a}</Chip>)}
-          </div>
-        )}
         <div className="mt-5 flex-1 border-t border-slate-100 pt-4">{children}</div>
       </section>
     </Card>
@@ -330,10 +348,9 @@ function ListaDoPilar({ titulo, vazio, children }: { titulo: string; vazio: stri
 function LinhaDoPilar({ onClick, rotulo, children }: { onClick: () => void; rotulo: string; children: React.ReactNode }) {
   return (
     <li>
-      <button type="button" onClick={onClick} aria-label={rotulo}
-        className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-500">
+      <BotaoLivre onClick={onClick} aria-label={rotulo} className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-2 text-left font-normal whitespace-normal">
         {children}
-      </button>
+      </BotaoLivre>
     </li>
   );
 }

@@ -10,7 +10,6 @@ import {
   quadroObras,
   quadroPrazos,
   quadroProdutividade,
-  quadroQualidade,
   variacao,
 } from './calculos';
 import type { ContratoBI, DadosBI, EtapaBI, FaturamentoBI, FiltrosBI, MedicaoBI } from './tipos';
@@ -41,7 +40,7 @@ const filtros = (extra: Partial<FiltrosBI> = {}): FiltrosBI => ({
   obraId: null, contratoId: null, responsavelId: null, situacao: null, comparar: true, ...extra,
 });
 
-const vazio: DadosBI = { medicoes: [], etapas: [], itens: [], vinculos: [], contratos: [], faturamentos: [], rejeicoes: [] };
+const vazio: DadosBI = { medicoes: [], etapas: [], itens: [], vinculos: [], contratos: [], faturamentos: [] };
 // Um item de R$ 100 por etapa, com o vínculo inteiro: o avanço da etapa é o percentual do item.
 const itemDaEtapa = (etapaId: string) => ({
   item: { id: `i-${etapaId}`, projetoId: 'A', descricao: 'Item', valorOrcado: 100 },
@@ -249,17 +248,6 @@ describe('produtividade', () => {
     expect(q.metas[0]).toMatchObject({ percentual: 40, noPeriodo: 30, ritmo: 2 });
     expect(q.execucaoMetas).toBe(40);
     expect(q.boletinsAprovados).toEqual({ atual: 2, anterior: 1, variacao: 100 });
-  });
-});
-
-describe('qualidade', () => {
-  it('rejeições do período com o motivo', () => {
-    const r = medicao({ status: 'Rejeitada' });
-    const dados: DadosBI = { ...vazio, medicoes: [r, medicao({}), medicao({ status: 'Pendente' })], rejeicoes: [{ medicaoId: r.id, motivo: 'Fora do traço' }] };
-    const q = quadroQualidade(dados, montarEscopo(projetos, [], filtros(), HOJE));
-    expect(q.rejeitadas.atual).toBe(1);
-    expect(q.taxaRejeicao).toBe(50);
-    expect(q.boletins[0].motivo).toBe('Fora do traço');
   });
 });
 

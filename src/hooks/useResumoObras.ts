@@ -38,7 +38,7 @@ export function useResumoObras(ativo = true) {
     []
   );
 
-  const { loading } = useCarregamento({
+  const { loading, falhou } = useCarregamento({
     ativo,
     buscar,
     aoChegar: ([res, des, atr, med]) => {
@@ -79,7 +79,7 @@ export function useResumoObras(ativo = true) {
   );
 
   return useMemo(
-    () => ({ resumos, desvios, atrasos, medicoesRecentes, loading, recarregar }),
-    [resumos, desvios, atrasos, medicoesRecentes, loading, recarregar]
+    () => ({ resumos, desvios, atrasos, medicoesRecentes, loading, falhou, recarregar }),
+    [resumos, desvios, atrasos, medicoesRecentes, loading, falhou, recarregar]
   );
 }

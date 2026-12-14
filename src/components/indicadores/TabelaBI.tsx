@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronsUpDown, Download } from 'lucide-react';
-import { Button, CarregarMais, Card, TableWrap, Td, Th, Titulo, Typography } from '../ui';
+import { BotaoLivre, Button, CarregarMais, Card, TableWrap, Td, Th, Titulo, Typography } from '../ui';
 import { baixarCsv, montarCsv, type ValorCelula } from '../../lib/indicadores/exportar';
 
 /**
@@ -98,14 +98,13 @@ export default function TabelaBI<T>({
                         aria-sort={ativa ? (ordem.direcao === 'asc' ? 'ascending' : 'descending') : undefined}
                       >
                         {c.ordenar ? (
-                          <button
-                            type="button"
+                          <BotaoLivre
                             onClick={() => alternar(c.id)}
-                            className={`inline-flex items-center gap-1 rounded-lg hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-500 ${ativa ? 'text-slate-900' : ''}`}
+                            className={`inline-flex items-center gap-1 rounded-lg px-0 text-xs font-semibold hover:bg-transparent hover:text-slate-900 [&_svg]:size-3 ${ativa ? 'text-slate-900' : 'text-slate-500'}`}
                           >
                             {c.titulo}
                             <Seta size={12} aria-hidden="true" />
-                          </button>
+                          </BotaoLivre>
                         ) : c.titulo}
                       </Th>
                     );
@@ -124,14 +123,13 @@ export default function TabelaBI<T>({
                         {i === 0 && onAbrir ? (
                           // O clique na linha é atalho de mouse; o botão é o
                           // alvo de teclado e o que o leitor de tela anuncia.
-                          <button
-                            type="button"
+                          <BotaoLivre
                             onClick={(e) => { e.stopPropagation(); onAbrir(l); }}
                             aria-label={rotuloAbrir?.(l)}
-                            className="max-w-[260px] truncate rounded-lg text-left font-medium text-slate-900 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-500"
+                            className="max-w-[260px] justify-start rounded-lg px-0 text-left hover:bg-transparent text-sm font-medium text-slate-900 hover:text-blue-600"
                           >
-                            {c.render(l)}
-                          </button>
+                            <span className="truncate">{c.render(l)}</span>
+                          </BotaoLivre>
                         ) : c.render(l)}
                       </Td>
                     ))}

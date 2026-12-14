@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Maximize2 } from 'lucide-react';
-import { Card, IconButton, Modal, TableWrap, Td, Th, Typography } from '../ui';
+import { Card, IconButton, Modal, TableWrap, Td, Th, Titulo, Typography } from '../ui';
 import type { TamanhoGrafico } from './graficos';
 
 /**
@@ -23,18 +23,20 @@ interface Props {
   tabela: TabelaDoGrafico;
   children: (tamanho: TamanhoGrafico) => React.ReactNode;
   className?: string;
+  /** O gráfico tem controles (legenda clicável): não esconder do leitor de tela. */
+  interativo?: boolean;
 }
 
-export default function BlocoGrafico({ titulo, descricao, acoes, vazio, tabela, children, className = '' }: Props) {
+export default function BlocoGrafico({ titulo, descricao, acoes, vazio, tabela, children, className = '', interativo = false }: Props) {
   const [expandido, setExpandido] = useState(false);
   return (
     <Card className={`flex min-w-0 flex-col ${className}`}>
       <figure className="m-0 flex min-w-0 flex-1 flex-col">
         <figcaption className="flex items-start justify-between gap-3">
-          <span className="min-w-0">
-            <span className="block text-base font-semibold text-slate-900">{titulo}</span>
+          <div className="min-w-0">
+            <Titulo papel="bloco" como="h2">{titulo}</Titulo>
             {descricao && <span className="mt-0.5 block text-xs leading-snug text-slate-500">{descricao}</span>}
-          </span>
+          </div>
           {!vazio && (
             <IconButton rotulo={`Expandir ${titulo}`} tamanho="sm" onClick={() => setExpandido(true)}>
               <Maximize2 size={14} aria-hidden="true" />
@@ -48,7 +50,7 @@ export default function BlocoGrafico({ titulo, descricao, acoes, vazio, tabela, 
               {vazio}
             </Typography>
           ) : (
-            <div aria-hidden="true">{children('normal')}</div>
+            <div aria-hidden={!interativo}>{children('normal')}</div>
           )}
         </div>
         {!vazio && (
@@ -61,7 +63,7 @@ export default function BlocoGrafico({ titulo, descricao, acoes, vazio, tabela, 
       <Modal open={expandido} onClose={() => setExpandido(false)} title={titulo} description={descricao} size="full">
         <div className="space-y-5">
           {acoes}
-          <div aria-hidden="true">{children('expandido')}</div>
+          <div aria-hidden={!interativo}>{children('expandido')}</div>
           <TabelaDados titulo={titulo} tabela={tabela} />
         </div>
       </Modal>

@@ -7,7 +7,7 @@
  * escreva `<button className="bg-blue-600 …">` novo — foi assim que se chegou a
  * 1.410 combinações distintas de className para 2.833 usos.
  */
-export { Button, IconButton } from './Button';
+export { BotaoLivre, Button, IconButton } from './Button';
 export type { PropsNativas } from './tipos';
 export { Field } from './Field';
 export type { CampoRenderProps } from './Field';

@@ -24,7 +24,7 @@ import { comCancelamento } from './comCancelamento';
  * efeito (`useCronograma`, `useOrcamento`, `useProjetoEquipe`, `useFinanceiro`) e
  * um `useColecao<T>` que devolvesse um array só cobriria 11 dos 17 — recriando a
  * inconsistência de "padrão aplicado em parte do código" que esta auditoria
- * critica em oito lugares. Aqui o hook é dono só do `loading` e do ciclo.
+ * critica em oito lugares. Aqui o hook é dono só de `loading`, `falhou` e do ciclo.
  */
 interface Carregamento<T> {
   /**
@@ -79,11 +79,12 @@ export function useCarregamento<T>({
   erro,
   permitido = true,
   escopo,
-}: Carregamento<T>): { loading: boolean } {
+}: Carregamento<T>): { loading: boolean; falhou: boolean } {
   const { session } = useAuth();
   const { toast } = useFeedback();
   const userId = session?.user.id;
   const [loading, setLoading] = useState(true);
+  const [falhou, setFalhou] = useState(false);
 
   /**
    * As três funções vivem numa ref, não nas dependências.
@@ -108,6 +109,7 @@ export function useCarregamento<T>({
    * Esta nota estava copiada em 15 arquivos. Agora mora aqui.
    */
   useEffect(() => {
+    setFalhou(false);
     if (!userId || !ativo || !permitido || escopo === null) {
       cbs.current.aoLimpar();
       setLoading(false);
@@ -117,10 +119,10 @@ export function useCarregamento<T>({
     return comCancelamento(
       () => cbs.current.buscar(),
       (dados) => cbs.current.aoChegar(dados),
-      (err) => toast.error(erro, err.message),
+      (err) => { setFalhou(true); toast.error(erro, err.message); },
       () => setLoading(false)
     );
   }, [userId, ativo, permitido, escopo, erro, toast]);
 
-  return { loading };
+  return { loading, falhou };
 }

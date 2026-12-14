@@ -11,7 +11,7 @@ export function useProjetos(ativo = true) {
   const { toast } = useFeedback();
   const [projetos, setProjetos] = useState<Projeto[]>([]);
 
-  const { loading } = useCarregamento({
+  const { loading, falhou } = useCarregamento({
     ativo,
     buscar: () => projetosService.list(),
     aoChegar: setProjetos,
@@ -98,11 +98,11 @@ export function useProjetos(ativo = true) {
 
   return useMemo(() => ({
     projetos,
-    loading,
+    loading, falhou,
     handleCreateManualProjeto,
     handleConvertFromProposta,
     handleUpdateProjeto,
     handleUpdateProjetoSituacao,
     handleDeleteProjeto,
-  }), [projetos, loading, handleCreateManualProjeto, handleConvertFromProposta, handleUpdateProjeto, handleUpdateProjetoSituacao, handleDeleteProjeto]);
+  }), [projetos, loading, falhou, handleCreateManualProjeto, handleConvertFromProposta, handleUpdateProjeto, handleUpdateProjetoSituacao, handleDeleteProjeto]);
 }

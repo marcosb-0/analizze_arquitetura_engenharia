@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { GRAFICO_FONTE, GRAFICO_NEUTRO_HEX } from '../ui';
+import { BotaoLivre, GRAFICO_FONTE, GRAFICO_NEUTRO_HEX } from '../ui';
 
 /**
  * Os três formatos de gráfico do painel de indicadores — barras, linhas e
@@ -129,7 +129,7 @@ export function GraficoBarras<T extends object>({
           accessibilityLayer={false}
           data={dados}
           layout={deitado ? 'vertical' : 'horizontal'}
-          margin={{ top: 8, right: 12, left: deitado ? 4 : -8, bottom: 0 }}
+          margin={{ top: 8, right: 12, left: deitado ? 4 : 0, bottom: 0 }}
           barGap={2}
           barCategoryGap={deitado ? '22%' : '28%'}
         >
@@ -142,7 +142,7 @@ export function GraficoBarras<T extends object>({
           ) : (
             <>
               <XAxis dataKey={String(categoria)} tickLine={false} axisLine={{ stroke: GRAFICO_NEUTRO_HEX.borda }} tick={EIXO} minTickGap={8} />
-              <YAxis tickLine={false} axisLine={false} tick={EIXO} tickFormatter={formatarEixo} width={64} domain={dominio} allowDecimals={!contagem} />
+              <YAxis tickLine={false} axisLine={false} tick={EIXO} tickFormatter={formatarEixo} width="auto" domain={dominio} allowDecimals={!contagem} />
             </>
           )}
           <Tooltip
@@ -193,10 +193,10 @@ export function GraficoLinhas<T extends object>({
   return (
     <div style={{ height: ALTURA[tamanho] }}>
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart accessibilityLayer={false} data={dados} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
+        <LineChart accessibilityLayer={false} data={dados} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={GRAFICO_NEUTRO_HEX.grade} vertical={false} />
           <XAxis dataKey={String(categoria)} tickLine={false} axisLine={{ stroke: GRAFICO_NEUTRO_HEX.borda }} tick={EIXO} minTickGap={8} />
-          <YAxis tickLine={false} axisLine={false} tick={EIXO} tickFormatter={formatarEixo} width={52} domain={dominio} />
+          <YAxis tickLine={false} axisLine={false} tick={EIXO} tickFormatter={formatarEixo} width="auto" domain={dominio} />
           <Tooltip
             cursor={{ stroke: GRAFICO_NEUTRO_HEX.borda, strokeWidth: 1 }}
             content={(p) => <Dica active={p.active} payload={p.payload as readonly ItemDica[]} label={p.label} formatar={formatar} />}
@@ -247,10 +247,13 @@ export function GraficoRosca({ fatias, formatar, rotuloTotal, onClicar, ativa, t
   const lado = tamanho === 'expandido' ? 300 : 190;
   return (
     <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
-      <div className="relative shrink-0" style={{ width: lado, height: lado }}>
+      {/* Só o desenho é oculto: a legenda ao lado tem botões e precisa ser anunciada. */}
+      <div aria-hidden="true" className="relative shrink-0" style={{ width: lado, height: lado }}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart accessibilityLayer={false}>
             <Pie
+              // O desenho é `aria-hidden`: sem isto o Tab parava num elemento sem nome.
+              rootTabIndex={-1}
               data={visiveis}
               dataKey="valor"
               nameKey="rotulo"
@@ -290,20 +293,15 @@ export function GraficoRosca({ fatias, formatar, rotuloTotal, onClicar, ativa, t
               </span>
             </>
           );
-          const classe = `flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm text-slate-800 ${
+          const classe = `flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm text-slate-800 pointer-coarse:min-h-11 ${
             ativa === f.chave ? 'bg-blue-50' : ''
           }`;
           return (
             <li key={f.chave}>
               {onClicar ? (
-                <button
-                  type="button"
-                  onClick={() => onClicar(f)}
-                  aria-pressed={ativa === f.chave}
-                  className={`${classe} text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-500`}
-                >
+                <BotaoLivre onClick={() => onClicar(f)} aria-pressed={ativa === f.chave} className={`${classe} text-left font-normal`}>
                   {conteudo}
-                </button>
+                </BotaoLivre>
               ) : (
                 <div className={classe}>{conteudo}</div>
               )}

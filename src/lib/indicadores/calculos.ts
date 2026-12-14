@@ -554,37 +554,6 @@ export function quadroProdutividade(dados: DadosBI, tarefas: Tarefa[], e: Escopo
 }
 
 // ------------------------------------------------------------------
-// Qualidade — o único sinal que o banco guarda hoje
-// ------------------------------------------------------------------
-
-export interface QuadroQualidade {
-  rejeitadas: Comparado;
-  /** rejeitadas ÷ (aprovadas + rejeitadas) no período. */
-  taxaRejeicao: number | null;
-  obrasAfetadas: number;
-  boletins: (MedicaoBI & { motivo?: string })[];
-}
-
-export function quadroQualidade(dados: DadosBI, e: Escopo): QuadroQualidade {
-  const motivos = new Map(dados.rejeicoes.map((r) => [r.medicaoId, r.motivo]));
-  const doEscopo = dados.medicoes.filter((m) => noEscopo(e, m.projetoId));
-  const de = (i: Intervalo) => doEscopo.filter((m) => dentro(m.data, i));
-  const atuais = de(e.intervalo);
-  const rejeitadas = atuais.filter((m) => m.status === 'Rejeitada');
-  const decididas = atuais.filter((m) => m.status !== 'Pendente').length;
-  return {
-    rejeitadas: comparar(rejeitadas.length, de(e.anterior).filter((m) => m.status === 'Rejeitada').length),
-    taxaRejeicao: decididas > 0 ? (rejeitadas.length / decididas) * 100 : null,
-    obrasAfetadas: new Set(rejeitadas.map((m) => m.projetoId)).size,
-    boletins: rejeitadas
-      .map((m) => ({ ...m, motivo: motivos.get(m.id) }))
-      .sort((a, b) => b.data.localeCompare(a.data) || a.id.localeCompare(b.id)),
-  };
-}
-
-// ------------------------------------------------------------------
-// Opções dos filtros
-// ------------------------------------------------------------------
 
 export interface OpcoesFiltros {
   obras: Projeto[];
