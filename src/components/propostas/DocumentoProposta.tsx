@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { usePresenca } from '../../hooks/usePresenca';
 import { Link2, Printer } from 'lucide-react';
 import { Cliente, ComponenteItemProposta, EmpresaConfig, FolhaComposicao, ItemProposta, Proposta, SecaoProposta } from '../../types';
-import { Alternador, Aviso, Button, Checkbox } from '../ui';
+import { Alternador, Aviso, Button, Checkbox, Titulo } from '../ui';
 import { formatBRL } from '../../lib/preco';
 import { calcularTotaisDocumento } from '../../lib/documentoProposta';
 import FolhaProposta from './FolhaProposta';
@@ -149,15 +149,13 @@ export default function DocumentoProposta({
         >
           <div
             ref={armadilha}
-            className={`${saindo ? "anim-dialogo-sai" : "anim-dialogo-entra"} bg-superficie rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col h-[94dvh]`}
+            className={`${saindo ? "anim-dialogo-sai" : "anim-dialogo-entra"} bg-superficie rounded-superficie shadow-dialogo w-full max-w-4xl flex flex-col h-[94dvh]`}
           >
             {/* Header toolbar — some no papel via .no-print */}
             <div className="no-print p-3 border-b border-slate-200 bg-slate-50 flex flex-wrap gap-3 justify-between items-center shrink-0">
               <div className="flex items-center gap-2">
                 <Printer size={18} className="text-blue-600" />
-                <h3 className="font-bold text-slate-800 text-base">
-                  Prévia da proposta
-                </h3>
+                <Titulo papel="bloco" como="h2">Prévia da proposta</Titulo>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {/* O cabeçalho não é editável aqui de propósito: ele é o mesmo

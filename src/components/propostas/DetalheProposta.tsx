@@ -309,7 +309,7 @@ export default function DetalheProposta({
           }
         >
           <span className="block font-semibold">Proposta fora da validade</span>
-          <p className="leading-relaxed">
+          <p className="max-w-prose leading-relaxed">
             Os preços expiraram em {formatarDataBR(proposta.dataValidade)}. Revise o orçamento e
             registre uma nova validade antes de reapresentá-la ao cliente — os custos do catálogo
             podem ter mudado desde então.

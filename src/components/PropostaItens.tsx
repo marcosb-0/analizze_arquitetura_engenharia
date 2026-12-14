@@ -126,6 +126,9 @@ interface PropostaItensProps {
   modalidade?: ModalidadeProposta;
 }
 
+/** Célula numérica na tabela empilhada: o nome da coluna vai junto do valor. */
+const EMPILHADA = '@max-[40rem]:bg-transparent @max-[40rem]:text-left @max-[40rem]:border-0 @max-[40rem]:px-2 @max-[40rem]:py-1 @max-[40rem]:before:block @max-[40rem]:before:font-sans @max-[40rem]:before:font-normal @max-[40rem]:before:text-slate-500';
+
 export default function PropostaItens({
   proposta,
   itens,
@@ -453,10 +456,11 @@ export default function PropostaItens({
         </div>
       ) : (
         <>
-          <div className="border border-slate-200 rounded-lg overflow-hidden">
+          {/* Sem largura para as colunas, cada item vira um bloco: rolar para o lado escondia o total. */}
+          <div className="@container border border-slate-200 rounded-lg overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200">
+              <table className="w-full text-xs @max-[40rem]:block">
+                <thead className="bg-slate-50 border-b border-slate-200 @max-[40rem]:hidden">
                   <tr className="text-left text-slate-500 font-semibold">
                     <Th>Item</Th>
                     <Th align="right" className="w-20">Qtd</Th>
@@ -470,7 +474,7 @@ export default function PropostaItens({
                   {secoes.map((secao) => (
                   <tbody
                     key={secao.grupo?.id ?? 'sem-grupo'}
-                    className={`divide-y divide-slate-100 border-t border-slate-100 ${
+                    className={`@max-[40rem]:block divide-y divide-slate-100 border-t border-slate-100 ${
                       grupoArrastado && grupoArrastado === secao.grupo?.id ? 'opacity-50' : ''
                     } ${secao.grupo && grupoSobre === secao.grupo.id && grupoSobre !== grupoArrastado ? 'bg-blue-50' : ''}`}
                     onDragOver={(e) => {
@@ -487,11 +491,11 @@ export default function PropostaItens({
                   >
                   {gruposOrcamento.length > 0 && (
                     <tr
-                      className={
+                      className={`@max-[40rem]:flex @max-[40rem]:flex-wrap @max-[40rem]:items-center ${
                         alvo?.id === (secao.grupo?.id ?? 'sem-grupo') ? 'bg-blue-100'
                           : secao.grupo ? 'bg-blue-50 [&>td:first-child]:border-l-4 [&>td:first-child]:border-blue-600'
                           : 'bg-slate-100'
-                      }
+                      }`}
                       onDragOver={(e) => {
                         if (!arrastando) return;
                         e.preventDefault();
@@ -503,7 +507,7 @@ export default function PropostaItens({
                         encerrarArraste();
                       }}
                     >
-                      <Td colSpan={5}>
+                      <Td colSpan={5} className="@max-[40rem]:flex-1">
                         <div className="flex items-center gap-2">
                           {secao.grupo && !bloqueado && (
                             <button
@@ -562,7 +566,7 @@ export default function PropostaItens({
                       <Td align="right" className="font-mono font-semibold text-slate-800" title="Subtotal do grupo, sem BDI">
                         {formatBRL(secao.itens.reduce((s, i) => s + linha(i.quantidade, i.precoUnitario), 0))}
                       </Td>
-                      <Td />
+                      <Td className="@max-[40rem]:hidden" />
                     </tr>
                   )}
                   {secao.itens.map((item) => {
@@ -581,7 +585,7 @@ export default function PropostaItens({
                        não aceita chave. */
                     <Fragment key={item.id}>
                       <tr
-                        className={`hover:bg-slate-50 ${arrastando === item.id ? 'opacity-50' : ''} ${
+                        className={`@max-[40rem]:flex @max-[40rem]:flex-wrap @max-[40rem]:items-end @max-[40rem]:py-2 hover:bg-slate-50 ${arrastando === item.id ? 'opacity-50' : ''} ${
                           alvo?.id === item.id ? (alvo.depois ? '[&>td]:border-b-2 [&>td]:border-blue-600' : '[&>td]:border-t-2 [&>td]:border-blue-600') : ''
                         }`}
                         onDragOver={(e) => {
@@ -602,7 +606,7 @@ export default function PropostaItens({
                           encerrarArraste();
                         }}
                       >
-                        <Td>
+                        <Td className="@max-[40rem]:basis-full @max-[40rem]:border-0 @max-[40rem]:bg-transparent">
                           <div className="flex items-start gap-1.5">
                             {!bloqueado && (
                               <button
@@ -702,7 +706,7 @@ export default function PropostaItens({
                           )}
                         </Td>
 
-                        <Td align="right">
+                        <Td align="right" className={`${EMPILHADA} @max-[40rem]:before:content-['Qtd'] @max-[40rem]:[&_input]:w-28`}>
                           {bloqueado ? (
                             <span className="font-mono">{item.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}</span>
                           ) : (
@@ -713,7 +717,7 @@ export default function PropostaItens({
                           )}
                         </Td>
 
-                        <Td align="right" className="font-mono text-slate-500">
+                        <Td align="right" className={`font-mono text-slate-500 ${EMPILHADA} @max-[40rem]:before:content-['Base']`}>
                           {formatBRL(item.precoUnitarioBase)}
                         </Td>
 
@@ -722,7 +726,7 @@ export default function PropostaItens({
                             vai sair por R$ X", não "quero -7,5% sobre a base".
                             Por isso a coluna é só leitura e a edição acontece
                             no preço final, ali ao lado. */}
-                        <Td align="right">
+                        <Td align="right" className={`${EMPILHADA} @max-[40rem]:before:content-['Ajuste'] ${delta === 0 ? '@max-[40rem]:hidden' : ''}`}>
                           <span
                             className={`font-mono font-semibold px-1.5 py-0.5 rounded-lg ${
                               delta === 0 ? 'text-slate-500'
@@ -735,7 +739,7 @@ export default function PropostaItens({
                           </span>
                         </Td>
 
-                        <Td align="right">
+                        <Td align="right" className={`${EMPILHADA} @max-[40rem]:before:content-['Unit._final']`}>
                           {bloqueado ? (
                             <span className="font-mono font-semibold text-slate-900">{formatBRL(item.precoUnitario)}</span>
                           ) : (
@@ -754,11 +758,11 @@ export default function PropostaItens({
                           )}
                         </Td>
 
-                        <Td align="right" className="font-mono font-semibold text-slate-900">
+                        <Td align="right" className={`font-mono font-semibold text-slate-900 ${EMPILHADA} @max-[40rem]:before:content-['Total'] @max-[40rem]:ml-auto @max-[40rem]:!text-right`}>
                           {formatBRL(item.quantidade * item.precoUnitario)}
                         </Td>
 
-                        <Td align="right">
+                        <Td align="right" className={bloqueado ? '@max-[40rem]:hidden' : '@max-[40rem]:ml-auto @max-[40rem]:border-0 @max-[40rem]:bg-transparent @max-[40rem]:px-2 @max-[40rem]:py-1'}>
                           {!bloqueado && (
                             <IconButton
                               rotulo="Remover item da proposta"
@@ -784,8 +788,8 @@ export default function PropostaItens({
                           diálogo cobriria justamente a tabela que ele precisa
                           ver. Ver a régua do craft-floor sobre modal. */}
                       {aberto && (
-                        <tr>
-                          <Td colSpan={7} className="bg-slate-50 pb-3 pt-1">
+                        <tr className="@max-[40rem]:block">
+                          <Td colSpan={7} className="bg-slate-50 pb-3 pt-1 @max-[40rem]:block">
                             <div>
                             {temComposicao ? (
                               <ComposicaoItemProposta
