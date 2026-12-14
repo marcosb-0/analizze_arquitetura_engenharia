@@ -68,5 +68,18 @@ export function descritivoFoiTrabalhado(
   });
 }
 
+/**
+ * A seção em que a proposta abre: a do que se faz agora. Sai do status e do
+ * contrato, que já estão na mão — a trilha completa depende do detalhe, que
+ * ainda está carregando quando a tela monta.
+ */
+export function passoInicial(status: Proposta['status'], contrato?: Pick<Contrato, 'status'>): 'resumo' | PassoId {
+  if (status === 'Elaboração') return 'orcamento';
+  if (status === 'Enviada') return 'negociacao';
+  if (status !== 'Aprovada') return 'resumo';
+  if (contrato?.status === 'Assinado' || contrato?.status === 'Encerrado') return 'resumo';
+  return contrato && contrato.status !== 'Minuta' && contrato.status !== 'Cancelado' ? 'assinatura' : 'contrato';
+}
+
 /** O comercial acabou: contrato assinado (ou já encerrado). */
 export const comercialConcluido = (passos: Passo[]) => passos.at(-1)?.situacao === 'feito';

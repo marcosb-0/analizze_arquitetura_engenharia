@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comercialConcluido, descritivoFoiTrabalhado, jornadaDaProposta } from './jornadaProposta';
+import { comercialConcluido, descritivoFoiTrabalhado, jornadaDaProposta, passoInicial } from './jornadaProposta';
 
 const base = {
   proposta: { status: 'Elaboração' as const, valorManual: 0, qtdSecoes: 0 },
@@ -60,5 +60,17 @@ describe('jornadaDaProposta', () => {
     const aprovada = { ...base, proposta: { status: 'Aprovada' as const, valorManual: 1, qtdSecoes: 1 } };
     expect(comercialConcluido(jornadaDaProposta({ ...aprovada, contrato: { status: 'Emitido' } }))).toBe(false);
     expect(comercialConcluido(jornadaDaProposta({ ...aprovada, contrato: { status: 'Assinado' } }))).toBe(true);
+  });
+});
+
+describe('passoInicial', () => {
+  it('abre no que se faz agora', () => {
+    expect(passoInicial('Elaboração')).toBe('orcamento');
+    expect(passoInicial('Enviada')).toBe('negociacao');
+    expect(passoInicial('Aprovada')).toBe('contrato');
+    expect(passoInicial('Aprovada', { status: 'Minuta' })).toBe('contrato');
+    expect(passoInicial('Aprovada', { status: 'Emitido' })).toBe('assinatura');
+    expect(passoInicial('Aprovada', { status: 'Assinado' })).toBe('resumo');
+    expect(passoInicial('Rejeitada')).toBe('resumo');
   });
 });

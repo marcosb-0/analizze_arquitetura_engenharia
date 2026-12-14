@@ -2,7 +2,7 @@ import type { DocumentoCongelado } from '../../lib/documentoCongelado';
 import type { ComposicaoBdi } from '../../lib/bdi';
 import type { ApresentacaoDocumento } from '../../lib/apresentacaoProposta';
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, ArrowRight, CheckCircle2, FileSignature, FileText, Handshake, Printer, Send, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, FileSignature, FileText, Printer, Send, Sparkles } from 'lucide-react';
 import {
   AjustePreco,
   Cliente,
@@ -20,7 +20,9 @@ import {
 import { NovoItemProposta } from '../../services/itensPropostaService';
 import { FiltroCatalogo } from '../../services/catalogoService';
 import { diasAte, formatarDataBR, hojeISO } from '../../lib/data';
-import { situacaoValidade } from '../../lib/validadeProposta';
+import { TOM_VALIDADE, rotuloValidade, situacaoValidade } from '../../lib/validadeProposta';
+import { formatarPrazo } from '../../lib/prazo';
+import { formatBRL } from '../../lib/preco';
 import ConfiancaPreco from '../ConfiancaPreco';
 import PropostaItens, { AcoesComposicaoProposta, AcoesGruposProposta } from '../PropostaItens';
 import CabecalhoProposta from './CabecalhoProposta';
@@ -40,8 +42,8 @@ import { itensPropostaService } from '../../services/itensPropostaService';
 import { mensagemDeErro } from '../../lib/erros';
 import ArquivoAssinado from '../contratos/ArquivoAssinado';
 import PassoContrato, { type AcoesContratoDaProposta } from './PassoContrato';
-import { comercialConcluido, jornadaDaProposta, descritivoFoiTrabalhado, type PassoId } from '../../lib/jornadaProposta';
-import { Aviso, Button, Card, PREENCHIMENTO, Titulo, Typography } from '../ui';
+import { comercialConcluido, jornadaDaProposta, descritivoFoiTrabalhado, passoInicial, type PassoId } from '../../lib/jornadaProposta';
+import { Aviso, Button, Card, Chip, PREENCHIMENTO, Titulo, Typography } from '../ui';
 
 interface Props {
   proposta: Proposta;
@@ -146,7 +148,7 @@ export default function DetalheProposta({
   const [mostrarDocumento, setMostrarDocumento] = useState(false);
   const [novaRevisao, setNovaRevisao] = useState(false);
   // O resumo não é um passo da jornada: fica de fora de `PassoId`.
-  const [aba, setAba] = useState<'resumo' | PassoId>('resumo');
+  const [aba, setAba] = useState<'resumo' | PassoId>(() => passoInicial(proposta.status, contrato));
   useEffect(() => { if (irAoContrato) setAba('contrato'); }, [irAoContrato]);
   // HH por item: a trilha e o cronograma leem a mesma conta. O erro só aparece no cronograma.
   const [hh, setHH] = useState<{ porItem: Record<string, number> | null; erro: string | null }>({ porItem: null, erro: null });
@@ -158,7 +160,8 @@ export default function DetalheProposta({
       .catch((e) => { if (vivo) setHH({ porItem: null, erro: mensagemDeErro(e) }); });
     return () => { vivo = false; };
   }, [proposta.id, itens]);
-  const cronogramaCompleto = montarCronograma(gruposOrcamento, hhDosGrupos(itens, hh.porItem ?? {}), timbre.jornadaDiariaHoras).completo;
+  const cronograma = montarCronograma(gruposOrcamento, hhDosGrupos(itens, hh.porItem ?? {}), timbre.jornadaDiariaHoras);
+  const cronogramaCompleto = cronograma.completo;
   const passos = jornadaDaProposta({
     proposta, qtdItens: itens.length, cronogramaCompleto, contrato,
     descritivoTrabalhado: descritivoFoiTrabalhado(secoes, modelos),
@@ -212,7 +215,7 @@ export default function DetalheProposta({
       });
     }
     if (!proposta.prazoExecucaoDias) {
-      lista.push({ chave: 'prazo', texto: 'Prazo de execução não definido.', rotuloAcao: 'Definir' });
+      lista.push({ chave: 'prazo', texto: `Prazo de execução não definido.${cronograma.total ? ` O cronograma soma ${formatarPrazo(cronograma.total)}.` : ''}`, rotuloAcao: 'Definir' });
     }
     if (!proposta.dataValidade) {
       lista.push({
@@ -233,7 +236,7 @@ export default function DetalheProposta({
       });
     }
     return lista;
-  }, [proposta.valorManual, proposta.prazoExecucaoDias, proposta.dataValidade, proposta.qtdSecoes, temItens]);
+  }, [proposta.valorManual, proposta.prazoExecucaoDias, proposta.dataValidade, proposta.qtdSecoes, temItens, cronograma.total]);
 
   return (
     <div id="proposta-detail-view" className="space-y-4 text-left">
@@ -327,6 +330,7 @@ export default function DetalheProposta({
               qtdItens={itens.length}
               bloqueado={bloqueado}
               onEditar={onEditar}
+              duracaoCronograma={cronograma.total}
             />
             <DatasProposta proposta={proposta} contrato={contrato} />
             {/* Quanto desta proposta é preço firme e quanto é estimativa. */}
@@ -517,11 +521,52 @@ export default function DetalheProposta({
               </Aviso>
             )}
 
-            <Aviso
-              tom={proposta.status === 'Aprovada' ? 'positivo' : proposta.status === 'Rejeitada' ? 'negativo' : 'neutro'}
-              icone={<Handshake size={14} />}
-              acoes={
-                proposta.status === 'Enviada' ? (
+            {/* A decisão do comercial: valor, espera e validade ao lado dos botões que respondem. */}
+            <Card className="space-y-4 text-left">
+              <div>
+                <Titulo papel="item" como="h2">Resposta do cliente</Titulo>
+                <Typography type="body-sm" color="muted" className="mt-1">
+              {proposta.status === 'Cancelada'
+                ? 'Proposta cancelada. Para retomar, duplique-a.'
+                : proposta.status === 'Aprovada'
+                ? 'Proposta aprovada pelo cliente. O próximo passo é o contrato.'
+                : proposta.status === 'Rejeitada'
+                  ? 'Negociação encerrada.'
+                  : proposta.status === 'Enviada'
+                    ? 'Registre a resposta do cliente. Revisar devolve a proposta para elaboração e pede um novo envio.'
+                    : 'A proposta ainda não foi enviada ao cliente.'}
+                </Typography>
+              </div>
+              {proposta.status === 'Enviada' && (
+                <dl className="flex flex-wrap gap-x-10 gap-y-3">
+                  <div>
+                    <dt><Typography type="body-xs" color="muted">Valor enviado</Typography></dt>
+                    <dd><Typography type="body" weight="bold" className="font-mono">{formatBRL(proposta.valorEstimado)}</Typography></dd>
+                  </div>
+                  <div>
+                    <dt><Typography type="body-xs" color="muted">Com o cliente há</Typography></dt>
+                    <dd><Typography type="body" weight="bold" className="font-mono">
+                      {diasDesdeEnvio === null ? '—' : `${diasDesdeEnvio} ${diasDesdeEnvio === 1 ? 'dia' : 'dias'}`}
+                    </Typography></dd>
+                  </div>
+                  <div>
+                    <dt><Typography type="body-xs" color="muted">Validade</Typography></dt>
+                    <dd className="flex flex-wrap items-center gap-2">
+                      <Typography type="body" weight="bold" className="font-mono">{formatarDataBR(proposta.dataValidade)}</Typography>
+                      {TOM_VALIDADE[situacao] && <Chip tom={TOM_VALIDADE[situacao]!}>{rotuloValidade(proposta)}</Chip>}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {/* Desistência: guarda o histórico. Separada das respostas do cliente. Com obra ou contrato encerrado não há o que cancelar. */}
+                {!proposta.aditivoObraId && !convertida && contrato?.status !== 'Encerrado' &&
+                  (proposta.status === 'Elaboração' || proposta.status === 'Enviada' || proposta.status === 'Aprovada') && (
+                  <Button variante="fantasma" tamanho="sm" className="mr-auto" onClick={() => onMudarStatus('Cancelada')}>
+                    Cancelar proposta
+                  </Button>
+                )}
+                {proposta.status === 'Enviada' ? (
                   <>
                     <Button variante="secundario" tamanho="sm" onClick={() => onMudarStatus('Rejeitada')}>
                       Encerrar negociação
@@ -549,28 +594,9 @@ export default function DetalheProposta({
                   <Button variante="secundario" tamanho="sm" onClick={() => setAba('envio')}>
                     Ir ao envio
                   </Button>
-                ) : undefined
-              }
-            >
-              {proposta.status === 'Cancelada'
-                ? 'Proposta cancelada. Para retomar, duplique-a.'
-                : proposta.status === 'Aprovada'
-                ? 'Proposta aprovada pelo cliente. O próximo passo é o contrato.'
-                : proposta.status === 'Rejeitada'
-                  ? 'Negociação encerrada.'
-                  : proposta.status === 'Enviada'
-                    ? 'Registre a resposta do cliente. Revisar devolve a proposta para elaboração e pede um novo envio.'
-                    : 'A proposta ainda não foi enviada ao cliente.'}
-            </Aviso>
-            {/* Desistência: guarda o histórico. Com obra ou contrato encerrado não há o que cancelar. */}
-            {!proposta.aditivoObraId && !convertida && contrato?.status !== 'Encerrado' &&
-              (proposta.status === 'Elaboração' || proposta.status === 'Enviada' || proposta.status === 'Aprovada') && (
-              <div className="flex justify-start">
-                <Button variante="fantasma" tamanho="sm" onClick={() => onMudarStatus('Cancelada')}>
-                  Cancelar proposta
-                </Button>
+                ) : undefined}
               </div>
-            )}
+            </Card>
             {proposta.status === 'Aprovada' && (
               <div className="flex justify-end">
                 <Button variante="secundario" onClick={() => setAba('contrato')}>

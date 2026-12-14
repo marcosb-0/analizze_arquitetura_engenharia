@@ -256,7 +256,7 @@ function CampoTitulo({
     <Input
       {...campo}
       aria-label={`Título da seção ${indice + 1}`}
-      disabled={bloqueado}
+      readOnly={bloqueado}
       className="flex-1 font-semibold"
     />
   );
@@ -280,10 +280,10 @@ function CampoCorpo({
     <Textarea
       {...campo}
       rows={4}
-      disabled={bloqueado}
+      readOnly={bloqueado}
       aria-label={`Texto da seção "${secao.titulo}"`}
       placeholder="Escreva aqui o texto desta seção. Cada linha vira um marcador; um parágrafo único sai como texto corrido."
-      className="leading-relaxed"
+      className={`leading-relaxed ${bloqueado ? 'field-sizing-content' : ''}`}
     />
   );
 }

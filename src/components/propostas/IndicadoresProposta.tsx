@@ -11,6 +11,8 @@ interface Props {
   qtdItens: number;
   bloqueado: boolean;
   onEditar: () => void;
+  /** Total do cronograma, quando todos os grupos têm duração. */
+  duracaoCronograma?: number | null;
 }
 
 /**
@@ -37,7 +39,7 @@ const CONVITE = 'text-sm font-normal font-sans italic text-slate-500';
  * `disabled`: sem ação disponível, o indicador não deve nem parecer clicável —
  * o `<button disabled>` anterior continuava com a moldura de alvo.
  */
-export default function IndicadoresProposta({ proposta, qtdItens, bloqueado, onEditar }: Props) {
+export default function IndicadoresProposta({ proposta, qtdItens, bloqueado, onEditar, duracaoCronograma }: Props) {
   const temItens = qtdItens > 0;
   const situacao = situacaoValidade(proposta);
   const rotulo = rotuloValidade(proposta);
@@ -75,6 +77,11 @@ export default function IndicadoresProposta({ proposta, qtdItens, bloqueado, onE
               {bloqueado ? 'Não informado' : 'Definir prazo em dias'}
             </span>
           )
+        }
+        detalhe={
+          !proposta.prazoExecucaoDias && duracaoCronograma
+            ? `O cronograma soma ${formatarPrazo(duracaoCronograma)}`
+            : undefined
         }
         onClick={abrirEdicao}
       />
