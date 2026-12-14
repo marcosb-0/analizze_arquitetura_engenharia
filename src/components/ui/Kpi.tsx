@@ -56,7 +56,7 @@ export function Kpi({ rotulo, valor, detalhe, icone, onClick, className = '', id
             {icone}
           </span>
         )}
-        <span className="truncate">{rotulo}</span>
+        <span className="min-w-0 leading-snug">{rotulo}</span>
         {/* A seta é o que diz que o número leva a algum lugar sem depender do
             hover — quem chega de teclado ou de toque não passa o mouse. */}
         {onClick && <ArrowUpRight size={14} className="shrink-0 text-slate-500 group-hover:text-blue-600 transition" aria-hidden="true" />}

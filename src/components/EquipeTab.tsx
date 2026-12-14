@@ -63,7 +63,7 @@ function EquipeTab({
   onDeleteFuncionarioDocumento,
   onDownloadFuncionarioDocumento,
 }: EquipeTabProps) {
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const [busca, setBusca] = useState('');
   const [situacao, setSituacao] = useState<Situacao>('Todos');
   // Only the id is held in state: the record itself is always read from the
@@ -165,9 +165,20 @@ function EquipeTab({
 
   const selectedFunc = funcionarios.find((f) => f.id === selectedId) ?? null;
   const funcEmEdicao = alvoForm ? funcionarios.find((f) => f.id === alvoForm) : undefined;
-  const abrirFormulario = (id: string | null) => { setAlvoForm(id); setEmEdicao(id); };
+  /** Algo foi digitado na janela aberta: fechar passa a perguntar. */
+  const formAlterado = useRef(false);
+  const abrirFormulario = (id: string | null) => { formAlterado.current = false; setAlvoForm(id); setEmEdicao(id); };
 
-  const fecharFormulario = () => { if (!salvando) setEmEdicao(undefined); };
+  const fecharFormulario = () => {
+    if (salvando) return;
+    if (!formAlterado.current) return setEmEdicao(undefined);
+    confirm({
+      title: 'Descartar o que foi digitado?',
+      message: 'As alterações ainda não foram salvas.',
+      confirmLabel: 'Descartar',
+      onConfirm: () => setEmEdicao(undefined),
+    });
+  };
 
   return (
     <PaginaAba
@@ -288,6 +299,7 @@ function EquipeTab({
               editando ? `Os dados de ${salvo.nome} foram salvos.` : `Ficha funcional criada para ${salvo.nome}.`
             );
           }}
+          onAlterado={() => { formAlterado.current = true; }}
           onCancelar={fecharFormulario}
         />
       </Modal>

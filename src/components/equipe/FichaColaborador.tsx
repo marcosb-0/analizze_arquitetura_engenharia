@@ -325,7 +325,7 @@ export default function FichaColaborador({
                   ] as const)
                     .filter(([, v]) => v != null)
                     .map(([rotulo, v]) => <LinhaCusto key={rotulo} rotulo={rotulo} valor={v as number} />)}
-                  <LinhaCusto rotulo="Custo mensal" valor={custo.custoMensal} forte />
+                  <LinhaCusto rotulo="Total" valor={custo.custoMensal} forte />
                 </>
               )}
             </div>

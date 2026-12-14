@@ -185,7 +185,7 @@ function ConfirmModal({
 
   return (
     // `acima`: pode ser disparado de dentro de outro diálogo e precisa ficar por cima.
-    <AlertDialog.Backdrop isOpen={open} onOpenChange={(aberto) => !aberto && onClose(false)} className={NIVEIS.acima}>
+    <AlertDialog.Backdrop isOpen={open} onOpenChange={(aberto) => !aberto && onClose(false)} className={NIVEIS.acima} isKeyboardDismissDisabled={false}>
       <AlertDialog.Container>
         <AlertDialog.Dialog className="sm:max-w-sm text-left">
           <AlertDialog.Header>
@@ -196,11 +196,11 @@ function ConfirmModal({
             <Typography type="body-sm" color="muted" className="leading-relaxed">{options.message}</Typography>
           </AlertDialog.Body>
           <AlertDialog.Footer>
-            <Button variante="fantasma" onClick={() => onClose(false)}>
+            {/* No destrutivo o foco abre em Cancelar: um Enter perdido não apaga nada. */}
+            <Button variante="fantasma" onClick={() => onClose(false)} autoFocus={perigo}>
               Cancelar
             </Button>
-            {/* O foco abre na confirmação para o Enter funcionar; Esc e Cancelar seguem sendo a saída óbvia. */}
-            <Button variante={perigo ? 'perigo' : 'primario'} onClick={() => onClose(true)} autoFocus>
+            <Button variante={perigo ? 'perigo' : 'primario'} onClick={() => onClose(true)} autoFocus={!perigo}>
               {options.confirmLabel ?? (perigo ? 'Excluir' : 'Confirmar')}
             </Button>
           </AlertDialog.Footer>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, FOCO, Modal } from '../../ui';
+import { Button, Input, Modal } from '../../ui';
 import { MOTIVOS_FALTA } from '../../../lib/presenca';
 import type { MotivoFalta } from '../../../types';
 
@@ -26,10 +26,6 @@ interface DialogoHoraProps {
  * Pergunta UMA coisa: a hora. Na chamada de hoje ela já vem com a hora de
  * agora, porque o caso comum é anotar no momento em que a pessoa chega ou vai
  * embora — aí é só tocar "Anotar".
- *
- * O campo é `type="time"` cru e grande: o celular abre o relógio de rolar dele,
- * que o encarregado já conhece do despertador. O `<Input>` do app tem 40 px de
- * altura, que é altura de escritório.
  */
 export function DialogoHora({ aberto, pergunta, inicial, sugerirAgora, onConfirmar, onFechar }: DialogoHoraProps) {
   return (
@@ -50,12 +46,11 @@ function CorpoHora({ inicial, onConfirmar, onFechar }: { inicial: string; onConf
         if (hora) onConfirmar(hora);
       }}
     >
-      <input
+      <Input
         type="time"
         value={hora}
         onChange={(e) => setHora(e.target.value)}
         aria-label="Hora"
-        className={`block w-full min-h-16 rounded-xl border-2 border-slate-400 bg-superficie text-center text-2xl font-semibold text-slate-900 ${FOCO}`}
         autoFocus
       />
       <div className="grid grid-cols-2 gap-2">
@@ -83,22 +78,9 @@ export function DialogoFalta({ aberto, nome, onConfirmar, onFechar }: DialogoFal
     <Modal open={aberto} onClose={onFechar} title={`${nome} faltou. Por quê?`} size="sm">
       <div className="px-6 pb-6 pt-2 grid gap-2">
         {MOTIVOS_FALTA.map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => onConfirmar(m)}
-            className={`min-h-14 rounded-xl border-2 border-rose-300 bg-rose-50 text-lg font-semibold text-rose-700 hover:bg-rose-100 ${FOCO}`}
-          >
-            {m}
-          </button>
+          <Button key={m} variante="secundario" bloco onClick={() => onConfirmar(m)}>{m}</Button>
         ))}
-        <button
-          type="button"
-          onClick={() => onConfirmar(undefined)}
-          className={`min-h-14 rounded-xl border-2 border-slate-400 bg-superficie text-lg font-semibold text-slate-800 hover:bg-slate-50 ${FOCO}`}
-        >
-          Não sei
-        </button>
+        <Button variante="fantasma" bloco onClick={() => onConfirmar(undefined)}>Não sei</Button>
       </div>
     </Modal>
   );

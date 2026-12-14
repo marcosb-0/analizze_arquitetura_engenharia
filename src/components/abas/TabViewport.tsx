@@ -58,7 +58,7 @@ export default function TabViewport() {
   // O fundo era quadriculado (`grid-lines`, 20×20 px): mais uma grade atrás de
   // uma tela que o usuário já descrevia como dividida demais.
   return (
-    <div ref={viewport} id="tab-viewport" className="flex-1 overflow-y-auto p-4 lg:p-6">
+    <div ref={viewport} id="tab-viewport" className="relative flex-1 overflow-y-auto p-4 lg:p-6">
       {/* `key={activeTab}` é o que faz a aba quebrada deixar de estar quebrada:
           o boundary guarda o erro em estado, e sem uma identidade por aba ele
           continuaria mostrando a falha do Catálogo depois que o usuário pedisse

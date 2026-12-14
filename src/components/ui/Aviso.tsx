@@ -66,7 +66,7 @@ export function Aviso({ tom, icone, acoes, children, className = '' }: AvisoProp
           {icone}
         </Alert.Indicator>
       )}
-      <Alert.Content className="min-w-0 flex-1 basis-48 leading-snug">{children}</Alert.Content>
+      <Alert.Content className="block min-w-0 flex-1 basis-48 leading-snug">{children}</Alert.Content>
       {acoes && <div className="flex max-w-full flex-wrap items-center gap-2">{acoes}</div>}
     </Alert>
   );

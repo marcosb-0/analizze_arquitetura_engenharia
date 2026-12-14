@@ -209,3 +209,6 @@ export function csvResumo(resumo: readonly ResumoPessoa[]): string {
     ]),
   ]);
 }
+
+/** Para a data que abre a linha. Em código porque `uppercase` no CSS é barrado pelo guarda de estilo. */
+export const comInicialMaiuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);

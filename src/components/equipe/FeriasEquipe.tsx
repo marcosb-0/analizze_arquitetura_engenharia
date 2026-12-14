@@ -5,6 +5,7 @@ import { feriasService, type Ferias } from '../../services/feriasService';
 import { presencaService } from '../../services/presencaService';
 import { periodosDeFerias, AVISO_DIAS, type PeriodoFerias } from '../../lib/ferias';
 import { formatarDataBR, hojeISO } from '../../lib/data';
+import { somarDias } from '../../lib/presenca';
 import { mensagemDeErro } from '../../lib/erros';
 import { useFeedback } from '../FeedbackContext';
 import {
@@ -16,6 +17,9 @@ import { DESCRICAO_EQUIPE } from './descricao';
 const TOM: Record<PeriodoFerias['situacao'], TomChip> = {
   'Em aquisição': 'neutro', 'A gozar': 'informativo', Vencendo: 'atencao', Vencida: 'negativo', Quitada: 'positivo',
 };
+
+/** Só dá para programar depois que o período aquisitivo termina. */
+const programaAPartirDe = (p: PeriodoFerias) => formatarDataBR(somarDias(p.aquisitivoFim, 1));
 
 /**
  * Férias (plano-abertura-obra.md §7.11): só controle de prazos e dias, sem valor.
@@ -90,8 +94,11 @@ export default function FeriasEquipe({ seletor, funcionarios, editavel }: {
                   <Td>{a ? `${formatarDataBR(a.aquisitivoInicio)} a ${formatarDataBR(a.aquisitivoFim)}` : '—'}</Td>
                   <Td>{a ? formatarDataBR(a.concessivoFim) : '—'}</Td>
                   <Td align="right" mono>{a ? `${a.saldo} de ${a.direito}` : '—'}</Td>
-                  <Td>{a && <Chip tom={TOM[a.situacao]}>{a.situacao}</Chip>}</Td>
-                  <Td align="right"><Button tamanho="sm" variante="secundario" onClick={() => setAberto(p)}>{editavel ? 'Programar' : 'Ver'}</Button></Td>
+                  <Td>
+                    {a && <Chip tom={TOM[a.situacao]}>{a.situacao}</Chip>}
+                    {a?.situacao === 'Em aquisição' && <Typography type="body-xs" color="muted">Férias a partir de {programaAPartirDe(a)}</Typography>}
+                  </Td>
+                  <Td align="right"><Button tamanho="sm" variante="secundario" onClick={() => setAberto(p)}>{editavel && a && a.situacao !== 'Em aquisição' && a.situacao !== 'Quitada' ? 'Programar' : 'Ver'}</Button></Td>
                 </tr>
               );
             })}
@@ -141,6 +148,7 @@ function ModalFerias({ pessoa, periodos, registradas, editavel, onFechar, onAdic
   const [abono, setAbono] = useState('0');
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const emAquisicao = periodos.find((p) => p.situacao === 'Em aquisição');
   const escolhido = disponiveis.find((p) => p.aquisitivoInicio === periodo);
 
   const salvar = async () => {
@@ -164,7 +172,7 @@ function ModalFerias({ pessoa, periodos, registradas, editavel, onFechar, onAdic
         footer={(
           <>
             <Button variante="fantasma" disabled={salvando} onClick={onFechar}>Fechar</Button>
-            {editavel && <Button type="submit" carregando={salvando} disabled={!disponiveis.length}>Programar</Button>}
+            {editavel && !!disponiveis.length && <Button type="submit" carregando={salvando}>Programar</Button>}
           </>
         )}
       >
@@ -218,8 +226,12 @@ function ModalFerias({ pessoa, periodos, registradas, editavel, onFechar, onAdic
             <Field label="Dias de gozo" hint="5 a 30">{(p) => <Input {...p} type="number" min={5} max={30} value={dias} onChange={(e) => setDias(e.target.value)} />}</Field>
             <Field label="Abono (vendidos)" hint="Até 1/3 do direito">{(p) => <Input {...p} type="number" min={0} max={10} value={abono} onChange={(e) => setAbono(e.target.value)} />}</Field>
           </div>
-        ) : <Typography type="body-sm" color="muted">Nenhum período aquisitivo completo com saldo para programar.</Typography>)}
-        {erro && <Typography type="body-sm" className="text-red-700" role="alert">{erro}</Typography>}
+        ) : (
+          <Typography type="body-sm" color="muted">
+            {emAquisicao ? `Ainda não dá para programar: o período aquisitivo vai até ${formatarDataBR(emAquisicao.aquisitivoFim)}.` : 'Não há saldo para programar.'}
+          </Typography>
+        ))}
+        {erro && <Typography type="body-sm" className="text-rose-700" role="alert">{erro}</Typography>}
       </ModalForm>
     </Modal>
   );

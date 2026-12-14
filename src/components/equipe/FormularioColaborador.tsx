@@ -85,6 +85,8 @@ interface Props {
   onSalvar: (func: Funcionario) => Promise<Funcionario | null>;
   onSalvo: (salvo: Funcionario) => void;
   onCancelar: () => void;
+  /** Qualquer campo mexido. Sobe para quem decide se pode fechar sem perguntar. */
+  onAlterado: () => void;
 }
 
 /**
@@ -107,6 +109,7 @@ export default function FormularioColaborador({
   onSalvar,
   onSalvo,
   onCancelar,
+  onAlterado,
 }: Props) {
   const { toast } = useFeedback();
   const { erros, validar, limparErro, areaRef } = useValidacao<CampoFicha>();
@@ -324,6 +327,7 @@ export default function FormularioColaborador({
     <ModalForm
       ref={areaRef as React.RefObject<HTMLFormElement>}
       onSubmit={handleSubmit}
+      onChange={onAlterado}
       className="space-y-5"
       footer={
         <>
@@ -332,7 +336,7 @@ export default function FormularioColaborador({
           </Button>
           <Button id="submit-add-employee-btn" type="submit" carregando={salvando}>
             {!salvando && <UserCheck size={14} />}
-            {salvando ? 'Salvando…' : f ? 'Salvar ficha' : 'Cadastrar colaborador'}
+            {f ? 'Salvar ficha' : 'Cadastrar colaborador'}
           </Button>
         </>
       }

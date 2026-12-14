@@ -1,12 +1,13 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
-import { Button, CabecalhoPagina, FaixaKpis, Field, FileiraPilulas, Input, Kpi, PaginaAba, Pilula, Secao, TableWrap, Td, Th, Typography } from '../../ui';
+import { Abas, ALVO, Button, CabecalhoPagina, FaixaKpis, Field, FileiraPilulas, FOCO, Input, Kpi, PaginaAba, PainelAba, Pilula, Secao, TableWrap, Td, Th, Typography } from '../../ui';
 import Spinner from '../../Spinner';
 import { useChamada } from '../../../hooks/useChamada';
 import { formatarDataBR, hojeISO } from '../../../lib/data';
 import { deslocarMes, inicioDoMes } from '../../../lib/calendarioTarefas';
 import {
   chavePresenca,
+  comInicialMaiuscula,
   csvDetalhado,
   csvResumo,
   descreverPresenca,
@@ -52,23 +53,29 @@ interface Props {
 }
 
 /**
- * A presença vista do escritório: o período que se quiser, para a contabilidade.
- *
- * Três blocos, na ordem das perguntas: "quanto faltou no período" (os números),
- * "quem e quando" (a grade e o resumo, que é o que se exporta) e "corrigir um
- * dia" — a gestão edita qualquer dia passado, inclusive da semana que o
- * encarregado já não alcança.
+ * A presença vista do escritório, em duas telas: o relatório do período, para a
+ * contabilidade, e a correção de um dia — a gestão edita qualquer dia passado,
+ * inclusive da semana que o encarregado já não alcança.
  */
 export default function PresencaEquipe({ seletor, funcionarios, editavel }: Props) {
   const [hoje] = useState(hojeISO);
   const [de, setDe] = useState(() => inicioDoMes(hoje));
   const [ate, setAte] = useState(hoje);
+  const [tela, setTela] = useState<'relatorio' | 'corrigir'>('relatorio');
   const [diaEdicao, setDiaEdicao] = useState(hoje);
-  const edicaoRef = useRef<HTMLDivElement>(null);
+  /** Quem a célula clicada apontou; a chamada abre nessa pessoa. */
+  const [foco, setFoco] = useState<string>();
+  const corrigindo = tela === 'corrigir';
 
   // Período invertido não busca: o banco devolveria vazio e pareceria "ninguém faltou".
   const periodoValido = !!de && !!ate && de <= ate;
-  const { pessoas: ativos, lancamentos, loading, marcar, desmarcar, marcarVarios } = useChamada(de, ate, periodoValido);
+  // Um intervalo só por vez: corrigindo, o dia; no relatório, o período. Voltar refaz a busca.
+  const { pessoas: ativos, lancamentos, loading, marcar, desmarcar, marcarVarios } = useChamada(
+    corrigindo ? diaEdicao : de,
+    corrigindo ? diaEdicao : ate,
+    corrigindo ? diaEdicao <= hoje : periodoValido
+  );
+  const idsAtivos = useMemo(() => new Set(ativos.map((p) => p.id)), [ativos]);
 
   const presencas = useMemo(() => [...lancamentos.values()], [lancamentos]);
 
@@ -92,39 +99,83 @@ export default function PresencaEquipe({ seletor, funcionarios, editavel }: Prop
   );
 
   const dias = useMemo(() => (periodoValido ? diasDoPeriodo(de, ate) : []), [periodoValido, de, ate]);
-  /** Dia útil (seg–sáb) já passado sem nenhuma anotação: chamada esquecida. */
+  /** Dia útil (seg–sáb) até ontem sem nenhuma anotação: chamada esquecida. Hoje ainda dá tempo. */
   const diasSemChamada = useMemo(() => {
     const comAlguma = new Set(presencas.map((p) => p.data));
-    return dias.filter((d) => d <= hoje && diaDaSemanaCurto(d) !== 'dom' && !comAlguma.has(d));
+    return dias.filter((d) => d < hoje && diaDaSemanaCurto(d) !== 'dom' && !comAlguma.has(d));
   }, [dias, presencas, hoje]);
 
   const periodo = (novoDe: string, novoAte: string) => {
     setDe(novoDe);
     setAte(novoAte > hoje ? hoje : novoAte);
-    setDiaEdicao(novoAte > hoje ? hoje : novoAte);
   };
   const mesPassado = deslocarMes(hoje, -1);
 
-  const abrirDia = (d: string) => {
+  const abrirDia = (d: string, pessoaId?: string) => {
     setDiaEdicao(d);
-    edicaoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setFoco(pessoaId);
+    setTela('corrigir');
+    document.getElementById('tab-viewport')?.scrollTo({ top: 0 });
   };
 
-  /**
-   * O dia em correção fica preso ao período carregado: fora dele os
-   * lançamentos não estão em memória, e a lista mostraria todo mundo "não
-   * anotado" num dia já preenchido — convidando a gravar por cima.
-   */
-  const fimEdicao = ate > hoje ? hoje : ate;
-  const diaVisivel = diaEdicao < de ? de : diaEdicao > fimEdicao ? fimEdicao : diaEdicao;
-
   const sufixoArquivo = `${de}_a_${ate}`;
+
+  // Sem abas (financeiro) não há tabpanel: apontaria para uma aba que não existe.
+  const envolver = (conteudo: ReactNode) =>
+    editavel ? (
+      <PainelAba prefixo="presenca" ativa={tela} className="space-y-8">{conteudo}</PainelAba>
+    ) : (
+      <div className="space-y-8">{conteudo}</div>
+    );
 
   return (
     <PaginaAba largura="painel">
       <CabecalhoPagina titulo="Equipe" descricao={DESCRICAO_EQUIPE} />
       <div className="-mt-2">{seletor}</div>
 
+      {editavel && (
+        <Abas
+          secundaria
+          className="max-w-xs"
+          prefixo="presenca"
+          rotulo="Telas da presença"
+          abas={[{ id: 'relatorio', rotulo: 'Relatório' }, { id: 'corrigir', rotulo: 'Corrigir dia' }]}
+          ativa={tela}
+          onTrocar={(t) => { setFoco(undefined); setTela(t); }}
+        />
+      )}
+
+      {envolver(<>
+      {corrigindo ? (
+        <>
+          <Field label="Dia" erro={diaEdicao > hoje ? 'Só dá para anotar até hoje.' : undefined}>
+            {(p) => (
+              <Input {...p} type="date" largura="automatica" value={diaEdicao} max={hoje} onChange={(e) => { if (e.target.value) { setFoco(undefined); setDiaEdicao(e.target.value); } }} />
+            )}
+          </Field>
+          {diaEdicao > hoje ? null : loading ? (
+            <div className="flex justify-center py-16 text-blue-600" role="status" aria-label="Carregando presença">
+          <Spinner size={20} />
+        </div>
+          ) : (
+            <div className="max-w-2xl space-y-3">
+              <Typography type="body" weight="medium">{comInicialMaiuscula(dataPorExtenso(diaEdicao))}</Typography>
+              <ListaChamada
+                key={diaEdicao}
+                foco={foco}
+                dia={diaEdicao}
+                hoje={hoje}
+                pessoas={ativos}
+                lancamentos={lancamentos}
+                onMarcar={marcar}
+                onDesmarcar={desmarcar}
+                onMarcarVarios={marcarVarios}
+              />
+            </div>
+          )}
+        </>
+      ) : (
+        <>
       <Secao
         titulo="Período"
         acoes={
@@ -147,20 +198,6 @@ export default function PresencaEquipe({ seletor, funcionarios, editavel }: Prop
           <Field label="Até" erro={periodoValido || !de || !ate ? undefined : 'O fim vem antes do início.'}>
             {(p) => <Input {...p} type="date" largura="automatica" value={ate} max={hoje} onChange={(e) => setAte(e.target.value)} />}
           </Field>
-          <div className="flex flex-wrap gap-2">
-            <Button variante="secundario" disabled={!periodoValido || loading} onClick={() => baixar(`presenca_resumo_${sufixoArquivo}.csv`, csvResumo(resumo))}>
-              <Download size={14} aria-hidden="true" />
-              Baixar resumo
-            </Button>
-            <Button
-              variante="secundario"
-              disabled={!periodoValido || loading}
-              onClick={() => baixar(`presenca_detalhada_${sufixoArquivo}.csv`, csvDetalhado(pessoasRelatorio, presencas))}
-            >
-              <Download size={14} aria-hidden="true" />
-              Baixar dia a dia
-            </Button>
-          </div>
         </div>
       </Secao>
 
@@ -171,18 +208,37 @@ export default function PresencaEquipe({ seletor, funcionarios, editavel }: Prop
       ) : periodoValido && (
         <>
           <FaixaKpis colunas={4} className="rounded-superficie bg-superficie border border-slate-200/70 p-5">
-            <Kpi rotulo="Faltas" valor={totais.faltas} detalhe={`${formatarDataBR(de)} a ${formatarDataBR(ate)}`} />
+            <Kpi rotulo="Faltas" valor={totais.faltas} />
             <Kpi rotulo="Atrasos" valor={totais.atrasos} />
             <Kpi rotulo="Saídas antecipadas" valor={totais.saidas} />
             <Kpi
               rotulo="Dias sem chamada"
               valor={diasSemChamada.length}
-              detalhe={diasSemChamada.length > 0 ? `último: ${formatarDataBR(diasSemChamada[diasSemChamada.length - 1])}` : 'seg. a sáb.'}
+              detalhe={diasSemChamada.length > 0 ? `último: ${formatarDataBR(diasSemChamada[diasSemChamada.length - 1])}` : 'seg. a sáb., até ontem'}
               onClick={diasSemChamada.length > 0 && editavel ? () => abrirDia(diasSemChamada[diasSemChamada.length - 1]) : undefined}
             />
           </FaixaKpis>
 
-          <Secao titulo="Por colaborador" descricao="O que vai para a contabilidade. Falta sem motivo anotado conta como sem aviso na planilha.">
+          <Secao
+            titulo="Por colaborador"
+            descricao="O que vai para a contabilidade. Falta sem motivo anotado conta como sem aviso na planilha."
+            acoes={
+          <div className="flex flex-wrap gap-2">
+            <Button variante="secundario" disabled={loading} onClick={() => baixar(`presenca_resumo_${sufixoArquivo}.csv`, csvResumo(resumo))}>
+              <Download size={14} aria-hidden="true" />
+              Baixar resumo
+            </Button>
+            <Button
+              variante="secundario"
+              disabled={loading}
+              onClick={() => baixar(`presenca_detalhada_${sufixoArquivo}.csv`, csvDetalhado(pessoasRelatorio, presencas))}
+            >
+              <Download size={14} aria-hidden="true" />
+              Baixar dia a dia
+            </Button>
+          </div>
+            }
+          >
             <TableWrap>
               <thead>
                 <tr>
@@ -219,7 +275,7 @@ export default function PresencaEquipe({ seletor, funcionarios, editavel }: Prop
           {dias.length <= MAX_DIAS_GRADE ? (
             <Secao
               titulo="Dia a dia"
-              descricao={<>✓ veio · A atrasou · S saiu cedo · F faltou · em branco: não anotado.{editavel && ' Toque num dia para corrigir.'}</>}
+              descricao={<>✓ veio · A atrasou · S saiu cedo · F faltou · em branco: não anotado.{editavel && ' Toque no dia de uma pessoa para corrigir.'}</>}
               descricaoVisivel
             >
               <TableWrap>
@@ -227,17 +283,11 @@ export default function PresencaEquipe({ seletor, funcionarios, editavel }: Prop
                   <tr>
                     <Th fixa>Colaborador</Th>
                     {dias.map((d) => (
-                      <Th key={d} align="center" className={`px-1 ${diaDaSemanaCurto(d) === 'dom' ? 'bg-slate-100' : ''}`}>
-                        {editavel ? (
-                          <button type="button" onClick={() => abrirDia(d)} className="rounded-lg hover:text-blue-700 hover:underline" aria-label={`Corrigir ${dataPorExtenso(d)}`}>
-                            <span className="block">{diaDaSemanaCurto(d).slice(0, 1)}</span>
-                            {Number(d.slice(8))}
-                          </button>
-                        ) : (
-                          <>
-                            <span className="block">{diaDaSemanaCurto(d).slice(0, 1)}</span>
-                            {Number(d.slice(8))}
-                          </>
+                      <Th key={d} align="center" className={`relative px-1 pointer-coarse:min-w-11 ${diaDaSemanaCurto(d) === 'dom' ? 'bg-slate-100' : ''}`}>
+                        <span className="block">{diaDaSemanaCurto(d).slice(0, 1)}</span>
+                        {Number(d.slice(8))}
+                        {editavel && (
+                          <button type="button" onClick={() => abrirDia(d)} className={`absolute inset-0 ${ALVO.sm} ${FOCO} hover:bg-blue-500/10`} aria-label={`Corrigir ${dataPorExtenso(d)}`} />
                         )}
                       </Th>
                     ))}
@@ -251,9 +301,13 @@ export default function PresencaEquipe({ seletor, funcionarios, editavel }: Prop
                         const p = lancamentos.get(chavePresenca(pessoa.id, d));
                         const s = p ? SIMBOLO[marcacaoDe(p)] : null;
                         return (
-                          <Td key={d} align="center" className={`px-1 ${diaDaSemanaCurto(d) === 'dom' ? 'bg-slate-50' : ''}`} title={p ? descreverPresenca(p, true) : undefined}>
+                          <Td key={d} align="center" className={`relative px-1 ${diaDaSemanaCurto(d) === 'dom' ? 'bg-slate-50' : ''}`} title={p ? descreverPresenca(p, true) : undefined}>
                             {s && <span className={`inline-block min-w-6 rounded-lg px-0.5 text-xs font-semibold ${s.cor}`}>{s.letra}</span>}
                             {p && <span className="sr-only">{descreverPresenca(p, true)}</span>}
+                            {/* Fora do Tab: são dias × pessoas; o teclado corrige pelo cabeçalho do dia. */}
+                            {editavel && idsAtivos.has(pessoa.id) && (
+                              <button type="button" tabIndex={-1} onClick={() => abrirDia(d, pessoa.id)} className={`absolute inset-0 ${ALVO.sm} hover:bg-blue-500/10`} aria-label={`Corrigir ${pessoa.nome}, ${dataPorExtenso(d)}`} />
+                            )}
                           </Td>
                         );
                       })}
@@ -268,36 +322,11 @@ export default function PresencaEquipe({ seletor, funcionarios, editavel }: Prop
             </Typography>
           )}
 
-          {editavel && (
-            <div ref={edicaoRef} className="scroll-mt-4">
-              <Secao
-                titulo="Corrigir um dia"
-                descricao="A mesma chamada do encarregado, para qualquer dia do período. Só aparecem os colaboradores ativos."
-                acoes={
-                  <Field label="Dia" labelOculto>
-                    {(p) => (
-                      <Input {...p} type="date" largura="automatica" value={diaVisivel} min={de} max={fimEdicao} onChange={(e) => e.target.value && setDiaEdicao(e.target.value)} />
-                    )}
-                  </Field>
-                }
-              >
-                <Typography type="body" weight="medium" className="mb-3 first-letter:">{dataPorExtenso(diaVisivel)}</Typography>
-                <div className="max-w-2xl">
-                  <ListaChamada
-                    dia={diaVisivel}
-                    hoje={hoje}
-                    pessoas={ativos}
-                    lancamentos={lancamentos}
-                    onMarcar={marcar}
-                    onDesmarcar={desmarcar}
-                    onMarcarVarios={marcarVarios}
-                  />
-                </div>
-              </Secao>
-            </div>
-          )}
         </>
       )}
+        </>
+      )}
+      </>)}
     </PaginaAba>
   );
 }

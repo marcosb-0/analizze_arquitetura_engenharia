@@ -1,8 +1,9 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { Button, Chip, type TomChip, Typography, Titulo } from '../../ui';
 import { chavePresenca, descreverPresenca, marcacaoDe, restantesComoPresentes, type Marcacao } from '../../../lib/presenca';
 import type { DadosPresenca, MotivoFalta, PessoaChamada, Presenca } from '../../../types';
+import { useFeedback } from '../../FeedbackContext';
 import BotoesMarcacao, { type AcaoChamada } from './BotoesMarcacao';
 import { DialogoFalta, DialogoHora, DialogoTodosVieram } from './Dialogos';
 
@@ -34,6 +35,8 @@ type Pergunta =
 interface Props {
   dia: string;
   hoje: string;
+  /** Pessoa que já abre reaberta e à vista. */
+  foco?: string;
   pessoas: PessoaChamada[];
   lancamentos: ReadonlyMap<string, Presenca>;
   onMarcar: (dados: DadosPresenca) => Promise<boolean>;
@@ -46,10 +49,14 @@ interface Props {
  * já anotado para o fim faria o próximo nome pular para debaixo do dedo
  * no meio do toque.
  */
-function ListaChamada({ dia, hoje, pessoas, lancamentos, onMarcar, onDesmarcar, onMarcarVarios }: Props) {
+function ListaChamada({ dia, foco, hoje, pessoas, lancamentos, onMarcar, onDesmarcar, onMarcarVarios }: Props) {
   /** Cartões reabertos com "Mudar". */
-  const [abertos, setAbertos] = useState<ReadonlySet<string>>(new Set());
+  const [abertos, setAbertos] = useState<ReadonlySet<string>>(() => new Set(foco ? [foco] : []));
+  useEffect(() => {
+    if (foco) document.getElementById(`chamada-${foco}`)?.scrollIntoView({ block: 'center' });
+  }, [foco]);
   const [pergunta, setPergunta] = useState<Pergunta | null>(null);
+  const { confirm } = useFeedback();
 
   const faltam = useMemo(() => restantesComoPresentes(pessoas, lancamentos, dia), [pessoas, lancamentos, dia]);
   const nomesQueFaltam = useMemo(() => {
@@ -68,6 +75,14 @@ function ListaChamada({ dia, hoje, pessoas, lancamentos, onMarcar, onDesmarcar, 
     setPergunta(null);
     if (await onMarcar(dados)) fecharCartao(dados.funcionarioId);
   };
+
+  const apagar = (pessoa: PessoaChamada, lanc: Presenca) =>
+    confirm({
+      title: 'Apagar esta anotação?',
+      message: `${pessoa.nome}: ${descreverPresenca(lanc)}.`,
+      confirmLabel: 'Apagar',
+      onConfirm: () => onDesmarcar(pessoa.id, dia).then((ok) => { if (ok) fecharCartao(pessoa.id); }),
+    });
 
   const escolher = (pessoa: PessoaChamada, acao: AcaoChamada) => {
     if (acao === 'veio') return gravar({ funcionarioId: pessoa.id, data: dia, situacao: 'Presente' });
@@ -95,6 +110,8 @@ function ListaChamada({ dia, hoje, pessoas, lancamentos, onMarcar, onDesmarcar, 
   const pessoaDaPergunta = pergunta && pergunta.tipo !== 'todos' ? pergunta.pessoa : null;
   const lancPergunta = pessoaDaPergunta ? lancamentos.get(chavePresenca(pessoaDaPergunta.id, dia)) : undefined;
 
+  if (pessoas.length === 0) return <Typography type="body" color="muted">Nenhum colaborador ativo para anotar.</Typography>;
+
   return (
     <div className="space-y-3">
       <Typography type="body" aria-live="polite">
@@ -108,7 +125,7 @@ function ListaChamada({ dia, hoje, pessoas, lancamentos, onMarcar, onDesmarcar, 
           const lanc = lancamentos.get(chavePresenca(pessoa.id, dia));
           const expandido = !lanc || abertos.has(pessoa.id);
           return (
-            <li key={pessoa.id} className="rounded-superficie border border-slate-200 bg-superficie p-4">
+            <li key={pessoa.id} id={`chamada-${pessoa.id}`} className="rounded-superficie border border-slate-200 bg-superficie p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <Titulo papel="cartao" como="p" className="leading-tight">{pessoa.nome}</Titulo>
@@ -141,7 +158,7 @@ function ListaChamada({ dia, hoje, pessoas, lancamentos, onMarcar, onDesmarcar, 
                   />
                   {lanc && (
                     <div className="flex justify-between gap-2">
-                      <Button variante="fantasma" onClick={() => onDesmarcar(pessoa.id, dia).then((ok) => ok && fecharCartao(pessoa.id))}>
+                      <Button variante="fantasma" onClick={() => apagar(pessoa, lanc)}>
                         Apagar anotação
                       </Button>
                       <Button variante="secundario" onClick={() => fecharCartao(pessoa.id)}>Pronto</Button>
@@ -160,13 +177,9 @@ function ListaChamada({ dia, hoje, pessoas, lancamentos, onMarcar, onDesmarcar, 
         // o padding do `#tab-viewport` — `sticky` conta o padding do scroller,
         // e com `bottom-0` os nomes apareceriam numa fresta abaixo do botão.
         <div className="sticky -bottom-4 lg:-bottom-6 -mx-4 bg-slate-50 px-4 pb-4 pt-2 backdrop-blur lg:mx-0 lg:px-0">
-          <button
-            type="button"
-            onClick={() => setPergunta({ tipo: 'todos' })}
-            className="flex w-full min-h-16 items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-100 text-lg font-semibold text-emerald-700 shadow-cartao hover:bg-emerald-200"
-          >
+          <Button bloco onClick={() => setPergunta({ tipo: 'todos' })}>
             {faltam.length === pessoas.length ? 'Todos vieram' : `Todos os outros vieram (${faltam.length})`}
-          </button>
+          </Button>
         </div>
       )}
 
