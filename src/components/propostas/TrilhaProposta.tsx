@@ -11,10 +11,10 @@ const LEGENDA: Record<SituacaoPasso, string> = {
 };
 
 const INDICADOR: Record<SituacaoPasso, string> = {
-  feito: `${PREENCHIMENTO.positivo} text-white`,
-  atual: `${PREENCHIMENTO.acao} text-white`,
+  feito: `${PREENCHIMENTO.positivo} text-slate-50`,
+  atual: 'bg-acao text-acao-texto',
   pendente: 'border-2 border-slate-200 text-slate-500',
-  encerrado: `${PREENCHIMENTO.negativo} text-white`,
+  encerrado: `${PREENCHIMENTO.negativo} text-slate-50`,
 };
 
 /**
@@ -45,7 +45,7 @@ export default function TrilhaProposta({ passos, aberto, onAbrir }: {
       <button
         type="button"
         id="proposta-resumo"
-        aria-pressed={aberto === 'resumo'}
+        aria-current={aberto === 'resumo' ? 'page' : undefined}
         onClick={() => onAbrir('resumo')}
         className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-xl p-2 text-sm font-medium text-slate-900 transition-colors ${FOCO} ${
           aberto === 'resumo' ? 'bg-slate-100' : 'hover:bg-slate-50'
@@ -59,13 +59,12 @@ export default function TrilhaProposta({ passos, aberto, onAbrir }: {
         {passos.map((passo, i) => (
           <li
             key={passo.id}
-            aria-current={passo.situacao === 'atual' ? 'step' : undefined}
             className="flex flex-1 items-center last:flex-none"
           >
             <button
               type="button"
               id={`proposta-passo-${passo.id}`}
-              aria-pressed={passo.id === aberto}
+              aria-current={passo.id === aberto ? 'step' : undefined}
               onClick={() => onAbrir(passo.id)}
               className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-xl p-2 text-left transition-colors ${FOCO} ${
                 passo.id === aberto ? 'bg-slate-100' : 'hover:bg-slate-50'

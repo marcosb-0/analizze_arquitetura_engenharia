@@ -1,12 +1,12 @@
-import React, { createElement } from 'react';
+import React from 'react';
 import { Typography } from '@heroui/react';
 
 /**
  * Tipografia do HeroUI (`Typography`) por PAPEL — decisão de 21/nov/2026.
  *
- * O `type` do HeroUI é o visual; o elemento é o semântico, trocado pela prop
- * `render` como a especificação manda ("H1 visual style, h2 semantic
- * element"). Assim o título da página continua sendo `<h1>` com o visual de
+ * O `type` do HeroUI é o visual; o elemento é o semântico, trocado por
+ * `elementType` do `Text` que o `Typography` usa por baixo. `render` com outra
+ * etiqueta enchia o console de avisos do React Aria. Assim o título da página continua sendo `<h1>` com o visual de
  * `h3`, e a hierarquia do leitor de tela não depende do tamanho escolhido.
  *
  *   pagina  → h3  24px/600  (era `.titulo-pagina`, 28px)
@@ -40,7 +40,7 @@ export function Titulo({ papel, como = 'h2', weight, ...rest }: TituloProps) {
     <Typography
       type={TIPO[papel]}
       weight={weight ?? (pequeno ? 'semibold' : undefined)}
-      render={(props) => createElement(como, props)}
+      {...{ elementType: como }}
       {...rest}
     />
   );
