@@ -157,7 +157,7 @@ function Formulario({
 
   return (
     <form ref={areaRef as React.RefObject<HTMLFormElement>} onSubmit={submeter} className="p-4 space-y-4 text-left overflow-y-auto flex-1 min-h-0">
-      <Field id="edit-prop-cliente" label="Cliente Solicitante" erro={erros.cliente} required>
+      <Field id="edit-prop-cliente" label="Cliente" erro={erros.cliente} required>
         {(props) => (
           <Select
             {...props}
@@ -200,7 +200,7 @@ function Formulario({
             prevaleceria — e ele seria ignorado. */}
         <Field
           id="edit-prop-valor"
-          label="Valor Digitado (R$)"
+          label="Valor digitado (R$)"
           erro={erros.valor}
           hint={
             temItens
@@ -244,7 +244,7 @@ function Formulario({
       <div className="grid grid-cols-2 gap-3">
         <Field
           id="edit-prop-prazo"
-          label="Prazo de Execução"
+          label="Prazo de execução"
           erro={erros.prazo}
           hint="Dias corridos. Deixe vazio enquanto não estiver definido."
         >
@@ -266,7 +266,7 @@ function Formulario({
         </Field>
         <Field
           id="edit-prop-validade"
-          label="Validade da Proposta"
+          label="Validade da proposta"
           hint="Até quando os preços valem para o cliente."
         >
           {(props) => (

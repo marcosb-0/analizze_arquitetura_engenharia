@@ -17,7 +17,7 @@ describe('Aprovar proposta', () => {
   it('avisa quando a validade venceu, sem impedir', () => {
     abrir('2020-01-01');
     expect(screen.getByText(/Fora da validade/)).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Apenas Aprovar' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: 'Só aprovar' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('não avisa dentro da validade', () => {

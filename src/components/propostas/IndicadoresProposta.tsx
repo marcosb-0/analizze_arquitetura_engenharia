@@ -1,4 +1,5 @@
 import { Calendar, Clock, DollarSign } from 'lucide-react';
+import { formatarPercentual } from '../../lib/percentual';
 import { Proposta } from '../../types';
 import { formatarDataBR } from '../../lib/data';
 import { formatarPrazo } from '../../lib/prazo';
@@ -49,14 +50,14 @@ export default function IndicadoresProposta({ proposta, qtdItens, bloqueado, onE
     <FaixaKpis colunas={3}>
       <Kpi
         icone={<DollarSign size={14} />}
-        rotulo="Investimento Estimado"
+        rotulo="Valor da proposta"
         valor={formatBRL(proposta.valorEstimado)}
         /* Sem isto, um valor zerado parecia defeito. Ele é o estado correto de
            uma proposta recém-aberta: ou vem do orçamento montado abaixo, ou de
            um valor digitado na edição. */
         detalhe={
           temItens
-            ? `Calculado: ${qtdItens} ${qtdItens === 1 ? 'item' : 'itens'} + BDI de ${proposta.bdiPercentual}%`
+            ? `Calculado: ${qtdItens} ${qtdItens === 1 ? 'item' : 'itens'} + BDI de ${formatarPercentual(proposta.bdiPercentual)}`
             : proposta.valorManual > 0
               ? 'Valor digitado — passa a ser calculado ao montar o orçamento'
               : 'Monte o orçamento no passo Orçamento ou digite um valor em Editar'
@@ -68,7 +69,7 @@ export default function IndicadoresProposta({ proposta, qtdItens, bloqueado, onE
           procurar quando perceber que falta. */}
       <Kpi
         icone={<Clock size={14} />}
-        rotulo="Prazo de Execução"
+        rotulo="Prazo de execução"
         valor={
           proposta.prazoExecucaoDias ? (
             formatarPrazo(proposta.prazoExecucaoDias)
@@ -88,7 +89,7 @@ export default function IndicadoresProposta({ proposta, qtdItens, bloqueado, onE
 
       <Kpi
         icone={<Calendar size={14} className={situacao === 'vencida' ? 'text-rose-700' : undefined} />}
-        rotulo="Data Limite Validade"
+        rotulo="Validade"
         valor={
           <span className="inline-flex items-baseline gap-1.5">
             {proposta.dataValidade ? (

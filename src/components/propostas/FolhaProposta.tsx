@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { formatarPercentual } from '../../lib/percentual';
 import { Cliente, ComponenteItemProposta, EmpresaConfig, FolhaComposicao, ItemProposta, Proposta, SecaoProposta } from '../../types';
 import { calcularMateriaisProposta, MODALIDADES } from '../../lib/materiaisProposta';
 import { formatarDataBR } from '../../lib/data';
@@ -372,7 +373,7 @@ export default function FolhaProposta({ proposta, itens, secoes, cliente, timbre
                               {proposta.bdiPercentual !== 0 && (
                                 <tr className="bg-slate-50">
                                   <td colSpan={detalhado ? colunasAntesDoTotal : 1} className="p-2 text-right font-semibold">
-                                    BDI ({proposta.bdiPercentual}%)
+                                    BDI ({formatarPercentual(proposta.bdiPercentual)})
                                   </td>
                                   <td className="p-2 font-mono font-bold text-right">
                                     {formatBRL(totais.bdiValor)}

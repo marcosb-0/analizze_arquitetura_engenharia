@@ -77,7 +77,9 @@ export default function TrilhaProposta({ passos, aberto, onAbrir }: {
                 <span className={`text-sm font-medium ${passo.situacao === 'pendente' ? 'text-slate-500' : 'text-slate-900'}`}>
                   {passo.rotulo}
                 </span>
-                <span className="text-xs text-slate-500">{LEGENDA[passo.situacao]}</span>
+                <span className="text-xs text-slate-500">
+                  {passo.id === 'cronograma' && passo.situacao === 'pendente' ? 'Opcional' : LEGENDA[passo.situacao]}
+                </span>
               </span>
             </button>
             {i < passos.length - 1 && (

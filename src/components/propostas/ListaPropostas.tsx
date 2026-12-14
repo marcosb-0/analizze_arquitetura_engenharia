@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { rotuloStatus } from '../../constants/status';
 import { atrasoEntrada } from '../../lib/animacao';
 import { AlertCircle, ArrowRight, FileText, Plus, Search } from 'lucide-react';
 import { Cliente, Proposta } from '../../types';
@@ -211,7 +212,7 @@ export default function ListaPropostas({
         <FileiraPilulas rotulo="Status da proposta">
           {STATUS_FILTRO.map((s) => (
             <Pilula key={s} ativo={filtroStatus === s} onClick={() => aplicar({ status: s })}>
-              {s}
+              {rotuloStatus(s)}
             </Pilula>
           ))}
 
@@ -258,7 +259,7 @@ export default function ListaPropostas({
                 tamanho="sm"
                 onClick={() => aplicar({ validade: 'Vencidas' })}
               >
-                Ver
+                Mostrar vencidas
               </Button>
             }
           >
@@ -281,7 +282,7 @@ export default function ListaPropostas({
           icon: FileText,
           title: 'Nenhuma proposta cadastrada',
           description: 'Cadastre orçamentos comerciais para as obras de seus clientes. Uma proposta aprovada vira obra pelo assistente de conversão.',
-          actionLabel: 'Nova Proposta',
+          actionLabel: 'Nova proposta',
           onAction: onNova,
         }}
         semResultado={{

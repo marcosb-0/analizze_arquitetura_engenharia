@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { formatarPercentual } from '../lib/percentual';
 import { ShieldCheck, AlertTriangle } from 'lucide-react';
 import { FatiaConfiancaPreco, ItemProposta } from '../types';
 import { fatiasDaProposta } from '../lib/confiancaPreco';
@@ -173,7 +174,7 @@ export default function ConfiancaPreco({ projetoId, itens, modalidade, recarrega
         </div>
         <div className="text-xs text-slate-500">
           Contingência sugerida:{' '}
-          <strong className="font-mono text-slate-800">{resumo.contingencia.toFixed(1)}%</strong>
+          <strong className="font-mono text-slate-800">{formatarPercentual(resumo.contingencia)}</strong>
         </div>
       </div>
     </Card>

@@ -1,4 +1,5 @@
 import type { DocumentoCongelado } from '../lib/documentoCongelado';
+import { rotuloStatus } from '../constants/status';
 import type { ComposicaoBdi } from '../lib/bdi';
 import type { ApresentacaoDocumento } from '../lib/apresentacaoProposta';
 import { memo, useEffect, useMemo, useState } from 'react';
@@ -286,7 +287,7 @@ function PropostasTab({
     const aplicar = async () => {
       const ok = await onUpdateStatus(selecionada.id, status);
       if (!ok) return;
-      toast.success(`Proposta atualizada para "${status}".`);
+      toast.success(`Proposta atualizada para "${rotuloStatus(status)}".`);
       aoMudar?.();
     };
     // Enviar trava o orçamento e revisar revoga o link do cliente: um clique só era pouco.

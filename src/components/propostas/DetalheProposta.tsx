@@ -193,7 +193,7 @@ export default function DetalheProposta({
       : proposta.status === 'Cancelada'
         ? 'Proposta cancelada. Fica como histórico; para retomar, duplique-a.'
         : proposta.status === 'Rejeitada'
-        ? 'Negociação encerrada. Para retomar, use Reabrir negociação no passo Negociação.'
+        ? 'Proposta recusada. Para retomar, use Reabrir negociação no passo Negociação.'
         : proposta.status === 'Enviada'
           ? 'Proposta enviada ao cliente. Para mudar, use Revisar proposta no passo Negociação.'
           : undefined;
@@ -517,7 +517,7 @@ export default function DetalheProposta({
           <>
             {(proposta.status === 'Rejeitada' || proposta.status === 'Cancelada') && proposta.motivoRejeicao && (
               <Aviso tom="negativo" icone={<AlertCircle size={14} />}>
-                <span className="block font-semibold">Motivo do encerramento</span>
+                <span className="block font-semibold">{proposta.status === 'Cancelada' ? 'Motivo do cancelamento' : 'Motivo da recusa'}</span>
                 <p className="leading-relaxed italic">"{proposta.motivoRejeicao}"</p>
               </Aviso>
             )}
@@ -532,7 +532,7 @@ export default function DetalheProposta({
                 : proposta.status === 'Aprovada'
                 ? 'Proposta aprovada pelo cliente. O próximo passo é o contrato.'
                 : proposta.status === 'Rejeitada'
-                  ? 'Negociação encerrada.'
+                  ? 'O cliente recusou a proposta.'
                   : proposta.status === 'Enviada'
                     ? 'Registre a resposta do cliente. Revisar devolve a proposta para elaboração e pede um novo envio.'
                     : 'A proposta ainda não foi enviada ao cliente.'}
@@ -541,7 +541,7 @@ export default function DetalheProposta({
               {proposta.status === 'Enviada' && (
                 <dl className="flex flex-wrap gap-x-10 gap-y-3">
                   <div>
-                    <dt><Typography type="body-xs" color="muted">Valor enviado</Typography></dt>
+                    <dt><Typography type="body-xs" color="muted">Valor da proposta</Typography></dt>
                     <dd><Typography type="body" weight="bold" className="font-mono">{formatBRL(proposta.valorEstimado)}</Typography></dd>
                   </div>
                   <div>
@@ -570,7 +570,7 @@ export default function DetalheProposta({
                 {proposta.status === 'Enviada' ? (
                   <>
                     <Button variante="secundario" tamanho="sm" onClick={() => onMudarStatus('Rejeitada')}>
-                      Encerrar negociação
+                      Registrar recusa
                     </Button>
                     {/* Vencida: o principal passa a ser revisar, e fica por último como todo principal. */}
                     {(() => {

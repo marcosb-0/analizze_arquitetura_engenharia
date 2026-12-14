@@ -27,7 +27,7 @@ export default function ModalNovaProposta({ aberto, onFechar, ...resto }: Props)
       id="add-proposta-modal"
       open={aberto}
       onClose={onFechar}
-      title="Adicionar Nova Proposta"
+      title="Nova proposta"
       size="xl"
       bloqueado={salvando}
     >
@@ -251,7 +251,7 @@ function Formulario({
           ) : (
             <>
               <FileText size={14} />
-              <span>Salvar Proposta</span>
+              <span>Salvar proposta</span>
             </>
           )}
         </Button>

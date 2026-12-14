@@ -134,6 +134,9 @@ interface StatusBadgeProps<D extends StatusDominio> {
   size?: 'sm' | 'md';
 }
 
+/** O valor gravado não muda; a tela usa a mesma palavra da ação (recusar). */
+export const rotuloStatus = (status: string) => (status === 'Rejeitada' ? 'Recusada' : status);
+
 /**
  * O selo de status. Hoje é só o `<Chip>` com o tom que o domínio escolheu —
  * ele sobrevive como componente porque é ele que conhece a TABELA (que status
@@ -152,7 +155,7 @@ export function StatusBadge<D extends StatusDominio>({
       ponto={showDot}
       className={size === 'sm' ? 'px-2 py-0.5' : ''}
     >
-      {String(status)}
+      {type === 'proposta' ? rotuloStatus(String(status)) : String(status)}
     </Chip>
   );
 }

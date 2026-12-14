@@ -704,7 +704,7 @@ export default function PropostaItens({
 
                         <Td align="right">
                           {bloqueado ? (
-                            <span className="font-mono">{item.quantidade}</span>
+                            <span className="font-mono">{item.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}</span>
                           ) : (
                             <InputQuantidade
                               item={item}

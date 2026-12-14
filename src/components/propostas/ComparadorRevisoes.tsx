@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatarPercentual } from '../../lib/percentual';
 import { RevisaoProposta } from '../../types';
 import { formatarDataBR } from '../../lib/data';
 import { formatBRL } from '../../lib/preco';
@@ -213,7 +214,7 @@ function Diferencas({
             <div className="flex justify-between text-xs px-1.5">
               <span className="text-slate-500 font-semibold">BDI</span>
               <span className="font-mono font-semibold text-slate-800">
-                {revA.bdiPercentual}% → {revB.bdiPercentual}%
+                {formatarPercentual(revA.bdiPercentual)} → {formatarPercentual(revB.bdiPercentual)}
               </span>
             </div>
           )}
@@ -234,7 +235,7 @@ function Diferencas({
             }`}
           >
             {deltaVal >= 0 ? '+' : ''}
-            {diff.deltaPercentual.toFixed(1)}%
+            {formatarPercentual(diff.deltaPercentual)}
           </span>
         </div>
       </div>

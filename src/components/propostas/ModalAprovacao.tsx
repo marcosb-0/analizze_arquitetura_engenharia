@@ -92,7 +92,7 @@ export default function ModalAprovacao({ proposta, onFechar, onAprovar, onGerarC
               Cancelar
             </Button>
             <Button id="btn-approve-only" variante="secundario" carregando={enviando} onClick={apenasAprovar}>
-              Apenas Aprovar
+              Só aprovar
             </Button>
             <Button
               id="btn-convert-fully"

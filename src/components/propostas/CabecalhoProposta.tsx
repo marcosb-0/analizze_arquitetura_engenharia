@@ -64,7 +64,7 @@ export default function CabecalhoProposta({
             {proposta.descricao}
           </Titulo>
           <Typography type="body-sm" color="muted" className="mt-1">
-            Cliente Solicitante: <strong className="text-slate-800">{nomeCliente}</strong>
+            Cliente: <strong className="text-slate-800">{nomeCliente}</strong>
           </Typography>
         </div>
       </div>
@@ -103,7 +103,7 @@ export default function CabecalhoProposta({
           <span className="w-px h-5 bg-slate-200 mx-0.5" aria-hidden="true" />
           <IconButton
             rotulo="Excluir proposta"
-            dica={convertida ? 'Proposta convertida em obra — não pode ser excluída' : proposta.status === 'Aprovada' || proposta.status === 'Cancelada' ? `Proposta ${proposta.status.toLowerCase()} não pode ser excluída` : 'Excluir Proposta'}
+            dica={convertida ? 'Proposta convertida em obra — não pode ser excluída' : proposta.status === 'Aprovada' || proposta.status === 'Cancelada' ? `Proposta ${proposta.status.toLowerCase()} não pode ser excluída` : 'Excluir proposta'}
             tom="perigo"
             id={`delete-proposta-btn-${proposta.id}`}
             onClick={onExcluir}

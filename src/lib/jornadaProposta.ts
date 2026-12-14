@@ -28,7 +28,8 @@ interface Entrada {
 export function jornadaDaProposta({ proposta, qtdItens, descritivoTrabalhado, cronogramaCompleto, contrato }: Entrada): Passo[] {
   const { status } = proposta;
   const encerrada = status === 'Rejeitada' || status === 'Cancelada';
-  const jaEnviada = status === 'Enviada' || status === 'Aprovada' || (encerrada && !!proposta.dataEnvio);
+  // Recusa é resposta do cliente: houve envio, mesmo sem data gravada.
+  const jaEnviada = status === 'Enviada' || status === 'Aprovada' || status === 'Rejeitada' || (encerrada && !!proposta.dataEnvio);
   const passos: [PassoId, string, boolean][] = [
     ['orcamento', 'Orçamento', qtdItens > 0 || proposta.valorManual > 0],
     ['cronograma', 'Cronograma', cronogramaCompleto],

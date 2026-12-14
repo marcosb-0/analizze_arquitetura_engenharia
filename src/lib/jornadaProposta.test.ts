@@ -30,6 +30,11 @@ describe('jornadaDaProposta', () => {
     expect(situacao(passos, 'envio')).toBe('pendente');
   });
 
+  it('recusada sem data de envio gravada ainda conta o envio', () => {
+    const passos = jornadaDaProposta({ ...base, proposta: { status: 'Rejeitada', valorManual: 1, qtdSecoes: 1 } });
+    expect(passos.find((p) => p.id === 'envio')?.situacao).toBe('feito');
+  });
+
   it('recusada encerra na negociação, sem passo atual', () => {
     const passos = jornadaDaProposta({ ...base, proposta: { status: 'Rejeitada', valorManual: 1, qtdSecoes: 1, dataEnvio: '2026-12-01' } });
     expect(situacao(passos, 'negociacao')).toBe('encerrado');

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { rotuloStatus } from '../../constants/status';
 import { Briefcase, FileText, HardHat, Search, Truck, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { canAccessTab } from '../../constants/tabAccess';
@@ -113,7 +114,7 @@ export default function PaletaBusca({ onFechar }: Props) {
       ...pega('propostas', propostas, FileText, (p) => ({
         id: `proposta-${p.id}`,
         titulo: p.descricao,
-        detalhe: `${p.numero} · ${p.status}`,
+        detalhe: `${p.numero} · ${rotuloStatus(p.status)}`,
         // Achar a proposta e cair na carteira era mandar procurá-la de novo.
         registroId: p.id,
       })),
