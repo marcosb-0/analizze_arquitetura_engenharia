@@ -14,6 +14,8 @@ interface Props {
   aberto: boolean;
   onFechar: () => void;
   clientes: Cliente[];
+  /** Já escolhido ao abrir pela ficha do cliente. */
+  clienteInicial?: string;
   onCriar: (prop: NovaProposta) => Promise<Proposta | null>;
   onCriada: (proposta: Proposta) => void;
 }
@@ -45,6 +47,7 @@ export default function ModalNovaProposta({ aberto, onFechar, ...resto }: Props)
  */
 function Formulario({
   clientes,
+  clienteInicial,
   onCriar,
   onCriada,
   onFechar,
@@ -57,7 +60,7 @@ function Formulario({
   const { toast } = useFeedback();
   const { empresa } = useEmpresaConfigDados();
   const { erros, validar, limparErro, areaRef } = useValidacao<'cliente' | 'nome' | 'area'>();
-  const [clienteId, setClienteId] = useState('');
+  const [clienteId, setClienteId] = useState(clienteInicial ?? '');
   const [descricao, setDescricao] = useState('');
 
   const [obra, setObra] = useState<DadosObra>(OBRA_VAZIA);

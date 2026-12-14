@@ -1,4 +1,5 @@
 import React, { memo, useMemo, useRef, useState } from 'react';
+import { ListBox } from '@heroui/react';
 import { useBuscaCep } from '../hooks/useBuscaCep';
 import { atrasoEntrada } from '../lib/animacao';
 import {
@@ -12,12 +13,15 @@ import {
   Users,
   Building2,
   Upload,
+  Plus,
   Download,
   Image as ImageIcon,
   FileText
 } from 'lucide-react';
-import { Cliente, ClienteDocumento, Projeto, Proposta, TipoPessoa } from '../types';
-import { Abas, Avatar, CabecalhoPagina, Button, COLUNA_ANCORADA, CONTROLE_ALTURA, Card, CardHeader, Chip, FOCO, LINHA_SELECIONADA, CarregarMais, Field, IconButton, Input, Modal, ModalForm, PaginaAba, PainelAba, SeletorOrdenacao, Textarea, Titulo, Typography } from './ui';
+import { Cliente, ClienteDocumento, NovaProposta, Projeto, Proposta, TipoPessoa } from '../types';
+import ModalNovaProposta from './propostas/ModalNovaProposta';
+import { clienteCasaBusca } from '../lib/buscaClientes';
+import { Abas, Avatar, BotaoLivre, CabecalhoPagina, Button, COLUNA_ANCORADA, CONTROLE_ALTURA, Card, CardHeader, Chip, FOCO, LINHA_SELECIONADA, CarregarMais, Field, IconButton, Input, Modal, ModalForm, PaginaAba, PainelAba, SeletorOrdenacao, Textarea, Titulo, Typography } from './ui';
 import { useValidacao } from '../hooks/useValidacao';
 import { vazio } from '../lib/validacao';
 import { useListaOrdenada, compararTexto, type OpcaoOrdenacao } from '../hooks/useListaOrdenada';
@@ -41,6 +45,9 @@ interface ClientesTabProps {
   onUploadClienteDocumento: (clienteId: string, file: File) => Promise<void>;
   onDeleteClienteDocumento: (id: string) => void;
   onDownloadClienteDocumento: (doc: ClienteDocumento) => void;
+  onAbrirObra: (id: string) => void;
+  onAbrirProposta: (id: string) => void;
+  onAddProposta: (prop: NovaProposta) => Promise<Proposta | null>;
 }
 
 function ClientesTab({
@@ -54,7 +61,10 @@ function ClientesTab({
   onDeleteCliente,
   onUploadClienteDocumento,
   onDeleteClienteDocumento,
-  onDownloadClienteDocumento
+  onDownloadClienteDocumento,
+  onAbrirObra,
+  onAbrirProposta,
+  onAddProposta
 }: ClientesTabProps) {
   const { toast, confirm } = useFeedback();
   const { erros, validar, limparErro, limparTudo, areaRef } = useValidacao<'nome' | 'cpfCnpj'>();
@@ -67,6 +77,9 @@ function ClientesTab({
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [abaHistorico, setAbaHistorico] = useState<'obras' | 'propostas'>('obras');
   const docFileInputRef = useRef<HTMLInputElement>(null);
+  const [novaProposta, setNovaProposta] = useState(false);
+  // O formulário como foi aberto: fechar só pergunta se algo mudou.
+  const [formInicial, setFormInicial] = useState('');
 
   // New Client Form State
   const [formTipoPessoa, setFormTipoPessoa] = useState<TipoPessoa>('CNPJ');
@@ -103,11 +116,7 @@ function ClientesTab({
   };
 
   // Search Filter
-  const filteredClientes = useMemo(() => clientes.filter(c =>
-    c.nome.toLowerCase().includes(search.toLowerCase()) ||
-    c.responsavel.toLowerCase().includes(search.toLowerCase()) ||
-    c.cpfCnpj.includes(search)
-  ), [clientes, search]);
+  const filteredClientes = useMemo(() => clientes.filter(c => clienteCasaBusca(c, search)), [clientes, search]);
 
   const ORDENS_CLIENTE = useMemo<OpcaoOrdenacao<Cliente>[]>(() => [
     { id: 'nome', label: 'Nome (A–Z)', comparar: (a, b) => compararTexto(a.nome, b.nome) },
@@ -155,7 +164,43 @@ function ClientesTab({
     limparTudo();
   };
 
+  // Mesma ordem de campos do `formAtual` abaixo.
+  const retrato = (cli?: Cliente) => JSON.stringify(cli
+    ? [cli.tipoPessoa, cli.nome, maskDocumento(cli.cpfCnpj, cli.tipoPessoa), cli.telefone, cli.email, cli.logradouro, cli.numero, cli.bairro, cli.cidade, cli.cep, cli.responsavel, cli.observacoes]
+    : ['CNPJ', '', '', '', '', '', '', '', '', '', '', '']);
+  const formAtual = JSON.stringify([formTipoPessoa, formNome, formCpfCnpj, formTelefone, formEmail, formLogradouro, formNumero, formBairro, formCidade, formCep, formResponsavel, formObservacoes]);
+
+  const openAddModal = () => {
+    resetForm();
+    setFormInicial(retrato());
+    setShowAddModal(true);
+  };
+
+  const fecharFormulario = () => {
+    const fechar = () => { setShowAddModal(false); resetForm(); };
+    if (formAtual === formInicial) return fechar();
+    confirm({
+      title: 'Descartar alterações?',
+      message: 'O que você digitou neste formulário será perdido.',
+      confirmLabel: 'Descartar',
+      onConfirm: fechar,
+    });
+  };
+
+  // Abaixo de `lg` a ficha vem depois da lista, fora da tela: leva até ela.
+  const selecionar = (cli: Cliente) => {
+    setSelectedCliente(cli);
+    if (window.matchMedia('(min-width: 1024px)').matches) return;
+    requestAnimationFrame(() => {
+      const titulo = document.getElementById('cliente-nome');
+      const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('cliente-detail-view')?.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'start' });
+      titulo?.focus({ preventScroll: true });
+    });
+  };
+
   const openEditModal = (cli: Cliente) => {
+    setFormInicial(retrato(cli));
     setEditingId(cli.id);
     setFormTipoPessoa(cli.tipoPessoa);
     setFormNome(cli.nome);
@@ -260,7 +305,7 @@ function ClientesTab({
         titulo="Clientes"
         descricao="Quem contrata a construtora: contato, obras, propostas e documentos."
         acoes={
-          <Button id="add-cliente-btn" onClick={() => { resetForm(); setShowAddModal(true); }}>
+          <Button id="add-cliente-btn" onClick={openAddModal}>
             <UserPlus size={14} />
             <span>Novo cliente</span>
           </Button>
@@ -281,7 +326,7 @@ function ClientesTab({
               id="cliente-search-input"
               type="text"
               aria-label="Pesquisar clientes"
-              placeholder="Pesquisar por nome, documento ou contato"
+              placeholder="Nome, documento, telefone ou e-mail"
               value={search}
               onChange={(e) => setSearch(e.target.value)} className="pl-8 pr-3"
             />
@@ -318,35 +363,48 @@ function ClientesTab({
             }}
             onLimparFiltros={() => setSearch('')}
           >
-            {lista.visiveis.map((cli, index) => {
-              const isSelected = selectedCliente?.id === cli.id;
-              const nObras = getClienteProjects(cli.id).length;
+            <ListBox
+              aria-label="Clientes"
+              selectionMode="single"
+              disallowEmptySelection
+              selectedKeys={selectedCliente ? [selectedCliente.id] : []}
+              onSelectionChange={(chaves) => {
+                const id = chaves === 'all' ? undefined : [...chaves][0];
+                const cli = lista.visiveis.find((c) => c.id === id);
+                if (cli) selecionar(cli);
+              }}
+              className="gap-0 p-0"
+            >
+              {lista.visiveis.map((cli, index) => {
+                const isSelected = selectedCliente?.id === cli.id;
+                const nObras = getClienteProjects(cli.id).length;
 
-              return (
-                <div
-                  key={cli.id}
-                  id={`cliente-item-${cli.id}`}
-                  onClick={() => setSelectedCliente(cli)}
-                  style={{ animationDelay: atrasoEntrada(index) }}
-                  className={`anim-lista p-3 cursor-pointer transition text-left flex items-center gap-3 ${
-                    isSelected ? LINHA_SELECIONADA.ativa : LINHA_SELECIONADA.inativa
-                  }`}
-                >
-                  <Avatar nome={cli.nome} tamanho="md" tom={isSelected ? 'solido' : 'suave'} />
-                  <div className="min-w-0 flex-1">
-                    <Titulo papel="item" como="h3" className="truncate">{cli.nome}</Titulo>
-                    <Typography type="body-xs" color="muted" className="mt-0.5 truncate">
-                      {cli.tipoPessoa === 'CNPJ' ? (cli.responsavel || 'Sem responsável') : 'Pessoa física'}
-                    </Typography>
-                  </div>
-                  {nObras > 0 && (
-                    <span className="text-xs text-slate-500 shrink-0 font-mono">
-                      {nObras} {nObras === 1 ? 'obra' : 'obras'}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
+                return (
+                  <ListBox.Item
+                    key={cli.id}
+                    id={cli.id}
+                    textValue={cli.nome}
+                    style={{ animationDelay: atrasoEntrada(index) }}
+                    className={`anim-lista rounded-none p-3 cursor-pointer text-left gap-3 ${
+                      isSelected ? LINHA_SELECIONADA.ativa : LINHA_SELECIONADA.inativa
+                    }`}
+                  >
+                    <Avatar nome={cli.nome} tamanho="md" tom={isSelected ? 'solido' : 'suave'} />
+                    <div className="min-w-0 flex-1">
+                      <Titulo papel="item" como="p" className="truncate">{cli.nome}</Titulo>
+                      <Typography type="body-xs" color="muted" className="mt-0.5 truncate">
+                        {cli.tipoPessoa === 'CNPJ' ? (cli.responsavel || 'Sem responsável') : 'Pessoa física'}
+                      </Typography>
+                    </div>
+                    {nObras > 0 && (
+                      <span className="text-xs text-slate-500 shrink-0 font-mono">
+                        {nObras} {nObras === 1 ? 'obra' : 'obras'}
+                      </span>
+                    )}
+                  </ListBox.Item>
+                );
+              })}
+            </ListBox>
           </EstadoDaLista>
           <CarregarMais temMais={lista.temMais} restantes={lista.restantes} onCarregarMais={lista.carregarMais} />
         </div>
@@ -369,13 +427,13 @@ function ClientesTab({
           const abaHist = abaHistorico === 'obras' && obrasCli.length === 0 && propostasCli.length > 0 ? 'propostas' : abaHistorico;
 
           return (
-          <article id="cliente-detail-view" aria-labelledby="cliente-nome" className="space-y-4 text-left">
+          <article id="cliente-detail-view" aria-labelledby="cliente-nome" className="space-y-4 text-left scroll-mt-4">
             {/* Identificação */}
             <Card className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex min-w-0 items-center gap-4">
                 <Avatar nome={cli.nome} tamanho="lg" tom="solido" />
                 <div className="min-w-0">
-                  <Titulo papel="cartao" como="h2" id="cliente-nome" className="leading-tight break-words">{cli.nome}</Titulo>
+                  <Titulo papel="cartao" como="h2" id="cliente-nome" tabIndex={-1} className="leading-tight break-words">{cli.nome}</Titulo>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
                     <Chip tom="neutro">{pj ? 'Pessoa jurídica' : 'Pessoa física'}</Chip>
                     <span className="font-mono">
@@ -442,7 +500,13 @@ function ClientesTab({
             {/* Histórico: obras e propostas, mais recentes primeiro */}
             <Card semPadding>
               <div className="px-5 pt-4">
-                <Titulo papel="bloco" como="h3">Histórico</Titulo>
+                <div className="flex items-center justify-between gap-3">
+                  <Titulo papel="bloco" como="h3">Histórico</Titulo>
+                  <Button id="nova-proposta-cliente-btn" variante="fantasma" tamanho="sm" onClick={() => setNovaProposta(true)}>
+                    <Plus size={12} />
+                    <span>Nova proposta</span>
+                  </Button>
+                </div>
                 <Abas
                   className="mt-2"
                   rotulo="Histórico do cliente"
@@ -462,7 +526,8 @@ function ClientesTab({
                   ) : (
                     <ul className="divide-y divide-slate-100">
                       {obrasCli.map((proj) => (
-                        <li key={proj.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                        <li key={proj.id}>
+                          <BotaoLivre onClick={() => onAbrirObra(proj.id)} className="w-full justify-between gap-3 rounded-none px-5 py-3 text-left font-normal">
                           <div className="min-w-0">
                             <Typography type="body-sm" weight="semibold" className="truncate">{proj.nome}</Typography>
                             <Typography type="body-xs" color="muted" className="mt-0.5 truncate">
@@ -471,6 +536,7 @@ function ClientesTab({
                             </Typography>
                           </div>
                           <StatusBadge type="projeto" status={proj.situacao} size="sm" />
+                          </BotaoLivre>
                         </li>
                       ))}
                     </ul>
@@ -480,7 +546,8 @@ function ClientesTab({
                 ) : (
                   <ul className="divide-y divide-slate-100">
                     {propostasCli.map((prop) => (
-                      <li key={prop.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                      <li key={prop.id}>
+                        <BotaoLivre onClick={() => onAbrirProposta(prop.id)} className="w-full justify-between gap-3 rounded-none px-5 py-3 text-left font-normal">
                         <div className="min-w-0">
                           <Typography type="body-sm" className="truncate">
                             <span className="font-mono text-slate-500 mr-2">{prop.numero}</span>
@@ -492,6 +559,7 @@ function ClientesTab({
                           <span className="text-sm font-semibold text-slate-900 font-mono">{formatBRL(prop.valorEstimado)}</span>
                           <StatusBadge type="proposta" status={prop.status} size="sm" />
                         </div>
+                        </BotaoLivre>
                       </li>
                     ))}
                   </ul>
@@ -566,11 +634,20 @@ function ClientesTab({
         )}
       </div>
 
+      <ModalNovaProposta
+        aberto={novaProposta}
+        onFechar={() => setNovaProposta(false)}
+        clientes={clientes}
+        clienteInicial={selectedCliente?.id}
+        onCriar={onAddProposta}
+        onCriada={(criada) => onAbrirProposta(criada.id)}
+      />
+
       {/* Add Cliente Modal Overlay */}
       <Modal
         id="add-cliente-modal"
         open={showAddModal}
-        onClose={() => { setShowAddModal(false); resetForm(); }}
+        onClose={fecharFormulario}
         title={editingId ? 'Editar cliente' : 'Novo cliente'}
         size="xl"
         bloqueado={isSaving}
@@ -585,7 +662,7 @@ function ClientesTab({
                 id="cancel-add-cliente-btn"
                 variante="fantasma"
                 disabled={isSaving}
-                onClick={() => { setShowAddModal(false); resetForm(); }}
+                onClick={fecharFormulario}
               >
                 Cancelar
               </Button>

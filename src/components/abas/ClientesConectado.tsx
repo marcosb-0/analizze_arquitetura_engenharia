@@ -5,13 +5,16 @@ import {
   useProjetosDados,
   usePropostasDados,
 } from '../../contexts/DadosContext';
+import { useNavegacao } from '../../contexts/NavegacaoContext';
 
 const ClientesTab = lazy(() => import('../ClientesTab'));
 
 export default function ClientesConectado() {
   const { clientes, loading, handleAddCliente, handleUpdateCliente, handleDeleteCliente } = useClientesDados();
   const { projetos } = useProjetosDados();
-  const { propostas } = usePropostasDados();
+  const { propostas, handleAddProposta } = usePropostasDados();
+  // A aba é só de admin e gestão, que alcançam obras e propostas.
+  const { navigateTab } = useNavegacao();
   const {
     clienteDocumentos,
     handleUploadClienteDocumento,
@@ -32,6 +35,9 @@ export default function ClientesConectado() {
       onUploadClienteDocumento={handleUploadClienteDocumento}
       onDeleteClienteDocumento={handleDeleteClienteDocumento}
       onDownloadClienteDocumento={handleDownloadClienteDocumento}
+      onAbrirObra={(id) => navigateTab('projetos', id)}
+      onAbrirProposta={(id) => navigateTab('propostas', id)}
+      onAddProposta={handleAddProposta}
     />
   );
 }
