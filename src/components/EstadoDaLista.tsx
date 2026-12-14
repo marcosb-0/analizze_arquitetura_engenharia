@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { LucideIcon, SearchX } from 'lucide-react';
+import { AlertTriangle, LucideIcon, SearchX } from 'lucide-react';
 import Spinner from './Spinner';
 import EmptyState from './EmptyState';
 import { Button } from './ui';
@@ -47,6 +47,8 @@ type Origem =
 
 type EstadoDaListaProps = Origem & {
   loading: boolean;
+  /** A carga falhou: lista vazia aqui não significa cadastro vazio. */
+  falhou?: boolean;
   /** Itens **depois** do filtro — `lista.total` do `useListaOrdenada`. */
   total: number;
   /** "Carregando obras..." — o nome da coisa, não "Carregando...". */
@@ -70,6 +72,7 @@ type EstadoDaListaProps = Origem & {
 
 export default function EstadoDaLista({
   loading,
+  falhou,
   total,
   carregandoLabel,
   vazio,
@@ -89,6 +92,18 @@ export default function EstadoDaLista({
   }
 
   if (total > 0) return <>{children}</>;
+
+  if (falhou) {
+    return (
+      <div className={className} role="alert">
+        <EmptyState
+          icon={AlertTriangle}
+          title="Não foi possível carregar"
+          description="Recarregue a página para tentar de novo."
+        />
+      </div>
+    );
+  }
 
   // Vazio com itens por trás só pode ser filtro. O contrário — `totalSemFiltro`
   // zero — é primeiro uso, e aí o CTA de criar é o que a pessoa quer.

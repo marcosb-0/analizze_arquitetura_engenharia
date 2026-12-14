@@ -10,7 +10,7 @@ import { useNavegacao } from '../../contexts/NavegacaoContext';
 const ClientesTab = lazy(() => import('../ClientesTab'));
 
 export default function ClientesConectado() {
-  const { clientes, loading, handleAddCliente, handleUpdateCliente, handleDeleteCliente } = useClientesDados();
+  const { clientes, loading, falhou, handleAddCliente, handleUpdateCliente, handleDeleteCliente } = useClientesDados();
   const { projetos } = useProjetosDados();
   const { propostas, handleAddProposta } = usePropostasDados();
   // A aba é só de admin e gestão, que alcançam obras e propostas.
@@ -26,6 +26,7 @@ export default function ClientesConectado() {
     <ClientesTab
       clientes={clientes}
       loading={loading}
+      falhou={falhou}
       projetos={projetos}
       propostas={propostas}
       clienteDocumentos={clienteDocumentos}

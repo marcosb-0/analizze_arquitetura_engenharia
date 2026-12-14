@@ -21,7 +21,7 @@ import {
 import { Cliente, ClienteDocumento, NovaProposta, Projeto, Proposta, TipoPessoa } from '../types';
 import ModalNovaProposta from './propostas/ModalNovaProposta';
 import { clienteCasaBusca } from '../lib/buscaClientes';
-import { Abas, Avatar, BotaoLivre, CabecalhoPagina, Button, COLUNA_ANCORADA, CONTROLE_ALTURA, Card, CardHeader, Chip, FOCO, LINHA_SELECIONADA, CarregarMais, Field, IconButton, Input, Modal, ModalForm, PaginaAba, PainelAba, SeletorOrdenacao, Textarea, Titulo, Typography } from './ui';
+import { Abas, Alternador, Avatar, BotaoLivre, CabecalhoPagina, Button, COLUNA_ANCORADA, Card, CardHeader, Chip, FOCO, LINHA_SELECIONADA, CarregarMais, Field, IconButton, Input, Modal, ModalForm, PaginaAba, PainelAba, SeletorOrdenacao, Textarea, Titulo, Typography } from './ui';
 import { useValidacao } from '../hooks/useValidacao';
 import { vazio } from '../lib/validacao';
 import { useListaOrdenada, compararTexto, type OpcaoOrdenacao } from '../hooks/useListaOrdenada';
@@ -36,6 +36,7 @@ import { formatBRL } from '../lib/preco';
 interface ClientesTabProps {
   clientes: Cliente[];
   loading: boolean;
+  falhou: boolean;
   projetos: Projeto[];
   propostas: Proposta[];
   clienteDocumentos: ClienteDocumento[];
@@ -53,6 +54,7 @@ interface ClientesTabProps {
 function ClientesTab({
   clientes,
   loading,
+  falhou,
   projetos,
   propostas,
   clienteDocumentos,
@@ -346,6 +348,7 @@ function ClientesTab({
         <div id="clientes-scroll-area" className="flex-1 overflow-y-auto divide-y divide-slate-100">
           <EstadoDaLista
             loading={loading}
+            falhou={falhou}
             total={lista.total}
             totalSemFiltro={clientes.length}
             carregandoLabel="Carregando clientes..."
@@ -355,7 +358,7 @@ function ClientesTab({
               title: 'Nenhum cliente cadastrado',
               description: 'Adicione seu primeiro cliente para começar a gerenciar obras.',
               actionLabel: 'Novo cliente',
-              onAction: () => { resetForm(); setShowAddModal(true); },
+              onAction: openAddModal,
             }}
             semResultado={{
               title: 'Nenhum cliente encontrado',
@@ -676,30 +679,18 @@ function ClientesTab({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Tipo de pessoa: CPF (física) ou CNPJ (jurídica) */}
                   <div className="md:col-span-2">
-                    <label className="block text-sm font-semibold text-slate-500 mb-1">Tipo de cliente *</label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {(['CNPJ', 'CPF'] as const).map((tipo) => {
-                        const active = formTipoPessoa === tipo;
-                        const Icon = tipo === 'CNPJ' ? Building2 : User;
-                        return (
-                          <button
-                            key={tipo}
-                            id={`add-cli-tipo-${tipo.toLowerCase()}`}
-                            type="button"
-                            disabled={isSaving}
-                            onClick={() => handleTipoPessoaChange(tipo)}
-                            className={`flex items-center justify-center gap-1.5 px-3 ${CONTROLE_ALTURA.md} rounded-lg border text-sm font-semibold transition active:scale-95 disabled:opacity-50 ${
-                              active
-                                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                : 'border-slate-200 bg-superficie text-slate-500 hover:border-slate-300'
-                            }`}
-                          >
-                            <Icon size={14} />
-                            <span>{tipo === 'CNPJ' ? 'Pessoa jurídica (CNPJ)' : 'Pessoa física (CPF)'}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <span aria-hidden="true" className="block text-sm font-semibold text-slate-500 mb-1">Tipo de cliente *</span>
+                    <Alternador
+                      rotulo="Tipo de cliente"
+                      valor={formTipoPessoa}
+                      onTrocar={handleTipoPessoaChange}
+                      desabilitado={isSaving}
+                      className="w-full items-stretch *:h-auto *:min-h-10 *:min-w-0 *:flex-1 *:whitespace-normal *:py-2 pointer-coarse:*:min-h-11"
+                      opcoes={[
+                        { id: 'CNPJ', rotulo: 'Pessoa jurídica (CNPJ)', icone: <Building2 size={14} className="max-sm:hidden" /> },
+                        { id: 'CPF', rotulo: 'Pessoa física (CPF)', icone: <User size={14} className="max-sm:hidden" /> },
+                      ]}
+                    />
                   </div>
 
                   <Field

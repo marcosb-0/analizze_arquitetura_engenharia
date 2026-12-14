@@ -27,15 +27,17 @@ interface AlternadorProps<T extends string> {
   rotulo: string;
   /** Só o ícone à vista; o rótulo vira o nome acessível e a dica. */
   soIcone?: boolean;
+  desabilitado?: boolean;
   className?: string;
 }
 
-export function Alternador<T extends string>({ opcoes, valor, onTrocar, rotulo, soIcone = false, className }: AlternadorProps<T>) {
+export function Alternador<T extends string>({ opcoes, valor, onTrocar, rotulo, soIcone = false, desabilitado = false, className }: AlternadorProps<T>) {
   return (
     <ToggleButtonGroup
       aria-label={rotulo}
       selectionMode="single"
       disallowEmptySelection
+      isDisabled={desabilitado}
       selectedKeys={[valor]}
       onSelectionChange={(chaves) => {
         const [escolhida] = chaves;
@@ -52,7 +54,7 @@ export function Alternador<T extends string>({ opcoes, valor, onTrocar, rotulo, 
           ref={(el: HTMLButtonElement | null) => {
             if (el) el.title = o.dica ?? (soIcone ? o.rotulo : '');
           }}
-          className="gap-1.5 text-sm font-semibold"
+          className="gap-1.5 text-sm font-semibold pointer-coarse:min-h-11"
         >
           {i > 0 && <ToggleButtonGroup.Separator />}
           {o.icone && <span aria-hidden="true">{o.icone}</span>}
