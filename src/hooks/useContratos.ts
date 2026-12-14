@@ -242,7 +242,13 @@ export function useContratos(ativo = true) {
     }
   }, [aplicarClausulas, clausulas, clausulasDe, toast]);
 
+  /** O banco cancela o contrato junto com a proposta; aqui é só o reflexo. */
+  const marcarCancelado = useCallback((propostaId: string) => {
+    setContratos((prev) => prev.map((c) => (c.propostaId === propostaId ? { ...c, status: 'Cancelado' } : c)));
+  }, []);
+
   return useMemo(() => ({
+    marcarCancelado,
     contratos,
     clausulas,
     loading,
@@ -258,7 +264,7 @@ export function useContratos(ativo = true) {
     handleUpdateClausula,
     handleRemoveClausula,
     handleReordenarClausula,
-  }), [contratos, clausulas, loading, carregandoDetalhe, carregarClausulas,
+  }), [marcarCancelado, contratos, clausulas, loading, carregandoDetalhe, carregarClausulas,
        handleGerarDaProposta, handleUpdateContrato, handleUpdateStatusContrato, handleDeleteContrato, handleAnexarContrato,
        handleAddClausula, handleInserirModeloNoContrato, handleUpdateClausula, handleRemoveClausula,
        handleReordenarClausula]);

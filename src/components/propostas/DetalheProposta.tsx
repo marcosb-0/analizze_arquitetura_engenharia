@@ -187,7 +187,9 @@ export default function DetalheProposta({
     ? `Proposta já convertida na obra "${obra.nome}". O orçamento ficou congelado como registro do que foi vendido.`
     : proposta.status === 'Aprovada'
       ? 'Proposta aprovada pelo cliente. Para mudar o orçamento, use Revisar proposta no passo Negociação.'
-      : proposta.status === 'Rejeitada'
+      : proposta.status === 'Cancelada'
+        ? 'Proposta cancelada. Fica como histórico; para retomar, duplique-a.'
+        : proposta.status === 'Rejeitada'
         ? 'Negociação encerrada. Para retomar, use Reabrir negociação no passo Negociação.'
         : proposta.status === 'Enviada'
           ? 'Proposta enviada ao cliente. Para mudar, use Revisar proposta no passo Negociação.'
@@ -499,7 +501,7 @@ export default function DetalheProposta({
         )}
         {aba === 'negociacao' && (
           <>
-            {proposta.status === 'Rejeitada' && proposta.motivoRejeicao && (
+            {(proposta.status === 'Rejeitada' || proposta.status === 'Cancelada') && proposta.motivoRejeicao && (
               <Aviso tom="negativo" icone={<AlertCircle size={14} />}>
                 <span className="block font-semibold">Motivo do encerramento</span>
                 <p className="leading-relaxed italic">"{proposta.motivoRejeicao}"</p>
@@ -537,7 +539,9 @@ export default function DetalheProposta({
                 ) : undefined
               }
             >
-              {proposta.status === 'Aprovada'
+              {proposta.status === 'Cancelada'
+                ? 'Proposta cancelada. Para retomar, duplique-a.'
+                : proposta.status === 'Aprovada'
                 ? 'Proposta aprovada pelo cliente. O próximo passo é o contrato.'
                 : proposta.status === 'Rejeitada'
                   ? 'Negociação encerrada.'
@@ -545,6 +549,15 @@ export default function DetalheProposta({
                     ? 'Registre a resposta do cliente. Revisar devolve a proposta para elaboração e pede um novo envio.'
                     : 'A proposta ainda não foi enviada ao cliente.'}
             </Aviso>
+            {/* Desistência: guarda o histórico. Com obra ou contrato encerrado não há o que cancelar. */}
+            {!proposta.aditivoObraId && !convertida && contrato?.status !== 'Encerrado' &&
+              (proposta.status === 'Elaboração' || proposta.status === 'Enviada' || proposta.status === 'Aprovada') && (
+              <div className="flex justify-start">
+                <Button variante="fantasma" tamanho="sm" onClick={() => onMudarStatus('Cancelada')}>
+                  Cancelar proposta
+                </Button>
+              </div>
+            )}
             {proposta.status === 'Aprovada' && (
               <div className="flex justify-end">
                 <Button variante="secundario" onClick={() => setAba('contrato')}>

@@ -10,13 +10,14 @@ interface Props {
   disabled?: boolean;
   /** "Sem retorno do cliente" não faz sentido para quem está respondendo. */
   peloCliente?: boolean;
+  rotulo?: string;
 }
 
 /** A lista de motivos e, em "Outros", a caixa para descrever. */
-export default function CampoMotivoRecusa({ motivo, detalhe, onMotivo, onDetalhe, erro, disabled, peloCliente }: Props) {
+export default function CampoMotivoRecusa({ motivo, detalhe, onMotivo, onDetalhe, erro, disabled, peloCliente, rotulo = 'Motivo da recusa' }: Props) {
   return (
     <>
-      <Field label="Motivo da recusa" required erro={motivo === OUTROS ? undefined : erro}>
+      <Field label={rotulo} required erro={motivo === OUTROS ? undefined : erro}>
         {(c) => (
           <Select {...c} value={motivo} disabled={disabled} onChange={(e) => onMotivo(e.target.value)}>
             <option value="">Selecione…</option>

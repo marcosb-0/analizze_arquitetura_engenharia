@@ -39,7 +39,7 @@ export const FILTROS_INICIAIS: FiltrosCarteira = {
 };
 
 /** Na ordem do funil comercial: nasce em elaboração, vai ao cliente, é decidida. */
-export const STATUS_FILTRO = ['Todas', 'Elaboração', 'Enviada', 'Aprovada', 'Rejeitada'] as const;
+export const STATUS_FILTRO = ['Todas', 'Elaboração', 'Enviada', 'Aprovada', 'Rejeitada', 'Cancelada'] as const;
 
 export const ORDENS: { id: OrdenacaoCarteira; label: string }[] = [
   { id: 'Recentes', label: 'Mais recentes' },

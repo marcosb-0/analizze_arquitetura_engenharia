@@ -147,7 +147,7 @@ export interface RevisaoProposta {
  * O ciclo do contrato. `Minuta` é o rascunho; `Emitido` foi para o cliente;
  * `Assinado` tem data de assinatura; `Encerrado` cumpriu ou foi rescindido.
  */
-export type StatusContrato = 'Minuta' | 'Emitido' | 'Assinado' | 'Encerrado';
+export type StatusContrato = 'Minuta' | 'Emitido' | 'Assinado' | 'Encerrado' | 'Cancelado';
 
 /**
  * O que foi assinado — em oposição à proposta, que é o que foi oferecido.
@@ -286,7 +286,7 @@ export interface Proposta {
    */
   prazoExecucaoDias?: number;
   dataValidade: string;
-  status: 'Elaboração' | 'Enviada' | 'Aprovada' | 'Rejeitada';
+  status: 'Elaboração' | 'Enviada' | 'Aprovada' | 'Rejeitada' | 'Cancelada';
   /** `created_at` (timestamptz). Só leitura. */
   dataCriacao?: string;
   /** Quando foi enviada ao cliente — mede há quanto tempo espera resposta. */

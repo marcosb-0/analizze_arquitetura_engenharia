@@ -27,6 +27,7 @@ const SITUACOES: readonly (StatusContrato | typeof TODOS)[] = [
   TODOS,
   'Assinado',
   'Encerrado',
+  'Cancelado',
 ];
 
 export default function ListaContratos({

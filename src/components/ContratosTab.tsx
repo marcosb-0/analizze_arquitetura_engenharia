@@ -68,7 +68,7 @@ function ContratosTab({
   const [gerandoObra, setGerandoObra] = useState<string | null>(null);
 
   // Só os fechados: minuta e emitido são trabalhados no passo Contrato da proposta.
-  const fechados = useMemo(() => contratos.filter((c) => c.status === 'Assinado' || c.status === 'Encerrado'), [contratos]);
+  const fechados = useMemo(() => contratos.filter((c) => c.status === 'Assinado' || c.status === 'Encerrado' || c.status === 'Cancelado'), [contratos]);
   const selecionado = useMemo(
     () => fechados.find((c) => c.id === selecionadoId) ?? fechados[0],
     [fechados, selecionadoId]

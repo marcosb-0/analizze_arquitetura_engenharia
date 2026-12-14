@@ -117,7 +117,7 @@ const soma = <T>(lista: T[], valor: (x: T) => number) => lista.reduce((t, x) => 
 // ------------------------------------------------------------------
 
 /** Contrato em vigor: minuta ainda não é compromisso de ninguém. */
-export const contratoVigente = (c: ContratoBI) => c.status !== 'Minuta';
+export const contratoVigente = (c: ContratoBI) => c.status !== 'Minuta' && c.status !== 'Cancelado';
 
 export interface LinhaFinanceiraObra {
   projetoId: string;
