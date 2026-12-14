@@ -38,6 +38,7 @@ type LinhaItemProposta = {
   custo_composicao?: number | null;
   linhas_ajustadas?: number;
   // Gravados por trigger; o retorno de insert/update da TABELA também os traz.
+  preco_nivel?: number | null; preco_data_origem?: string | null;
   peso_mao_de_obra?: number; peso_material?: number; peso_terceirizado?: number; peso_outros?: number;
 };
 
@@ -62,6 +63,8 @@ function fromRow(row: LinhaItemProposta): ItemProposta {
     ordem: row.ordem,
     grupoId: row.grupo_id ?? undefined,
     qtdComponentes: row.qtd_componentes ?? 0,
+    precoNivel: (row.preco_nivel ?? undefined) as ItemProposta['precoNivel'],
+    precoDataOrigem: row.preco_data_origem ?? undefined,
     custoComposicao: row.custo_composicao ?? undefined,
     linhasAjustadas: row.linhas_ajustadas ?? 0,
     // numeric chega como número do PostgREST; `Number` cobre o caso de string.

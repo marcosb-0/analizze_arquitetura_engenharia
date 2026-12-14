@@ -370,6 +370,9 @@ export interface ItemProposta {
    * não há composição, e aí vale a categoria do item. Ver `lib/divisaoNatureza.ts`.
    */
   pesos: { maoDeObra: number; material: number; terceirizado: number; outros: number };
+  /** Procedência do preço, congelada pelo banco quando o item entra. */
+  precoNivel?: NivelPreco;
+  precoDataOrigem?: string;
   /** Grupo do orçamento (Fundação, Alvenaria…). undefined = "Sem grupo". */
   grupoId?: string;
 }

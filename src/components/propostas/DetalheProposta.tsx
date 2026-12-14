@@ -330,7 +330,7 @@ export default function DetalheProposta({
             />
             <DatasProposta proposta={proposta} contrato={contrato} />
             {/* Quanto desta proposta é preço firme e quanto é estimativa. */}
-            {temItens && <ConfiancaPreco propostaId={proposta.id} recarregarEm={itens} />}
+            {temItens && <ConfiancaPreco itens={itens} modalidade={proposta.modalidade} />}
           </>
         )}
         {aba === 'orcamento' && (

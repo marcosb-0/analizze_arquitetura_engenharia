@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ShieldCheck, AlertTriangle } from 'lucide-react';
-import { FatiaConfiancaPreco } from '../types';
+import { FatiaConfiancaPreco, ItemProposta } from '../types';
+import { fatiasDaProposta } from '../lib/confiancaPreco';
+import type { ModalidadeProposta } from '../lib/materiaisProposta';
 import { confiancaService } from '../services/confiancaService';
 import Spinner from './Spinner';
 import { PREENCHIMENTO, Card, Titulo, Typography } from './ui';
@@ -44,30 +46,32 @@ const ESTILO: Record<number, { rotulo: string; barra: string; texto: string }> =
 };
 
 interface Props {
-  /** Um dos dois. A origem muda a view consultada, não a leitura. */
+  /** Obra: lê a view. Proposta: passa os itens já carregados. */
   projetoId?: string;
-  propostaId?: string;
+  itens?: ItemProposta[];
+  modalidade?: ModalidadeProposta | '';
   /** Muda para forçar releitura depois de mexer nos insumos. */
   recarregarEm?: unknown;
 }
 
-export default function ConfiancaPreco({ projetoId, propostaId, recarregarEm }: Props) {
-  const [fatias, setFatias] = useState<FatiaConfiancaPreco[] | null>(null);
+export default function ConfiancaPreco({ projetoId, itens, modalidade, recarregarEm }: Props) {
+  const [fatiasDaObra, setFatias] = useState<FatiaConfiancaPreco[] | null>(null);
   const [erro, setErro] = useState(false);
 
   useEffect(() => {
+    if (!projetoId) return;
     let vivo = true;
     setErro(false);
-    const busca = projetoId
-      ? confiancaService.doProjeto(projetoId)
-      : propostaId
-        ? confiancaService.daProposta(propostaId)
-        : Promise.resolve([]);
-    busca
+    confiancaService.doProjeto(projetoId)
       .then((f) => { if (vivo) setFatias(f); })
       .catch(() => { if (vivo) { setFatias([]); setErro(true); } });
     return () => { vivo = false; };
-  }, [projetoId, propostaId, recarregarEm]);
+  }, [projetoId, recarregarEm]);
+
+  const fatias = useMemo(
+    () => (itens ? fatiasDaProposta(itens, modalidade) : fatiasDaObra),
+    [itens, modalidade, fatiasDaObra],
+  );
 
   const resumo = useMemo(() => {
     if (!fatias) return null;
@@ -117,7 +121,12 @@ export default function ConfiancaPreco({ projetoId, propostaId, recarregarEm }: 
         <div className="p-1.5 bg-slate-100 rounded-lg text-slate-500"><ShieldCheck size={14} /></div>
         <div>
           <Titulo papel="item" como="h3" className="leading-none">Confiança do preço</Titulo>
-          <Typography type="body-xs" color="muted" className="mt-1">De onde veio cada real deste orçamento.</Typography>
+          <Typography type="body-xs" color="muted" className="mt-1">{!itens
+              ? 'De onde veio cada real deste orçamento.'
+              : modalidade === 'mao_de_obra'
+                ? 'Custo sem BDI do que a empresa vende. O material que o cliente compra fica de fora.'
+                : 'De onde veio cada real do custo, sem BDI.'}
+</Typography>
         </div>
       </div>
 

@@ -17,7 +17,7 @@ export default function DatasProposta({ proposta, contrato }: { proposta: Propos
     { rotulo: 'Criada em', valor: dataCriacao ? new Date(dataCriacao).toLocaleDateString('pt-BR') : '—' },
     {
       rotulo: 'Primeiro envio',
-      valor: dataEnvio ? formatarDataBR(dataEnvio) : status === 'Elaboração' ? 'Ainda não enviada' : 'Sem registro',
+      valor: dataEnvio ? formatarDataBR(dataEnvio) : status === 'Elaboração' ? 'Ainda não enviada' : 'Data não registrada',
       detalhe: dias === null ? undefined : dias === 0 ? 'Aguardando resposta desde hoje' : `Aguardando resposta há ${dias} ${dias === 1 ? 'dia' : 'dias'}`,
     },
     {
@@ -27,7 +27,7 @@ export default function DatasProposta({ proposta, contrato }: { proposta: Propos
     },
     {
       rotulo: 'Aprovada em',
-      valor: proposta.aprovadaEm ? new Date(proposta.aprovadaEm).toLocaleDateString('pt-BR') : status === 'Aprovada' ? 'Sem registro' : 'Não aprovada',
+      valor: proposta.aprovadaEm ? new Date(proposta.aprovadaEm).toLocaleDateString('pt-BR') : status === 'Aprovada' ? 'Data não registrada' : 'Não aprovada',
       detalhe: proposta.aprovacaoForma && FORMA[proposta.aprovacaoForma],
     },
     {

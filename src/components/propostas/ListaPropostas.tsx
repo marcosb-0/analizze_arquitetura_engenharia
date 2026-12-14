@@ -244,6 +244,7 @@ export default function ListaPropostas({
               onChange={(id) => aplicar({ ordenacao: id as OrdenacaoCarteira })}
               mostrando={filtradas.length}
               total={propostas.length}
+              unidade={['proposta', 'propostas']}
               className="min-w-[210px]"
             />
           </div>

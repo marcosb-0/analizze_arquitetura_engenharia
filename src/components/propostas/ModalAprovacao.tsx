@@ -51,7 +51,7 @@ export default function ModalAprovacao({ proposta, onFechar, onAprovar, onGerarC
       id="proposal-conversion-modal"
       open={!!proposta}
       onClose={onFechar}
-      title="Proposta aprovada"
+      title="Aprovar proposta"
       size="md"
     >
       {proposta && (
