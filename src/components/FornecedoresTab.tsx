@@ -22,6 +22,7 @@ import {
   CategoriaFornecedor,
   ContaFinanceira,
   InsumoCatalogo,
+  CotacaoFornecedor,
   TipoPessoa
 } from '../types';
 import SeletorCentroCusto from './financeiro/SeletorCentroCusto';
@@ -63,6 +64,7 @@ interface FornecedoresTabProps {
   /** A compra vira lançamento no razão, então carrega a dimensão obrigatória dele. */
   centrosCusto: CentroCusto[];
   catalogo: InsumoCatalogo[];
+  onAddCotacao: (insumoId: string, quote: CotacaoFornecedor) => Promise<CotacaoFornecedor | null>;
   onAddFornecedor: (forn: Fornecedor) => Promise<Fornecedor | null>;
   onUpdateFornecedor: (forn: Fornecedor) => Promise<Fornecedor | null>;
   onSetAtivoFornecedor: (id: string, ativo: boolean) => void;
@@ -77,6 +79,7 @@ function FornecedoresTab({
   contas,
   centrosCusto,
   catalogo,
+  onAddCotacao,
   onAddFornecedor,
   onUpdateFornecedor,
   onSetAtivoFornecedor,
@@ -688,7 +691,7 @@ function FornecedoresTab({
               {/* O que fornece */}
               <Card>
                 <CardHeader className="mb-3" title="O que fornece" />
-                <div className="mb-3"><InsumosDoFornecedor key={forn.id} fornecedorId={forn.id} /></div>
+                <div className="mb-3"><InsumosDoFornecedor key={forn.id} fornecedorId={forn.id} onAddCotacao={onAddCotacao} /></div>
                 {forn.fornece.length === 0 && insumosVinculados.length === 0 ? (
                   <Typography type="body-sm" color="muted">
                     Nada informado ainda. Vincule insumos do catálogo ou edite o fornecedor e adicione tags como "areia" ou "locação de andaimes" para encontrá-lo pela busca.

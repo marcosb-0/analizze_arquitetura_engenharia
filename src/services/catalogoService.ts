@@ -536,6 +536,14 @@ export const catalogoService = {
     return itens ?? [];
   },
 
+  /** Cotação ativa mais recente de um fornecedor, por insumo. */
+  async cotacoesDoFornecedor(fornecedorId: string): Promise<Map<string, CotacaoFornecedor>> {
+    const { data, error } = await supabase
+      .from('v_cotacoes_atuais').select('*').eq('fornecedor_id', fornecedorId).eq('ativa', true);
+    if (error) throw error;
+    return new Map((data ?? []).map((c) => [c.catalogo_id, cotacaoFromRow(c)]));
+  },
+
   async vincularFornecedor(insumoId: string, fornecedorId: string): Promise<void> {
     const { error } = await supabase
       .from('catalogo_fornecedores_alternativos')
