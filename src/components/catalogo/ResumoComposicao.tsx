@@ -51,7 +51,7 @@ export default function ResumoComposicao({ agregados, hh, unidade, quantidade }:
           <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
             <Clock size={12} aria-hidden /> {quantidade === 1 ? `HH por ${unidade}` : 'HH total'}
           </span>
-          <span className="block mt-1 text-2xl font-bold text-violet-700 font-mono leading-none">
+          <span className="block mt-1 text-2xl font-bold text-slate-900 font-mono leading-none">
             {numero(agregados.hhPorUnidade * quantidade)} h
           </span>
           {agregados.hhForaDeHora > 0 && (

@@ -126,7 +126,12 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao, onDesa
       setSalvando(true);
       const ok = await gravar(insumoId, valor);
       setSalvando(false);
-      if (ok) { setEditando(null); toast.success('Preço registrado.'); }
+      if (ok) {
+        setEditando(null);
+        toast.success('Preço registrado.');
+        // O campo desmontou com o foco dentro; devolve-o à ação da linha, senão o teclado volta ao topo da página.
+        requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-insumo="${insumoId}"] button`)?.focus());
+      }
     };
     if (saltoSuspeito(valor, atual(insumoId))) {
       confirm({
@@ -226,7 +231,7 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao, onDesa
       {itens.length > 0 && (
         <ul className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto">
           {itens.filter((i) => !filtro.trim() || normalizaBusca(i.descricao).includes(normalizaBusca(filtro))).map((i) => (
-            <li key={i.id} className="space-y-1.5 py-1.5 text-sm">
+            <li key={i.id} data-insumo={i.id} className="space-y-1.5 py-1.5 text-sm">
               {/* Em tela estreita o nome ganha a linha inteira e o preço com as ações desce para baixo dele. */}
               <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <span className="min-w-0 break-words text-slate-800 sm:truncate" title={i.descricao}>{i.descricao} <span className="text-slate-500">({i.unidade})</span></span>

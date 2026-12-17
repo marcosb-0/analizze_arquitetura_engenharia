@@ -116,6 +116,7 @@ export default function AbaComposicao({
 
   const folhas = arvore.filter((l) => l.ehFolha);
   const semPrecoFirme = folhas.filter((l) => l.precoNivel !== 1).length;
+  const nomesSemCotacao = [...new Set(folhas.filter((l) => l.precoNivel !== 1).map((l) => l.descricao))].join(', ');
 
   const aplicar = useCallback((estado: EstadoComposicao & { hh?: LinhaHH[] }) => {
     setArvore(estado.arvore);
@@ -390,7 +391,7 @@ export default function AbaComposicao({
           {semPrecoFirme > 0 && (
             <Aviso tom="atencao">
               {semPrecoFirme} de {folhas.length} componentes sem cotação vigente — o custo usa preço praticado,
-              estimado ou de referência. Abra o insumo na aba Preço para cotar.
+              estimado ou de referência: {nomesSemCotacao}. Registre a cotação na aba Preço do insumo ou na ficha do fornecedor.
             </Aviso>
           )}
           <ArvoreComposicao

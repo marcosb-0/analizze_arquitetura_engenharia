@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronDown, ChevronRight, CornerDownRight, Sigma, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, CornerDownRight, Info, Sigma, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { LinhaComposicaoExpandida } from '../../types';
 import { formatBRL } from '../../lib/preco';
 import { chaveDoNo, linhasVisiveis, participacao } from '../../lib/composicao';
@@ -235,7 +235,7 @@ export function AvisoArredondamento({ soma, total }: { soma: number; total: numb
   if (Math.abs(soma - total) < 0.005) return null;
   return (
     <div className="flex items-start gap-1.5 text-xs text-slate-500 leading-relaxed">
-      <AlertTriangle size={12} className="text-slate-500 mt-0.5 shrink-0" aria-hidden />
+      <Info size={12} className="text-slate-500 mt-0.5 shrink-0" aria-hidden />
       <p>
         A soma das folhas dá {formatBRL(soma)} e o total é {formatBRL(total)}. Aqui cada linha
         arredonda em centavos; o total arredonda uma vez só, depois de expandir tudo — a

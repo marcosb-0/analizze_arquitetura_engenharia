@@ -132,7 +132,7 @@ export default function TabelaInsumos({
                 <span className="flex items-center gap-1.5 whitespace-nowrap">
                   <Chip tom={tomProcedencia(melhor.nivel)}>{rotuloProcedencia(melhor.nivel, melhor.origem)}</Chip>
                   {melhor.nivel <= 2 && melhor.diasIdade != null && (
-                    <span className="font-mono text-xs text-slate-500">{melhor.diasIdade}d</span>
+                    <span className="font-mono text-xs text-slate-500" title="Dias desde a última atualização deste preço">há {melhor.diasIdade} d</span>
                   )}
                 </span>
               </Td>

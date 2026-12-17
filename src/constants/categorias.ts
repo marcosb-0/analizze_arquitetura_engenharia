@@ -19,7 +19,7 @@ import type { CategoriaCusto, InsumoCatalogo } from '../types';
  */
 const ROTULO_INSUMO: Record<InsumoCatalogo['categoria'], string> = {
   'Material': 'Material',
-  'Mão de Obra': 'Mão de Obra',
+  'Mão de Obra': 'Mão de obra',
   'Equipamento': 'Equipamento',
   'Serviço': 'Serviço próprio',
   'Serviço terceirizado': 'Serviço terceirizado',
@@ -28,7 +28,7 @@ const ROTULO_INSUMO: Record<InsumoCatalogo['categoria'], string> = {
 
 const ROTULO_CUSTO: Record<CategoriaCusto, string> = {
   'Materiais': 'Materiais',
-  'Mão de Obra': 'Mão de Obra',
+  'Mão de Obra': 'Mão de obra',
   'Equipamentos': 'Equipamentos',
   'Serviços': 'Serviços próprios',
   'Terceiros': 'Serviços terceirizados',

@@ -314,9 +314,9 @@ function CatalogoTab({
                 detalhe={resumo ? `${plural(resumo.firmes, 'item', 'itens')} com cotação firme ou custo da folha` : undefined}
               />
               <KpiBI
-                rotulo="Só preço de referência"
-                valor={resumo ? inteiro(resumo.soReferencia) : '…'}
-                detalhe="Sem cotação, preço praticado nem estimativa"
+                rotulo="Sem cotação firme"
+                valor={resumo ? inteiro(resumo.ativos - resumo.firmes) : '…'}
+                detalhe="Preço estimado, praticado ou de referência — cote nas fichas dos fornecedores"
               />
               <KpiBI
                 rotulo="Preço antigo"
