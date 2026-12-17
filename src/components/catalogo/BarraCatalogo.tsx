@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { LayoutGrid, Rows3, Search, X } from 'lucide-react';
+import { LayoutGrid, Rows3, Search, Settings2, X } from 'lucide-react';
 import { InsumoCatalogo } from '../../types';
 import { FiltroCatalogo, OrdemCatalogo } from '../../services/catalogoService';
 import { Alternador, IconButton, Input, Select } from '../ui';
 import { VisaoCatalogo } from './ListaInsumos';
 import SelectGrupo from './SelectGrupo';
+import ModalGrupos from './ModalGrupos';
 
 /** Valor do seletor de ordenação: coluna + sentido num campo só. */
 const ORDENS: { valor: string; rotulo: string; coluna: OrdemCatalogo; asc: boolean }[] = [
@@ -39,6 +40,7 @@ export default function BarraCatalogo({
   // filtro roda no servidor agora, não faz sentido bater a cada tecla.
   const [buscaLocal, setBuscaLocal] = useState(filtro.busca ?? '');
   const buscaRef = useRef<HTMLDivElement>(null);
+  const [gerindoGrupos, setGerindoGrupos] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => {
       if ((filtro.busca ?? '') !== buscaLocal) aplicarFiltro({ busca: buscaLocal });
@@ -106,6 +108,14 @@ export default function BarraCatalogo({
           onChange={(grupoId) => aplicarFiltro({ grupoId })}
           largura="automatica"
           className="font-semibold"
+        />
+        <IconButton rotulo="Gerenciar grupos" onClick={() => setGerindoGrupos(true)}>
+          <Settings2 size={14} />
+        </IconButton>
+        <ModalGrupos
+          open={gerindoGrupos}
+          onClose={() => setGerindoGrupos(false)}
+          onExcluido={(id) => { if (filtro.grupoId === id) aplicarFiltro({ grupoId: undefined }); }}
         />
 
         {/* Sem este filtro não havia como listar só composições — que é a
