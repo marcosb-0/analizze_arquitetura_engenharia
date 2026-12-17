@@ -16,12 +16,12 @@ import BuscaInsumo from './BuscaInsumo';
 // Nenhum insumo é "a própria composição" aqui; o id nulo só satisfaz o filtro `neq` da busca.
 const SEM_EXCLUSAO = '00000000-0000-0000-0000-000000000000';
 
-/** Insumos do catálogo que este fornecedor declara fornecer — o lado inverso de FornecedoresDoInsumo. */
 interface Props {
   fornecedorId: string;
   onAddCotacao: (insumoId: string, quote: CotacaoFornecedor) => Promise<CotacaoFornecedor | null>;
 }
 
+/** Insumos do catálogo que este fornecedor declara fornecer — o lado inverso de FornecedoresDoInsumo. */
 export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Props) {
   const { toast, confirm } = useFeedback();
   const [itens, setItens] = useState<{ id: string; descricao: string; unidade: string }[]>([]);
@@ -44,8 +44,7 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
       .then((m) => { if (vivo) setCotacoes(m); })
       .catch((e) => toast.error('Falha ao carregar as cotações do fornecedor.', mensagemDeErro(e)));
     return () => { vivo = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fornecedorId]);
+  }, [fornecedorId, toast]);
 
   const vincular = async (insumoId: string) => {
     try {
@@ -111,10 +110,20 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
     const executar = async () => {
       setSalvando(true);
       let gravados = 0;
-      for (const x of lista) if (await gravar(x.id, x.valor)) gravados++;
+      for (const x of lista) {
+        if (!(await gravar(x.id, x.valor))) continue;
+        gravados++;
+        // Tira do formulário o que já foi gravado: salvar de novo depois de uma
+        // falha parcial repetiria a cotação e poluiria o histórico de negociação.
+        setPrecosLote((p) => { const { [x.id]: _, ...resto } = p; return resto; });
+      }
       setSalvando(false);
-      if (gravados === lista.length) { setLote(false); setPrecosLote({}); }
-      toast.success(`${gravados} preço${gravados === 1 ? '' : 's'} registrado${gravados === 1 ? '' : 's'}.`);
+      if (gravados === lista.length) {
+        setLote(false);
+        toast.success(`${gravados} preço${gravados === 1 ? '' : 's'} registrado${gravados === 1 ? '' : 's'}.`);
+      } else {
+        toast.error(`${gravados} de ${lista.length} preços registrados.`, 'Os que falharam continuam preenchidos — confira e salve de novo.');
+      }
     };
     const saltos = lista.filter((x) => saltoSuspeito(x.valor, atual(x.id)));
     if (saltos.length > 0) {
@@ -144,9 +153,9 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Typography type="body-xs" weight="medium" color="muted">Vinculados ao catálogo ({itens.length})</Typography>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {itens.length > 1 && (
             <Button variante="fantasma" tamanho="sm" onClick={() => { setLote((v) => !v); setPrecosLote({}); setEditando(null); }}>
               {lote ? <X size={14} /> : <Pencil size={14} />}
@@ -176,9 +185,10 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
         <ul className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto">
           {itens.filter((i) => !filtro.trim() || normalizaBusca(i.descricao).includes(normalizaBusca(filtro))).map((i) => (
             <li key={i.id} className="space-y-1.5 py-1.5 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <span className="truncate text-slate-800" title={i.descricao}>{i.descricao} <span className="text-slate-500">({i.unidade})</span></span>
-                <span className="flex shrink-0 items-center gap-2">
+              {/* Em tela estreita o nome ganha a linha inteira e o preço com as ações desce para baixo dele. */}
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                <span className="min-w-0 break-words text-slate-800 sm:truncate" title={i.descricao}>{i.descricao} <span className="text-slate-500">({i.unidade})</span></span>
+                <span className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
                   {cotacoes.has(i.id) ? (
                     <>
                       <span className="font-mono text-slate-900">{formatBRL(cotacoes.get(i.id)![0].precoUnitario)}</span>
@@ -239,7 +249,7 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
                           const anterior = lista[k + 1];
                           const delta = anterior ? ((h.precoUnitario - anterior.precoUnitario) / anterior.precoUnitario) * 100 : null;
                           return (
-                            <li key={h.id ?? `${h.dataCotacao}-${k}`} className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs">
+                            <li key={h.id ?? `${h.dataCotacao}-${k}`} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-3 py-1.5 text-xs">
                               <span className="font-mono text-slate-500">{formatarDataBR(h.dataCotacao)}{k === 0 && ' · atual'}</span>
                               <span className="flex items-center gap-2">
                                 {delta !== null && Math.abs(delta) >= 0.05 && (
@@ -256,7 +266,7 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
                 );
               })()}
               {editando === i.id && (
-                <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); salvarPreco(i.id); }}>
+                <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); salvarPreco(i.id); }}>
                   <Input
                     aria-label={`Preço de ${i.descricao} por ${i.unidade}`}
                     type="text"
@@ -280,7 +290,7 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
         </ul>
       )}
       {lote && (
-        <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+        <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <Typography type="body-xs" color="muted">Preencha só os itens que mudaram; os vazios ficam como estão.</Typography>
           <Button tamanho="sm" onClick={salvarLote} carregando={salvando} disabled={salvando || preenchidos.length === 0}>
             <Check size={14} /><span>Salvar {preenchidos.length > 0 ? `${preenchidos.length} preço${preenchidos.length === 1 ? '' : 's'}` : 'preços'}</span>

@@ -543,13 +543,20 @@ export const catalogoService = {
    * o nome do insumo — a base do comparativo entre fornecedores.
    */
   async cotacoesParaComparativo(): Promise<{ insumos: { id: string; descricao: string; unidade: string }[]; cotacoes: (CotacaoFornecedor & { insumoId: string })[] }> {
-    const [linhas, insumos] = await Promise.all([
-      buscarTudo((de, ate) =>
-        supabase.from('v_cotacoes_atuais').select('*').eq('ativa', true)
-          .order('catalogo_id').order('fornecedor_id').range(de, ate)),
-      buscarTudo((de, ate) =>
-        supabase.from('catalogo_insumos').select('id, descricao, unidade').order('id').range(de, ate)),
-    ]);
+    const linhas = await buscarTudo((de, ate) =>
+      supabase.from('v_cotacoes_atuais').select('*').eq('ativa', true)
+        .order('catalogo_id').order('fornecedor_id').range(de, ate));
+    // Só os insumos que têm cotação: ler o catálogo inteiro para mostrar poucas
+    // linhas custava milhares de registros a cada abertura da sub-aba.
+    const ids = [...new Set(linhas.map((c) => c.catalogo_id))];
+    const blocos: string[][] = [];
+    for (let i = 0; i < ids.length; i += 100) blocos.push(ids.slice(i, i + 100)); // `in` vai na URL: 100 uuids cabem folgado
+    const partes = await Promise.all(blocos.map(async (bloco) => {
+      const { data, error } = await supabase.from('catalogo_insumos').select('id, descricao, unidade').in('id', bloco);
+      if (error) throw error;
+      return data ?? [];
+    }));
+    const insumos = partes.flat();
     return { insumos, cotacoes: linhas.map((c) => ({ ...cotacaoFromRow(c), insumoId: c.catalogo_id })) };
   },
 

@@ -31,7 +31,7 @@ import EstadoDaLista from './EstadoDaLista';
 import SemSelecao from './SemSelecao';
 import InsumosDoFornecedor from './catalogo/InsumosDoFornecedor';
 import ComparativoCotacoes from './catalogo/ComparativoCotacoes';
-import { Avatar, CabecalhoPagina, FOCO, Button, COLUNA_ANCORADA, CONTROLE_ALTURA, Card, CardHeader, Chip, FileiraPilulas, LINHA_SELECIONADA, CarregarMais, Field, IconButton, Input, Modal, PaginaAba, Abas, Pilula, Select, SeletorOrdenacao, Textarea, type TomChip, Checkbox, Titulo, Typography } from './ui';
+import { Avatar, CabecalhoPagina, FOCO, Button, COLUNA_ANCORADA, CONTROLE_ALTURA, Card, CardHeader, Chip, FileiraPilulas, LINHA_SELECIONADA, CarregarMais, Field, IconButton, Input, Modal, PaginaAba, Abas, PainelAba, Pilula, Select, SeletorOrdenacao, Textarea, type TomChip, Checkbox, Titulo, Typography } from './ui';
 import { useValidacao } from '../hooks/useValidacao';
 import { naoEhNumero, naoEhPositivo, naoEscolhido, vazio } from '../lib/validacao';
 import { useListaOrdenada, compararTexto, type OpcaoOrdenacao } from '../hooks/useListaOrdenada';
@@ -182,6 +182,18 @@ function FornecedoresTab({
     lista.visiveis.find((f) => f.id === selectedId) ?? lista.visiveis[0] ?? null;
 
   const inativosCount = fornecedores.filter((f) => !f.ativo).length;
+
+  // A ficha aberta é a do `selectedId` SE ele estiver na lista filtrada; senão
+  // cai no primeiro da lista e a pessoa atualizaria o preço de outro fornecedor.
+  // Por isso o atalho limpa a busca e a categoria e mostra inativos quando preciso.
+  const abrirDoComparativo = (id: string) => {
+    setSearch('');
+    setCategoryFilter('Todas');
+    if (fornecedores.find((f) => f.id === id)?.ativo === false) setShowInativos(true);
+    setSelectedId(id);
+    setAbaFicha('insumos');
+    setVista('agenda');
+  };
 
   const copyToClipboard = async (value: string, label: string) => {
     try {
@@ -404,7 +416,12 @@ function FornecedoresTab({
         rotulo="Seções de fornecedores"
         prefixo="fornecedores"
       />
-      {vista === 'comparativo' && <ComparativoCotacoes fornecedores={fornecedores} onAbrirFornecedor={(id) => { setSelectedId(id); setAbaFicha('insumos'); setVista('agenda'); }} />}
+      <PainelAba
+        prefixo="fornecedores"
+        ativa={vista}
+        className={vista === 'agenda' ? 'col-span-full grid grid-cols-1 lg:grid-cols-[minmax(320px,380px)_1fr] 2xl:grid-cols-[minmax(360px,440px)_1fr] gap-4 items-start' : 'col-span-full'}
+      >
+      {vista === 'comparativo' && <ComparativoCotacoes fornecedores={fornecedores} onAbrirFornecedor={abrirDoComparativo} />}
       {vista === 'agenda' && (<>
       {/* Left list block */}
       <Card semPadding id="fornecedores-list-col" className={`lg:col-span-1 flex flex-col overflow-hidden ${COLUNA_ANCORADA}`}>
@@ -644,6 +661,7 @@ function FornecedoresTab({
               prefixo="ficha-fornecedor"
             />
 
+            <PainelAba prefixo="ficha-fornecedor" ativa={abaFicha} className="space-y-4">
             {abaFicha === 'insumos' && (
               <Card>
                 <CardHeader className="mb-3" title="Insumos e preços" />
@@ -792,6 +810,7 @@ function FornecedoresTab({
               );
             })()}
             </>)}
+            </PainelAba>
 
           </article>
           );
@@ -812,6 +831,7 @@ function FornecedoresTab({
         )}
       </div>
       </>)}
+      </PainelAba>
 
       {/* Add/Edit Fornecedor Modal Overlay */}
       <Modal

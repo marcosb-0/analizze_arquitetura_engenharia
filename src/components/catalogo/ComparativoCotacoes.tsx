@@ -32,8 +32,7 @@ export default function ComparativoCotacoes({ fornecedores, onAbrirFornecedor }:
       .then((d) => { if (vivo) setDados(d); })
       .catch((e) => { toast.error('Falha ao carregar o comparativo.', mensagemDeErro(e)); if (vivo) setDados({ insumos: [], cotacoes: [] }); });
     return () => { vivo = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [toast]);
 
   const { colunas, linhas } = useMemo(() => {
     if (!dados) return { colunas: [] as Fornecedor[], linhas: [] };
@@ -106,7 +105,7 @@ export default function ComparativoCotacoes({ fornecedores, onAbrirFornecedor }:
                         className={`inline-flex flex-col items-end rounded-lg px-1 hover:bg-slate-100 ${FOCO}`}
                       >
                         <span className="inline-flex items-center gap-1">
-                          {melhor && <Star size={12} aria-label="Menor preço" />}
+                          {melhor && <Star size={12} role="img" aria-label="Menor preço" />}
                           {formatBRL(c.precoUnitario)}
                         </span>
                         {dif !== null && <span className="text-xs font-normal text-slate-500">+{dif.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</span>}

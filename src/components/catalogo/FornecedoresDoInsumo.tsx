@@ -30,8 +30,7 @@ export default function FornecedoresDoInsumo({ insumoId, fornecedores, cotacoes 
       .then((r) => { if (vivo) setIds(r); })
       .catch((e) => toast.error('Falha ao carregar fornecedores do item.', mensagemDeErro(e)));
     return () => { vivo = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [insumoId, cotacoes.length]);
+  }, [insumoId, cotacoes.length, toast]);
 
   const nome = (id: string) => fornecedores.find((f) => f.id === id)?.empresa ?? 'Fornecedor removido';
   const disponiveis = fornecedores.filter((f) => f.ativo && !ids.includes(f.id));

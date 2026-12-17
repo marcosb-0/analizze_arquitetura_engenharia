@@ -137,11 +137,11 @@ export default function MapaCotacoes({
     atuais.push(atual);
   });
 
-  const vigentes = atuais.filter((c) => c.ativa && !cotacaoVencida(c));
+  const vigentes = atuais.filter((c) => !cotacaoVencida(c));
   const menor = vigentes.length ? Math.min(...vigentes.map((c) => c.precoUnitario)) : null;
   // Ativas primeiro, e entre elas a mais barata no topo: é a ordem em que se decide.
   const ordenadas = [...atuais].sort(
-    (a, b) => Number(b.ativa && !cotacaoVencida(b)) - Number(a.ativa && !cotacaoVencida(a)) || a.precoUnitario - b.precoUnitario
+    (a, b) => Number(!cotacaoVencida(b)) - Number(!cotacaoVencida(a)) || a.precoUnitario - b.precoUnitario
   );
 
   return (
@@ -268,7 +268,7 @@ export default function MapaCotacoes({
         <ul className="-mx-5 border-t border-slate-100 divide-y divide-slate-100 [&>li]:px-5">
           {ordenadas.map((c) => {
             const vencida = cotacaoVencida(c);
-            const melhorAtiva = c.ativa && !vencida && c.precoUnitario === menor;
+            const melhorAtiva = !vencida && c.precoUnitario === menor;
             const diferenca = insumo.precoReferencia - c.precoUnitario;
             return (
               <li key={c.id} className="px-4 py-3 text-sm">
@@ -279,7 +279,7 @@ export default function MapaCotacoes({
                       {melhorAtiva && (
                         <Chip tom="positivo"><Star size={12} aria-hidden="true" />Menor preço</Chip>
                       )}
-                      {c.ativa && vencida && (
+                      {vencida && (
                         <Chip tom="atencao"><AlertTriangle size={12} aria-hidden="true" />Vencida</Chip>
                       )}
                     </div>
@@ -295,7 +295,7 @@ export default function MapaCotacoes({
                     <span className={`font-mono block text-base font-semibold ${melhorAtiva ? 'text-emerald-700' : 'text-slate-900'}`}>
                       {formatBRL(c.precoUnitario)}
                     </span>
-                    {c.ativa && !vencida && Math.abs(diferenca) >= 0.005 && (
+                    {!vencida && Math.abs(diferenca) >= 0.005 && (
                       <span className={`font-mono block text-xs ${diferenca > 0 ? 'text-emerald-700' : 'text-slate-500'}`}>
                         {formatBRL(Math.abs(diferenca))} {diferenca > 0 ? 'abaixo' : 'acima'} da referência
                       </span>
@@ -303,7 +303,7 @@ export default function MapaCotacoes({
                   </div>
                 </div>
 
-                {c.ativa && (
+                {(
                   <div className="mt-2 flex items-center justify-end gap-1">
                     {/* Composição não aceita preço de fora: o banco
                         sobrescreve com a soma dos componentes, e o
