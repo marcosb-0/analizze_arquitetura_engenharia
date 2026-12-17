@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, ArrowUpCircle, Plus, Star, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowUpCircle, ChevronDown, ChevronRight, Plus, Star, Trash2, X } from 'lucide-react';
 import { CotacaoFornecedor, Fornecedor, InsumoCatalogo } from '../../types';
 import { cotacaoVencida, idadeCotacao, formatBRL } from '../../lib/preco';
 import { formatarDataBR, hojeISO } from '../../lib/data';
@@ -122,10 +122,30 @@ export default function MapaCotacoes({
     });
   };
 
-  const vigentes = cotacoes.filter((c) => c.ativa && !cotacaoVencida(c));
+  // Cada gravação é uma cotação nova (a tabela é insert-only), então um mesmo
+  // fornecedor tem várias linhas. A ATUAL é a mais recente ativa; as outras são
+  // o histórico de negociação dele e NÃO concorrem a menor preço.
+  const porFornecedor = new Map<string, CotacaoFornecedor[]>();
+  // Desativada não aparece: saiu de circulação e não ajuda a negociar (o registro segue no banco).
+  cotacoes
+    .filter((c) => c.ativa)
+    .sort((a, b) => b.dataCotacao.localeCompare(a.dataCotacao))
+    .forEach((c) => porFornecedor.set(c.fornecedorId, [...(porFornecedor.get(c.fornecedorId) ?? []), c]));
+  const atuais: CotacaoFornecedor[] = [];
+  const anteriores = new Map<string, CotacaoFornecedor[]>();
+  porFornecedor.forEach((lista, fid) => {
+    const atual = lista[0];
+    atuais.push(atual);
+    anteriores.set(fid, lista.filter((c) => c !== atual));
+  });
+  const [abertos, setAbertos] = useState<Set<string>>(new Set());
+  const alternarHistorico = (fid: string) =>
+    setAbertos((a) => { const n = new Set(a); if (n.has(fid)) n.delete(fid); else n.add(fid); return n; });
+
+  const vigentes = atuais.filter((c) => c.ativa && !cotacaoVencida(c));
   const menor = vigentes.length ? Math.min(...vigentes.map((c) => c.precoUnitario)) : null;
   // Ativas primeiro, e entre elas a mais barata no topo: é a ordem em que se decide.
-  const ordenadas = [...cotacoes].sort(
+  const ordenadas = [...atuais].sort(
     (a, b) => Number(b.ativa && !cotacaoVencida(b)) - Number(a.ativa && !cotacaoVencida(a)) || a.precoUnitario - b.precoUnitario
   );
 
@@ -134,9 +154,9 @@ export default function MapaCotacoes({
       <div className="flex h-7 items-center justify-between gap-2">
         <Titulo papel="bloco" como="h3">
           Cotações{' '}
-          {cotacoes.length > 0 && (
+          {atuais.length > 0 && (
             <span className="font-mono text-sm font-semibold text-slate-500">
-              {vigentes.length} vigente{vigentes.length === 1 ? '' : 's'} de {cotacoes.length}
+              {vigentes.length} vigente{vigentes.length === 1 ? '' : 's'} de {atuais.length}
             </span>
           )}
         </Titulo>
@@ -243,7 +263,7 @@ export default function MapaCotacoes({
         </form>
       )}
 
-      {cotacoes.length === 0 ? (
+      {atuais.length === 0 ? (
         !mostrandoForm && (
           <Typography type="body-sm" color="muted" className="rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center">
             Nenhuma cotação registrada. Uma cotação vigente vira a procedência mais firme do preço.
@@ -256,7 +276,7 @@ export default function MapaCotacoes({
             const melhorAtiva = c.ativa && !vencida && c.precoUnitario === menor;
             const diferenca = insumo.precoReferencia - c.precoUnitario;
             return (
-              <li key={c.id} className={`px-4 py-3 text-sm ${c.ativa ? '' : 'opacity-60'}`}>
+              <li key={c.id} className="px-4 py-3 text-sm">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -264,7 +284,6 @@ export default function MapaCotacoes({
                       {melhorAtiva && (
                         <Chip tom="positivo"><Star size={12} aria-hidden="true" />Menor preço</Chip>
                       )}
-                      {!c.ativa && <Chip tom="neutro">Desativada</Chip>}
                       {c.ativa && vencida && (
                         <Chip tom="atencao"><AlertTriangle size={12} aria-hidden="true" />Vencida</Chip>
                       )}
@@ -288,6 +307,45 @@ export default function MapaCotacoes({
                     )}
                   </div>
                 </div>
+
+                {(anteriores.get(c.fornecedorId)?.length ?? 0) > 0 && (() => {
+                  const antes = anteriores.get(c.fornecedorId)!;
+                  const aberto = abertos.has(c.fornecedorId);
+                  const precos = [c, ...antes].map((x) => x.precoUnitario);
+                  return (
+                    <div className="mt-2">
+                      <button
+                        type="button"
+                        onClick={() => alternarHistorico(c.fornecedorId)}
+                        aria-expanded={aberto}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900"
+                      >
+                        {aberto ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
+                        Histórico com este fornecedor · {antes.length} anterior{antes.length === 1 ? '' : 'es'} ·
+                        de {formatBRL(Math.min(...precos))} a {formatBRL(Math.max(...precos))}
+                      </button>
+                      {aberto && (
+                        <ul className="mt-1 divide-y divide-slate-100 rounded-lg border border-slate-100 bg-slate-50">
+                          {[c, ...antes].map((h, i, todas) => {
+                            const anterior = todas[i + 1];
+                            const delta = anterior ? ((h.precoUnitario - anterior.precoUnitario) / anterior.precoUnitario) * 100 : null;
+                            return (
+                              <li key={h.id ?? `${h.dataCotacao}-${i}`} className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs">
+                                <span className="font-mono text-slate-500">{formatarDataBR(h.dataCotacao)}{i === 0 && ' · atual'}</span>
+                                <span className="flex items-center gap-2">
+                                  {delta !== null && Math.abs(delta) >= 0.05 && (
+                                    <span className="font-mono text-slate-500">{delta > 0 ? '+' : '−'}{Math.abs(delta).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</span>
+                                  )}
+                                  <span className="font-mono font-semibold text-slate-900">{formatBRL(h.precoUnitario)}</span>
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {c.ativa && (
                   <div className="mt-2 flex items-center justify-end gap-1">
