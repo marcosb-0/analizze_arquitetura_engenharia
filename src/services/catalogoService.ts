@@ -553,12 +553,14 @@ export const catalogoService = {
     return { insumos, cotacoes: linhas.map((c) => ({ ...cotacaoFromRow(c), insumoId: c.catalogo_id })) };
   },
 
-  /** Cotação ativa mais recente de um fornecedor, por insumo. */
-  async cotacoesDoFornecedor(fornecedorId: string): Promise<Map<string, CotacaoFornecedor>> {
-    const { data, error } = await supabase
-      .from('v_cotacoes_atuais').select('*').eq('fornecedor_id', fornecedorId).eq('ativa', true);
-    if (error) throw error;
-    return new Map((data ?? []).map((c) => [c.catalogo_id, cotacaoFromRow(c)]));
+  /** Cotações ativas de um fornecedor por insumo, da mais recente para a mais antiga. */
+  async cotacoesDoFornecedor(fornecedorId: string): Promise<Map<string, CotacaoFornecedor[]>> {
+    const linhas = await buscarTudo((de, ate) =>
+      supabase.from('cotacoes_fornecedores').select('*').eq('fornecedor_id', fornecedorId).eq('ativa', true)
+        .order('data_cotacao', { ascending: false }).order('created_at', { ascending: false }).order('id').range(de, ate));
+    const m = new Map<string, CotacaoFornecedor[]>();
+    for (const c of linhas) m.set(c.catalogo_id, [...(m.get(c.catalogo_id) ?? []), cotacaoFromRow(c)]);
+    return m;
   },
 
   async vincularFornecedor(insumoId: string, fornecedorId: string): Promise<void> {

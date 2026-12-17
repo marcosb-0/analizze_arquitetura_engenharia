@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Check, Link2, Pencil, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Link2, Pencil, Search, X } from 'lucide-react';
 import { CotacaoFornecedor } from '../../types';
 import { cotacaoVencida, formatBRL } from '../../lib/preco';
+import { formatarDataBR } from '../../lib/data';
 import { hojeISO } from '../../lib/data';
 import { lerDecimal } from '../../lib/validacao';
 import { catalogoService } from '../../services/catalogoService';
 import { mensagemDeErro } from '../../lib/erros';
 import { useFeedback } from '../FeedbackContext';
+import { normalizaBusca } from '../../lib/preco';
 import { Button, Chip, IconButton, Input, Typography } from '../ui';
 import BuscaInsumo from './BuscaInsumo';
 
@@ -23,7 +25,9 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
   const { toast } = useFeedback();
   const [itens, setItens] = useState<{ id: string; descricao: string; unidade: string }[]>([]);
   const [buscando, setBuscando] = useState(false);
-  const [cotacoes, setCotacoes] = useState<Map<string, CotacaoFornecedor>>(new Map());
+  const [filtro, setFiltro] = useState('');
+  const [cotacoes, setCotacoes] = useState<Map<string, CotacaoFornecedor[]>>(new Map())
+  const [abertos, setAbertos] = useState<Set<string>>(new Set());
   const [editando, setEditando] = useState<string | null>(null);
   const [preco, setPreco] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -63,15 +67,18 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
       fornecedorId,
       precoUnitario: valor,
       dataCotacao: hojeISO(),
-      validadeDias: cotacoes.get(insumoId)?.validadeDias ?? 30,
+      validadeDias: cotacoes.get(insumoId)?.[0]?.validadeDias ?? 30,
       ativa: true,
     });
     setSalvando(false);
     if (!criada) return;
-    setCotacoes((m) => new Map(m).set(insumoId, criada));
+    setCotacoes((m) => new Map(m).set(insumoId, [criada, ...(m.get(insumoId) ?? [])]));
     setEditando(null);
     toast.success('Preço registrado.');
   };
+
+  const alternar = (id: string) =>
+    setAbertos((a) => { const n = new Set(a); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const desvincular = async (insumoId: string) => {
     try {
@@ -101,17 +108,20 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
           autoFocus
         />
       )}
+      {itens.length > 6 && (
+        <Input type="text" value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Filtrar insumos deste fornecedor…" aria-label="Filtrar insumos deste fornecedor" icone={<Search size={14} aria-hidden="true" />} />
+      )}
       {itens.length > 0 && (
-        <ul className="divide-y divide-slate-100">
-          {itens.map((i) => (
+        <ul className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto">
+          {itens.filter((i) => !filtro.trim() || normalizaBusca(i.descricao).includes(normalizaBusca(filtro))).map((i) => (
             <li key={i.id} className="space-y-1.5 py-1.5 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <span className="truncate text-slate-800" title={i.descricao}>{i.descricao} <span className="text-slate-500">({i.unidade})</span></span>
                 <span className="flex shrink-0 items-center gap-2">
                   {cotacoes.has(i.id) ? (
                     <>
-                      <span className="font-mono text-slate-900">{formatBRL(cotacoes.get(i.id)!.precoUnitario)}</span>
-                      {cotacaoVencida(cotacoes.get(i.id)!) && <Chip tom="atencao">Vencida</Chip>}
+                      <span className="font-mono text-slate-900">{formatBRL(cotacoes.get(i.id)![0].precoUnitario)}</span>
+                      {cotacaoVencida(cotacoes.get(i.id)![0]) && <Chip tom="atencao">Vencida</Chip>}
                     </>
                   ) : (
                     <Chip tom="atencao">Sem preço</Chip>
@@ -129,6 +139,43 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
                   </IconButton>
                 </span>
               </div>
+              {(cotacoes.get(i.id)?.length ?? 0) > 1 && (() => {
+                const lista = cotacoes.get(i.id)!;
+                const precos = lista.map((x) => x.precoUnitario);
+                const aberto = abertos.has(i.id);
+                return (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => alternar(i.id)}
+                      aria-expanded={aberto}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900"
+                    >
+                      {aberto ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
+                      Histórico · {lista.length} cotações · de {formatBRL(Math.min(...precos))} a {formatBRL(Math.max(...precos))}
+                    </button>
+                    {aberto && (
+                      <ul className="mt-1 divide-y divide-slate-100 rounded-lg border border-slate-100 bg-slate-50">
+                        {lista.map((h, k) => {
+                          const anterior = lista[k + 1];
+                          const delta = anterior ? ((h.precoUnitario - anterior.precoUnitario) / anterior.precoUnitario) * 100 : null;
+                          return (
+                            <li key={h.id ?? `${h.dataCotacao}-${k}`} className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs">
+                              <span className="font-mono text-slate-500">{formatarDataBR(h.dataCotacao)}{k === 0 && ' · atual'}</span>
+                              <span className="flex items-center gap-2">
+                                {delta !== null && Math.abs(delta) >= 0.05 && (
+                                  <span className="font-mono text-slate-500">{delta > 0 ? '+' : '−'}{Math.abs(delta).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</span>
+                                )}
+                                <span className="font-mono font-semibold text-slate-900">{formatBRL(h.precoUnitario)}</span>
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })()}
               {editando === i.id && (
                 <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); salvarPreco(i.id); }}>
                   <Input

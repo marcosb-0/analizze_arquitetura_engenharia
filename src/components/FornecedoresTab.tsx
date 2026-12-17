@@ -21,7 +21,6 @@ import {
   CompraFornecedor,
   CategoriaFornecedor,
   ContaFinanceira,
-  InsumoCatalogo,
   CotacaoFornecedor,
   TipoPessoa
 } from '../types';
@@ -64,7 +63,6 @@ interface FornecedoresTabProps {
   contas: ContaFinanceira[];
   /** A compra vira lançamento no razão, então carrega a dimensão obrigatória dele. */
   centrosCusto: CentroCusto[];
-  catalogo: InsumoCatalogo[];
   onAddCotacao: (insumoId: string, quote: CotacaoFornecedor) => Promise<CotacaoFornecedor | null>;
   onAddFornecedor: (forn: Fornecedor) => Promise<Fornecedor | null>;
   onUpdateFornecedor: (forn: Fornecedor) => Promise<Fornecedor | null>;
@@ -79,7 +77,6 @@ function FornecedoresTab({
   loading,
   contas,
   centrosCusto,
-  catalogo,
   onAddCotacao,
   onAddFornecedor,
   onUpdateFornecedor,
@@ -114,6 +111,7 @@ function FornecedoresTab({
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Modals
+  const [abaFicha, setAbaFicha] = useState<'dados' | 'insumos'>('dados');
   const [vista, setVista] = useState<'agenda' | 'comparativo'>('agenda');
   const [showAddModal, setShowAddModal] = useState(false);
   // Non-null = the modal is editing this fornecedor instead of creating a new one.
@@ -184,17 +182,6 @@ function FornecedoresTab({
     lista.visiveis.find((f) => f.id === selectedId) ?? lista.visiveis[0] ?? null;
 
   const inativosCount = fornecedores.filter((f) => !f.ativo).length;
-
-  // Catálogo entries this supplier is the default for, or has quoted — the
-  // closest thing to "o que ele fornece" that the system already knows.
-  const insumosVinculados = useMemo(() => {
-    if (!selectedFornecedor) return [];
-    return catalogo.filter(
-      (item) =>
-        item.fornecedorPadraoId === selectedFornecedor.id ||
-        item.cotacoesFornecedores?.some((c) => c.fornecedorId === selectedFornecedor.id)
-    );
-  }, [catalogo, selectedFornecedor]);
 
   const copyToClipboard = async (value: string, label: string) => {
     try {
@@ -648,6 +635,28 @@ function FornecedoresTab({
               </div>
             </Card>
 
+            <Abas
+              secundaria
+              abas={[{ id: 'dados', rotulo: 'Dados' }, { id: 'insumos', rotulo: 'Insumos e preços' }]}
+              ativa={abaFicha}
+              onTrocar={setAbaFicha}
+              rotulo="Seções da ficha do fornecedor"
+              prefixo="ficha-fornecedor"
+            />
+
+            {abaFicha === 'insumos' && (
+              <Card>
+                <CardHeader className="mb-3" title="Insumos e preços" />
+                {forn.fornece.length > 0 && (
+                  <div className="mb-3 flex flex-wrap gap-1.5">
+                    {forn.fornece.map((tag, i) => <Chip key={i} tom="neutro">{tag}</Chip>)}
+                  </div>
+                )}
+                <InsumosDoFornecedor key={forn.id} fornecedorId={forn.id} onAddCotacao={onAddCotacao} />
+              </Card>
+            )}
+
+            {abaFicha === 'dados' && (<>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Contato — o motivo de a aba existir. Todo canal é acionável. */}
               <Card>
@@ -698,52 +707,6 @@ function FornecedoresTab({
                     </dd>
                   </div>
                 </dl>
-              </Card>
-
-              {/* O que fornece */}
-              <Card>
-                <CardHeader className="mb-3" title="O que fornece" />
-                <div className="mb-3"><InsumosDoFornecedor key={forn.id} fornecedorId={forn.id} onAddCotacao={onAddCotacao} /></div>
-                {forn.fornece.length === 0 && insumosVinculados.length === 0 ? (
-                  <Typography type="body-sm" color="muted">
-                    Nada informado ainda. Vincule insumos do catálogo ou edite o fornecedor e adicione tags como "areia" ou "locação de andaimes" para encontrá-lo pela busca.
-                  </Typography>
-                ) : (
-                  <div className="space-y-3">
-                    {forn.fornece.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {forn.fornece.map((tag, i) => (
-                          <Chip key={i} tom="neutro">{tag}</Chip>
-                        ))}
-                      </div>
-                    )}
-                    {insumosVinculados.length > 0 && (
-                      <div>
-                        <Typography type="body-xs" weight="medium" color="muted" className="mb-1">
-                          No catálogo ({insumosVinculados.length})
-                        </Typography>
-                        <ul className="divide-y divide-slate-100">
-                          {insumosVinculados.slice(0, 8).map((item) => {
-                            const cotacao = item.cotacoesFornecedores?.find((c) => c.fornecedorId === forn.id);
-                            return (
-                              <li key={item.id} className="py-1.5 flex items-baseline justify-between gap-3 text-sm">
-                                <span className="truncate text-slate-800" title={item.descricao}>{item.descricao}</span>
-                                {cotacao && (
-                                  <span className="font-mono text-slate-500 shrink-0">
-                                    {formatBRL(cotacao.precoUnitario)}/{item.unidade}
-                                  </span>
-                                )}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                        {insumosVinculados.length > 8 && (
-                          <Typography type="body-xs" color="muted" className="mt-1">e mais {insumosVinculados.length - 8}</Typography>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
               </Card>
 
               <Card>
@@ -828,6 +791,7 @@ function FornecedoresTab({
                 </Card>
               );
             })()}
+            </>)}
 
           </article>
           );
