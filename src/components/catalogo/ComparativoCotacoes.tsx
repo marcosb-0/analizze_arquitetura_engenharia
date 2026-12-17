@@ -3,11 +3,11 @@ import { Search, Star } from 'lucide-react';
 import { CotacaoFornecedor, Fornecedor } from '../../types';
 import { catalogoService } from '../../services/catalogoService';
 import { cotacaoVencida, formatBRL, normalizaBusca } from '../../lib/preco';
-import { menorPrecoVigente } from '../../lib/catalogo/comparativo';
+import { menorPrecoVigente, variacaoPercentual } from '../../lib/catalogo/comparativo';
 import { mensagemDeErro } from '../../lib/erros';
 import { useFeedback } from '../FeedbackContext';
 import Spinner from '../Spinner';
-import { Card, Input, TableWrap, Td, Th, Typography } from '../ui';
+import { Card, FOCO, Input, TableWrap, Td, Th, Typography } from '../ui';
 
 /**
  * Insumos nas linhas, fornecedores nas colunas: o mesmo item lado a lado.
@@ -15,7 +15,13 @@ import { Card, Input, TableWrap, Td, Th, Typography } from '../ui';
  * alguma coisa. O menor preço VIGENTE de cada linha vai em verde; cotação
  * vencida aparece apagada e não concorre.
  */
-export default function ComparativoCotacoes({ fornecedores }: { fornecedores: Fornecedor[] }) {
+interface Props {
+  fornecedores: Fornecedor[];
+  /** Leva à ficha do fornecedor, na aba de insumos e preços. */
+  onAbrirFornecedor: (fornecedorId: string) => void;
+}
+
+export default function ComparativoCotacoes({ fornecedores, onAbrirFornecedor }: Props) {
   const { toast } = useFeedback();
   const [dados, setDados] = useState<Awaited<ReturnType<typeof catalogoService.cotacoesParaComparativo>> | null>(null);
   const [busca, setBusca] = useState('');
@@ -46,7 +52,10 @@ export default function ComparativoCotacoes({ fornecedores }: { fornecedores: Fo
         .sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR'))
         .map((i) => {
           const cotacoes = porInsumo.get(i.id)!;
-          return { insumo: i, cotacoes, menor: menorPrecoVigente([...cotacoes.values()]) };
+          const lista = [...cotacoes.values()];
+          // Só há "menor" quando há com quem comparar: a única cotação é sempre a menor.
+          const concorrentes = lista.filter((c) => !cotacaoVencida(c)).length;
+          return { insumo: i, cotacoes, menor: concorrentes >= 2 ? menorPrecoVigente(lista) : null };
         }),
     };
   }, [dados, fornecedores, busca]);
@@ -54,9 +63,9 @@ export default function ComparativoCotacoes({ fornecedores }: { fornecedores: Fo
   if (!dados) return <div className="flex justify-center py-16"><Spinner size={20} /></div>;
 
   return (
-    <Card semPadding className="col-span-full overflow-hidden">
+    <Card semPadding className="col-span-full max-w-5xl overflow-hidden">
       <div className="space-y-2 p-4">
-        <Input type="text" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar insumo…" aria-label="Buscar insumo no comparativo" icone={<Search size={14} aria-hidden="true" />} />
+        <Input className="max-w-sm" type="text" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar insumo…" aria-label="Buscar insumo no comparativo" icone={<Search size={14} aria-hidden="true" />} />
         <Typography type="body-xs" color="muted">
           Menor preço vigente em verde · cotação vencida em cinza e fora da comparação · "—" = não cotou.
         </Typography>
@@ -71,8 +80,8 @@ export default function ComparativoCotacoes({ fornecedores }: { fornecedores: Fo
         <TableWrap>
           <thead>
             <tr>
-              <Th fixa className="min-w-56">Insumo</Th>
-              {colunas.map((f) => <Th key={f.id} align="right">{f.empresa}</Th>)}
+              <Th fixa className="w-72 min-w-56">Insumo</Th>
+              {colunas.map((f) => <Th key={f.id} align="right" className="min-w-40">{f.empresa}</Th>)}
             </tr>
           </thead>
           <tbody>
@@ -87,13 +96,22 @@ export default function ComparativoCotacoes({ fornecedores }: { fornecedores: Fo
                   if (!c) return <Td key={f.id} align="right" className="text-slate-500">—</Td>;
                   const vencida = cotacaoVencida(c);
                   const melhor = !vencida && menor !== null && c.precoUnitario === menor;
+                  const dif = menor !== null && !vencida && c.precoUnitario > menor ? variacaoPercentual(c.precoUnitario, menor) : null;
                   return (
                     <Td key={f.id} align="right" mono className={melhor ? 'font-semibold text-emerald-700' : vencida ? 'text-slate-500' : 'text-slate-900'}>
-                      <span className="inline-flex items-center gap-1">
-                        {melhor && <Star size={12} aria-label="Menor preço" />}
-                        {formatBRL(c.precoUnitario)}
-                      </span>
-                      {vencida && <span className="block text-xs">vencida</span>}
+                      <button
+                        type="button"
+                        onClick={() => onAbrirFornecedor(f.id)}
+                        title={`Abrir ${f.empresa}: histórico e novo preço`}
+                        className={`inline-flex flex-col items-end rounded-lg px-1 hover:bg-slate-100 ${FOCO}`}
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          {melhor && <Star size={12} aria-label="Menor preço" />}
+                          {formatBRL(c.precoUnitario)}
+                        </span>
+                        {dif !== null && <span className="text-xs font-normal text-slate-500">+{dif.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</span>}
+                        {vencida && <span className="text-xs font-normal">vencida</span>}
+                      </button>
                     </Td>
                   );
                 })}

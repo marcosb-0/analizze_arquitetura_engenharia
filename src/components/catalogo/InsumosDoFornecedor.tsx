@@ -7,6 +7,7 @@ import { hojeISO } from '../../lib/data';
 import { lerDecimal } from '../../lib/validacao';
 import { catalogoService } from '../../services/catalogoService';
 import { mensagemDeErro } from '../../lib/erros';
+import { saltoSuspeito } from '../../lib/catalogo/comparativo';
 import { useFeedback } from '../FeedbackContext';
 import { normalizaBusca } from '../../lib/preco';
 import { Button, Chip, IconButton, Input, Typography } from '../ui';
@@ -22,7 +23,7 @@ interface Props {
 }
 
 export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Props) {
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const [itens, setItens] = useState<{ id: string; descricao: string; unidade: string }[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [filtro, setFiltro] = useState('');
@@ -31,6 +32,8 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
   const [editando, setEditando] = useState<string | null>(null);
   const [preco, setPreco] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [lote, setLote] = useState(false);
+  const [precosLote, setPrecosLote] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let vivo = true;
@@ -56,13 +59,7 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
 
   // Cotação é insert-only: "editar o preço" registra uma cotação nova, e o
   // histórico da anterior fica preservado.
-  const salvarPreco = async (insumoId: string) => {
-    const valor = lerDecimal(preco);
-    if (Number.isNaN(valor) || valor <= 0) {
-      toast.error('Preço inválido.', 'Informe um valor maior que zero — ex.: 12,50.');
-      return;
-    }
-    setSalvando(true);
+  const gravar = async (insumoId: string, valor: number) => {
     const criada = await onAddCotacao(insumoId, {
       fornecedorId,
       precoUnitario: valor,
@@ -70,11 +67,67 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
       validadeDias: cotacoes.get(insumoId)?.[0]?.validadeDias ?? 30,
       ativa: true,
     });
-    setSalvando(false);
-    if (!criada) return;
+    if (!criada) return false;
     setCotacoes((m) => new Map(m).set(insumoId, [criada, ...(m.get(insumoId) ?? [])]));
-    setEditando(null);
-    toast.success('Preço registrado.');
+    return true;
+  };
+
+  const atual = (id: string) => cotacoes.get(id)?.[0]?.precoUnitario;
+  const nomeDe = (id: string) => itens.find((i) => i.id === id)?.descricao ?? '';
+
+  const salvarPreco = async (insumoId: string) => {
+    const valor = lerDecimal(preco);
+    if (Number.isNaN(valor) || valor <= 0) {
+      toast.error('Preço inválido.', 'Informe um valor maior que zero — ex.: 12,50.');
+      return;
+    }
+    const executar = async () => {
+      setSalvando(true);
+      const ok = await gravar(insumoId, valor);
+      setSalvando(false);
+      if (ok) { setEditando(null); toast.success('Preço registrado.'); }
+    };
+    if (saltoSuspeito(valor, atual(insumoId))) {
+      confirm({
+        title: 'Conferir o preço',
+        message: `${formatBRL(valor)} é muito diferente dos ${formatBRL(atual(insumoId)!)} da última cotação. Confirmar mesmo assim?`,
+        tone: 'normal',
+        confirmLabel: 'Registrar',
+        onConfirm: executar,
+      });
+      return;
+    }
+    await executar();
+  };
+
+  const preenchidos = Object.entries(precosLote).filter(([, v]) => v.trim() !== '');
+  const salvarLote = async () => {
+    const lista = preenchidos.map(([id, v]) => ({ id, valor: lerDecimal(v) }));
+    const ruim = lista.find((x) => Number.isNaN(x.valor) || x.valor <= 0);
+    if (ruim) {
+      toast.error('Preço inválido.', `Confira o valor de "${nomeDe(ruim.id)}" — use um número maior que zero, ex.: 12,50.`);
+      return;
+    }
+    const executar = async () => {
+      setSalvando(true);
+      let gravados = 0;
+      for (const x of lista) if (await gravar(x.id, x.valor)) gravados++;
+      setSalvando(false);
+      if (gravados === lista.length) { setLote(false); setPrecosLote({}); }
+      toast.success(`${gravados} preço${gravados === 1 ? '' : 's'} registrado${gravados === 1 ? '' : 's'}.`);
+    };
+    const saltos = lista.filter((x) => saltoSuspeito(x.valor, atual(x.id)));
+    if (saltos.length > 0) {
+      confirm({
+        title: 'Conferir os preços',
+        message: `${saltos.length === 1 ? `"${nomeDe(saltos[0].id)}" mudou` : `${saltos.length} itens mudaram`} mais de 50% em relação à última cotação. Confirmar mesmo assim?`,
+        tone: 'normal',
+        confirmLabel: 'Registrar todos',
+        onConfirm: executar,
+      });
+      return;
+    }
+    await executar();
   };
 
   const alternar = (id: string) =>
@@ -93,10 +146,18 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <Typography type="body-xs" weight="medium" color="muted">Vinculados ao catálogo ({itens.length})</Typography>
-        <Button variante="fantasma" tamanho="sm" onClick={() => setBuscando((v) => !v)}>
-          {buscando ? <X size={14} /> : <Link2 size={14} />}
-          <span>{buscando ? 'Fechar' : 'Vincular insumo'}</span>
-        </Button>
+        <div className="flex items-center gap-1">
+          {itens.length > 1 && (
+            <Button variante="fantasma" tamanho="sm" onClick={() => { setLote((v) => !v); setPrecosLote({}); setEditando(null); }}>
+              {lote ? <X size={14} /> : <Pencil size={14} />}
+              <span>{lote ? 'Cancelar lote' : 'Cotar vários'}</span>
+            </Button>
+          )}
+          <Button variante="fantasma" tamanho="sm" onClick={() => setBuscando((v) => !v)}>
+            {buscando ? <X size={14} /> : <Link2 size={14} />}
+            <span>{buscando ? 'Fechar' : 'Vincular insumo'}</span>
+          </Button>
+        </div>
       </div>
       {buscando && (
         <BuscaInsumo
@@ -126,17 +187,35 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
                   ) : (
                     <Chip tom="atencao">Sem preço</Chip>
                   )}
-                  <IconButton
-                    rotulo={cotacoes.has(i.id) ? 'Atualizar preço' : 'Informar preço'}
-                    tamanho="sm"
-                    tom="acao"
-                    onClick={() => { setEditando(i.id); setPreco(''); }}
-                  >
-                    <Pencil size={12} />
-                  </IconButton>
-                  <IconButton rotulo="Desvincular insumo" tamanho="sm" tom="perigo" onClick={() => desvincular(i.id)}>
-                    <X size={12} />
-                  </IconButton>
+                  {lote ? (
+                    <Input
+                      aria-label={`Novo preço de ${i.descricao} por ${i.unidade}`}
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="novo preço"
+                      value={precosLote[i.id] ?? ''}
+                      onChange={(e) => setPrecosLote((p) => ({ ...p, [i.id]: e.target.value }))}
+                      icone={<span className="text-xs">R$</span>}
+                      mono
+                      largura="dinheiro"
+                    />
+                  ) : (
+                    <IconButton
+                      rotulo={cotacoes.has(i.id) ? 'Atualizar preço' : 'Informar preço'}
+                      tamanho="sm"
+                      tom="acao"
+                      onClick={() => { setEditando(i.id); setPreco(''); }}
+                    >
+                      <Pencil size={12} />
+                    </IconButton>
+                  )}
+                  {/* Com cotação ativa o vínculo não sai: removê-lo deixaria o preço no
+                      comparativo sem o insumo na ficha do fornecedor. */}
+                  {!cotacoes.has(i.id) && !lote && (
+                    <IconButton rotulo="Desvincular insumo" tamanho="sm" tom="perigo" onClick={() => desvincular(i.id)}>
+                      <X size={12} />
+                    </IconButton>
+                  )}
                 </span>
               </div>
               {(cotacoes.get(i.id)?.length ?? 0) > 1 && (() => {
@@ -199,6 +278,14 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
             </li>
           ))}
         </ul>
+      )}
+      {lote && (
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <Typography type="body-xs" color="muted">Preencha só os itens que mudaram; os vazios ficam como estão.</Typography>
+          <Button tamanho="sm" onClick={salvarLote} carregando={salvando} disabled={salvando || preenchidos.length === 0}>
+            <Check size={14} /><span>Salvar {preenchidos.length > 0 ? `${preenchidos.length} preço${preenchidos.length === 1 ? '' : 's'}` : 'preços'}</span>
+          </Button>
+        </div>
       )}
     </div>
   );

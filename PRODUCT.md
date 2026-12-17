@@ -66,6 +66,12 @@ tamanho e no custo de uma construtora só.
   aceito pelo link, aplica as mudanças. Compra segue pedido (com mapa de
   concorrência) → recebimento → lançamento. Contrato avulso foi
   removido de propósito; contrato só nasce de proposta aceita.
+- **O insumo do catálogo é o único dono do preço.** Fornecedor se vincula ao
+  insumo (cotar já vincula); a cotação é insert-only — cada preço novo é uma
+  cotação nova e a anterior vira histórico daquele fornecedor, mostrado na
+  ficha dele (aba Fornecedores › Insumos e preços), não no mapa do insumo. O
+  mapa do insumo e a sub-aba "Comparar preços" (insumos × fornecedores) usam só
+  a cotação atual; vencida e desativada não concorrem a menor preço.
 - Todo o domínio, a UI e o banco falam português brasileiro (nomes de tabela,
   código e copy). Terminologia fixa: obra/projeto, etapa, medição, insumo,
   composição, EAP, BDI, `valor_orcado` é preço de **venda**.
@@ -83,6 +89,10 @@ tamanho e no custo de uma construtora só.
 - A visão da empresa em Indicadores é uma leitura administrativa dos registros existentes.
   Seu painel de fatos recentes não é um livro de eventos imutável; uma trilha
   histórica transversal exigirá persistência própria no banco.
+- Descrição de insumo segue um padrão único de escrita (primeira letra
+  maiúscula, siglas e algarismos romanos preservados; texto todo em maiúsculas
+  vira frase) aplicado na gravação, e o cadastro avisa nomes parecidos
+  (por palavras, não só por trecho) antes de criar um insumo repetido.
 - Portão de qualidade: `npm run verify` (strict + ESLint + testes + CI),
   incluindo `estilo.test.ts` (contraste, escala, a11y e tokens).
 - Cadastro novo nasce inativo com fila de aprovação (desenho do 4b ainda é

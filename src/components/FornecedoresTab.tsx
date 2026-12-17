@@ -404,7 +404,7 @@ function FornecedoresTab({
         rotulo="Seções de fornecedores"
         prefixo="fornecedores"
       />
-      {vista === 'comparativo' && <ComparativoCotacoes fornecedores={fornecedores} />}
+      {vista === 'comparativo' && <ComparativoCotacoes fornecedores={fornecedores} onAbrirFornecedor={(id) => { setSelectedId(id); setAbaFicha('insumos'); setVista('agenda'); }} />}
       {vista === 'agenda' && (<>
       {/* Left list block */}
       <Card semPadding id="fornecedores-list-col" className={`lg:col-span-1 flex flex-col overflow-hidden ${COLUNA_ANCORADA}`}>

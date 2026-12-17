@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { menorPrecoVigente } from './comparativo';
+import { menorPrecoVigente, saltoSuspeito, variacaoPercentual } from './comparativo';
 
 const cot = (preco: number, data: string, validadeDias = 30, ativa = true) =>
   ({ fornecedorId: 'f', precoUnitario: preco, dataCotacao: data, validadeDias, ativa });
@@ -11,5 +11,17 @@ describe('menorPrecoVigente', () => {
   });
   it('sem vigente devolve null', () => {
     expect(menorPrecoVigente([cot(5, '2026-01-01')], hoje)).toBeNull();
+  });
+});
+
+describe('saltoSuspeito e variação', () => {
+  it('avisa quando o preço muda mais de 50% e nunca sem preço anterior', () => {
+    expect(saltoSuspeito(1600, 160)).toBe(true);
+    expect(saltoSuspeito(70, 160)).toBe(true);
+    expect(saltoSuspeito(170, 160)).toBe(false);
+    expect(saltoSuspeito(170, undefined)).toBe(false);
+  });
+  it('calcula a variação sobre a base', () => {
+    expect(variacaoPercentual(108, 100)).toBeCloseTo(8);
   });
 });
