@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { direitoPorFaltas, periodosDeFerias } from './ferias';
+import { controleDeFerias, direitoPorFaltas, periodosDeFerias } from './ferias';
 
 describe('férias', () => {
   it('art. 130: faixas de faltas', () => {
@@ -26,5 +26,15 @@ describe('férias', () => {
     const p = periodosDeFerias({ admissao: '2024-02-29', hoje: '2025-03-05', faltas: [], ferias: [] });
     expect(p[0].aquisitivoFim).toBe('2025-02-27');
     expect(p[1].aquisitivoInicio).toBe('2025-02-28');
+  });
+});
+
+describe('controleDeFerias', () => {
+  it('só CLT entra; não informado nunca vira CLT', () => {
+    expect(controleDeFerias('CLT')).toBe('clt');
+    expect(controleDeFerias('Não informado')).toBe('nao-classificado');
+    expect(controleDeFerias(undefined)).toBe('nao-classificado');
+    expect(controleDeFerias('PJ')).toBe('fora-do-controle');
+    expect(controleDeFerias('Estagiário')).toBe('fora-do-controle');
   });
 });

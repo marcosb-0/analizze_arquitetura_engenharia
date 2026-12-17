@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { Acesso } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
+import { useFuncionariosDados } from '../../contexts/DadosContext';
+import { useAlocacoes } from '../../hooks/useAlocacoes';
+import { situacaoTemporal } from '../../lib/alocacao';
+import { formatarDataBR, hojeISO } from '../../lib/data';
 import ModalMembroEquipe from './ModalMembroEquipe';
 import type { DadosDaObra } from './useDadosDaObra';
 import { Avatar, Button, Card, Chip, GRADE_PAINEIS, IconButton, SECAO_ESPACO, Secao, Titulo, Typography } from '../ui';
@@ -22,6 +27,16 @@ export default function AbaEquipe({
 }: Props) {
   const { encarregados, equipe, perfisDisponiveis } = dados;
   const [concedendo, setConcedendo] = useState(false);
+  // Equipe ALOCADA é um registro próprio (Equipe › Alocação). Não sai do cronograma nem do acesso ao
+  // app: os três são independentes. O campo não lê a tabela, então nem busca.
+  const { role } = useAuth();
+  const { funcionarios } = useFuncionariosDados();
+  const leAlocacao = role === 'admin' || role === 'gestao' || role === 'financeiro';
+  const { alocacoes, loading: carregandoAlocacoes } = useAlocacoes(leAlocacao);
+  const hoje = hojeISO();
+  const daObra = alocacoes
+    .filter((a) => a.projetoId === projetoId && situacaoTemporal(a, hoje) !== 'Anterior')
+    .sort((a, b) => a.dataInicio.localeCompare(b.dataInicio));
 
   return (
     /* Os dois blocos eram `<h4>` de 14px em CAIXA ALTA (a forma que o app
@@ -29,9 +44,41 @@ export default function AbaEquipe({
        segundo. Viraram duas `<Secao>`: mesmo título, mesmo divisor e o mesmo
        ritmo de 32px do resto das telas. */
     <div id="tab-pane-equipe" className={`${SECAO_ESPACO} text-left`}>
+      {leAlocacao && (
+        <Secao
+          titulo="Equipe alocada"
+          descricao="Quem está registrado como trabalhando nesta obra, hoje ou em período futuro. Cadastro em Equipe › Alocação."
+        >
+          {carregandoAlocacoes ? (
+            <Typography type="body-sm" color="muted">Carregando alocações…</Typography>
+          ) : daObra.length === 0 ? (
+            <Typography type="body-sm" color="muted" className="italic">Nenhuma pessoa alocada a esta obra.</Typography>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {daObra.map((a) => {
+                const pessoa = funcionarios.find((f) => f.id === a.funcionarioId);
+                const futura = situacaoTemporal(a, hoje) === 'Futura';
+                return (
+                  <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                    <Avatar nome={pessoa?.nome ?? 'Equipe'} />
+                    <span className="flex-1 min-w-[10rem]">
+                      <span className="font-semibold text-slate-900 block">{pessoa?.nome ?? 'Colaborador'}</span>
+                      <span className="text-xs text-slate-500">
+                        {a.funcaoNaObra || pessoa?.cargo} · {a.percentual}% · {formatarDataBR(a.dataInicio)}{a.dataFim ? ` a ${formatarDataBR(a.dataFim)}` : ' em diante'}
+                      </span>
+                    </span>
+                    <Chip tom={futura ? 'informativo' : 'positivo'}>{futura ? 'Futura' : 'Atual'}</Chip>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Secao>
+      )}
+
       <Secao
-        titulo="Profissionais e terceiros no canteiro"
-        descricao="Equipe residente e encarregados das frentes de trabalho ativas."
+        titulo="Responsáveis pelas etapas"
+        descricao="Encarregados das frentes de trabalho ativas do cronograma. Não é a equipe alocada: indica quem responde por cada etapa."
       >
         {/* Um encarregado por cartão, com as frentes dele. */}
         <div className={GRADE_PAINEIS.lista}>

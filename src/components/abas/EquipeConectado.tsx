@@ -1,6 +1,7 @@
 import { lazy, useCallback, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { FileiraPilulas, Pilula } from '../ui';
+import { Abas, type AbaDef } from '../ui';
+import { useAlocacoes } from '../../hooks/useAlocacoes';
 import {
   useCargaEquipeDados,
   useCentrosCustoDados,
@@ -15,13 +16,23 @@ const CustoMaoDeObra = lazy(() => import('../equipe/CustoMaoDeObra'));
 const PresencaEquipe = lazy(() => import('../equipe/presenca/PresencaEquipe'));
 const FeriasEquipe = lazy(() => import('../equipe/FeriasEquipe'));
 const ChamadaCampo = lazy(() => import('../equipe/presenca/ChamadaCampo'));
+const AlocacaoEquipe = lazy(() => import('../equipe/alocacao/AlocacaoEquipe'));
 
-type Visao = 'pessoas' | 'custos' | 'presenca' | 'ferias';
+const VISOES = ['pessoas', 'alocacao', 'presenca', 'ferias', 'custos'] as const;
+type Visao = (typeof VISOES)[number];
 
-/** `?secao=custos` abre a visão do custo da mão de obra. */
+const ABAS: AbaDef<Visao>[] = [
+  { id: 'pessoas', rotulo: 'Pessoas' },
+  { id: 'alocacao', rotulo: 'Alocação' },
+  { id: 'presenca', rotulo: 'Presença' },
+  { id: 'ferias', rotulo: 'Férias' },
+  { id: 'custos', rotulo: 'Custos' },
+];
+
+/** `?secao=custos` abre a visão do custo da mão de obra; sem valor válido, Pessoas. */
 function visaoDaUrl(): Visao {
   const secao = new URLSearchParams(window.location.search).get('secao');
-  return secao === 'custos' || secao === 'presenca' || secao === 'ferias' ? secao : 'pessoas';
+  return VISOES.find((v) => v === secao) ?? 'pessoas';
 }
 
 /**
@@ -68,6 +79,7 @@ function EquipeEscritorio() {
    */
   const { empresa, rubricas } = useEmpresaConfigDados();
   const { role } = useAuth();
+  const alocacoes = useAlocacoes();
 
   const [visao, setVisao] = useState<Visao>(visaoDaUrl);
   /** A ficha que a visão de custo mandou abrir ao clicar num nome. */
@@ -83,14 +95,7 @@ function EquipeEscritorio() {
   }, []);
   const verCustos = useCallback(() => mudarVisao('custos'), [mudarVisao]);
   const abrirFicha = useCallback((id: string) => { setFichaInicial(id); mudarVisao('pessoas'); }, [mudarVisao]);
-  const seletor = (
-    <FileiraPilulas rotulo="Visão da equipe">
-      <Pilula ativo={visao === 'pessoas'} onClick={() => mudarVisao('pessoas')}>Pessoas</Pilula>
-      <Pilula ativo={visao === 'presenca'} onClick={() => mudarVisao('presenca')}>Presença</Pilula>
-      <Pilula ativo={visao === 'ferias'} onClick={() => mudarVisao('ferias')}>Férias</Pilula>
-      <Pilula ativo={visao === 'custos'} onClick={() => mudarVisao('custos')}>Custo da mão de obra</Pilula>
-    </FileiraPilulas>
-  );
+  const seletor = <Abas abas={ABAS} ativa={visao} onTrocar={mudarVisao} rotulo="Áreas da equipe" prefixo="equipe" />;
 
   if (visao === 'presenca') {
     return (
@@ -101,6 +106,11 @@ function EquipeEscritorio() {
         editavel={role === 'admin' || role === 'gestao'}
       />
     );
+  }
+
+  if (visao === 'alocacao') {
+    // financeiro lê as alocações (RLS) mas não escreve: a mesma fronteira de `funcionario_alocacoes`.
+    return <AlocacaoEquipe seletor={seletor} funcionarios={funcionarios} projetos={projetos} editavel={role === 'admin' || role === 'gestao'} dados={alocacoes} />;
   }
 
   if (visao === 'ferias') {
@@ -134,6 +144,8 @@ function EquipeEscritorio() {
       cronograma={etapasAtivas}
       loading={loading}
       funcionarioDocumentos={funcionarioDocumentos}
+      alocacoes={alocacoes.alocacoes}
+      onSalvarAlocacao={role === 'admin' || role === 'gestao' ? alocacoes.salvar : undefined}
       onAddFuncionario={handleAddFuncionario}
       onUpdateFuncionario={handleUpdateFuncionario}
       onUpdateStatusFuncionario={handleUpdateStatusFuncionario}

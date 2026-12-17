@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { useGruposCatalogo } from '../../hooks/useGruposCatalogo';
 import { mensagemDeErro } from '../../lib/erros';
 import { useFeedback } from '../FeedbackContext';
-import { Button, Input, Modal } from '../ui';
+import { Button, Input, Modal, ModalBody } from '../ui';
 import ListaCadastro from './ListaCadastro';
 
 interface Props {
@@ -24,7 +24,9 @@ export default function ModalGrupos({ open, onClose, onExcluido }: Props) {
       description="Juntam insumos e composições do mesmo serviço e filtram o catálogo, a proposta e a composição."
       size="md"
     >
-      <Corpo onExcluido={onExcluido} />
+      <ModalBody>
+        <Corpo onExcluido={onExcluido} />
+      </ModalBody>
     </Modal>
   );
 }

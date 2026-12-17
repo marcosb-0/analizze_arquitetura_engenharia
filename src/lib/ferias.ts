@@ -9,6 +9,18 @@
  * Datas `YYYY-MM-DD`, conta em UTC (ver lib/data: `new Date` local atrasa um dia).
  */
 
+import type { TipoVinculo } from '../types';
+
+/**
+ * Quem entra no controle de férias CLT. Só 'CLT' entra: 'Não informado' não é lido como CLT
+ * (a ficha tem de classificar) e PJ, autônomo e terceirizado não têm férias pelo art. 130.
+ * Estagiário, aprendiz, temporário e "outro" têm regras próprias que NÃO foram validadas com
+ * o responsável trabalhista — ficam fora do cálculo até decisão, e não recebem o da CLT.
+ */
+export type ControleFerias = 'clt' | 'nao-classificado' | 'fora-do-controle';
+export const controleDeFerias = (tipo?: TipoVinculo): ControleFerias =>
+  tipo === 'CLT' ? 'clt' : !tipo || tipo === 'Não informado' ? 'nao-classificado' : 'fora-do-controle';
+
 export interface PeriodoFerias {
   aquisitivoInicio: string;
   aquisitivoFim: string;

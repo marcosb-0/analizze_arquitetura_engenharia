@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, UserCheck } from 'lucide-react';
-import { CentroCusto, Funcionario, InsumoCatalogo, RegimeEncargos, TipoChavePix, TipoConta } from '../../types';
+import { CentroCusto, Funcionario, InsumoCatalogo, RegimeEncargos, TipoChavePix, TipoConta, TIPOS_VINCULO, TipoVinculo } from '../../types';
 import SeletorCentroCusto from '../financeiro/SeletorCentroCusto';
 import { catalogoService } from '../../services/catalogoService';
 import { custoColaborador, type ParametrosCusto } from '../../lib/custoHora';
@@ -28,7 +28,7 @@ const PLACEHOLDER_PIX: Record<TipoChavePix | '', string> = {
 };
 
 /** Campos da ficha que a validação nomeia, na ordem em que aparecem na tela. */
-type CampoFicha = 'nome' | 'cargo' | 'cpf' | 'maoDeObra' | 'salario' | 'encargos' | 'jornada' | 'vt' | 'va' | 'saude' | 'outros';
+type CampoFicha = 'nome' | 'cargo' | 'vinculo' | 'cpf' | 'maoDeObra' | 'salario' | 'encargos' | 'jornada' | 'vt' | 'va' | 'saude' | 'outros';
 
 /**
  * Os quatro benefícios numa lista só, com o nome do campo junto do rótulo: a
@@ -141,6 +141,7 @@ export default function FormularioColaborador({
   const [salarioBase, setSalarioBase] = useState(texto(f?.salarioBase, true));
   const [encargos, setEncargos] = useState(texto(f?.encargosPercentual));
   const [regime, setRegime] = useState<RegimeEncargos>(f?.regimeEncargos ?? 'Mensalista');
+  const [vinculo, setVinculo] = useState<TipoVinculo>(f?.tipoVinculo ?? 'Não informado');
   const [jornada, setJornada] = useState(texto(f?.jornadaMensalHoras));
   const [beneficios, setBeneficios] = useState<Record<CampoBeneficio, string>>({
     vt: texto(f?.beneficios?.valeTransporte, true),
@@ -227,6 +228,9 @@ export default function FormularioColaborador({
       !validar([
         { campo: 'nome', invalido: vazio(nome), erro: 'Informe o nome completo.' },
         { campo: 'cargo', invalido: vazio(cargo), erro: 'Informe a função ou cargo.' },
+        // Cadastro novo precisa classificar. Ficha antiga pode seguir 'Não informado' até alguém
+        // decidir: presumir CLT aqui seria exatamente o que o campo existe para evitar.
+        { campo: 'vinculo', invalido: !f && vinculo === 'Não informado', erro: 'Escolha o tipo de vínculo.' },
         { campo: 'cpf', invalido: vazio(cpf), erro: 'Informe o CPF.' },
         { campo: 'cpf', invalido: !isValidCpf(cpf), erro: 'CPF inválido — confira os dígitos.' },
         { campo: 'cpf', invalido: !!duplicado, erro: `CPF já cadastrado na ficha de ${duplicado?.nome ?? ''}.` },
@@ -269,10 +273,10 @@ export default function FormularioColaborador({
     // O cargo no catálogo é resolvido ANTES de a ficha ser gravada: sem o id, o
     // vínculo sairia vazio e a pessoa ficaria marcada como mão de obra direta
     // sem estar ligada a nada. Falhar aqui aborta o salvamento inteiro.
-    let vinculo = ehMaoDeObra ? maoDeObraId : '';
+    let catalogoId = ehMaoDeObra ? maoDeObraId : '';
     if (ehMaoDeObra && cargoModo === 'criar') {
       try {
-        vinculo = await catalogoService.cargoNoCatalogo(cargo.trim());
+        catalogoId = await catalogoService.cargoNoCatalogo(cargo.trim());
         onInsumosMudaram();
       } catch (err) {
         setSalvando(false);
@@ -286,7 +290,8 @@ export default function FormularioColaborador({
       id: f?.id ?? crypto.randomUUID(),
       nome: nome.trim(),
       cargo: cargo.trim(),
-      catalogoMaoDeObraId: vinculo || undefined,
+      catalogoMaoDeObraId: catalogoId || undefined,
+      tipoVinculo: vinculo,
       cpf: cpf.trim(),
       telefone: telefone.trim(),
       email: email.trim(),
@@ -365,6 +370,20 @@ export default function FormularioColaborador({
                 value={cargo}
                 onChange={(e) => { setCargo(e.target.value); limparErro('cargo'); }}
               />
+            )}
+          </Field>
+          <Field
+            id="add-func-vinculo"
+            label="Tipo de vínculo"
+            erro={erros.vinculo}
+            required={!f}
+            hint={vinculo === 'Não informado' ? 'Sem classificar, a pessoa fica fora do controle de férias.' : 'Define se o controle de férias da CLT se aplica.'}
+          >
+            {(props) => (
+              <Select {...props} disabled={salvando} value={vinculo} onChange={(e) => { setVinculo(e.target.value as TipoVinculo); limparErro('vinculo'); }}>
+                {TIPOS_VINCULO.filter((t) => t !== 'Não informado' || f).map((t) => <option key={t} value={t}>{t}</option>)}
+                {!f && <option value="Não informado">Selecione…</option>}
+              </Select>
             )}
           </Field>
           <datalist id="func-cargo-options">

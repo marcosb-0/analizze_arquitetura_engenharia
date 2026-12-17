@@ -124,6 +124,8 @@ type FuncionarioRow = {
    * dias de chuva duas vezes.
    */
   regime_encargos: 'Horista' | 'Mensalista';
+  /** `not null default 'Não informado'` (20261217192827). */
+  tipo_vinculo: 'Não informado' | 'CLT' | 'PJ' | 'Autônomo' | 'Terceirizado' | 'Estagiário' | 'Aprendiz' | 'Temporário' | 'Outro';
   jornada_mensal_horas: number | null;
   vale_transporte_mensal: number | null;
   vale_alimentacao_mensal: number | null;
@@ -132,6 +134,22 @@ type FuncionarioRow = {
   created_at: string;
   updated_at: string;
 }
+
+type AlocacaoRow = {
+  id: string;
+  funcionario_id: string;
+  projeto_id: string;
+  funcao_na_obra: string;
+  percentual_alocacao: number;
+  data_inicio: string;
+  data_fim: string | null;
+  situacao: 'Ativa' | 'Encerrada';
+  observacao: string | null;
+  criado_por: string;
+  alterado_por: string | null;
+  created_at: string;
+  updated_at: string;
+};
 
 type EmpresaConfigRow = {
   id: string;
@@ -1258,7 +1276,7 @@ export type Database = {
         FuncionarioRow,
         ComDefaultDoBanco<
           WithOptionalId<FuncionarioRow, 'id' | 'created_at' | 'updated_at'>,
-          'regime_encargos'
+          'regime_encargos' | 'tipo_vinculo'
         >
       >;
       // Rubricas adicionais podem ser criadas; sistema é definido pelo banco.
@@ -1525,6 +1543,14 @@ export type Database = {
       presencas: Table<
         PresencaRow,
         WithOptionalId<PresencaRow, 'id' | 'lancado_por' | 'alterado_por' | 'created_at' | 'updated_at'>
+      >;
+      // Sem DELETE (RLS): histórico. Autoria e carimbos são do banco.
+      funcionario_alocacoes: Table<
+        AlocacaoRow,
+        ComDefaultDoBanco<
+          WithOptionalId<AlocacaoRow, 'id' | 'criado_por' | 'alterado_por' | 'created_at' | 'updated_at'>,
+          'funcao_na_obra' | 'situacao'
+        >
       >;
       tarefas: Table<
         TarefaRow,

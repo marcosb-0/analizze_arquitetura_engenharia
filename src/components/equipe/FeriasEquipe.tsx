@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-react';
 import type { Funcionario } from '../../types';
 import { feriasService, type Ferias } from '../../services/feriasService';
 import { presencaService } from '../../services/presencaService';
-import { periodosDeFerias, AVISO_DIAS, type PeriodoFerias } from '../../lib/ferias';
+import { periodosDeFerias, controleDeFerias, AVISO_DIAS, type PeriodoFerias } from '../../lib/ferias';
 import { formatarDataBR, hojeISO } from '../../lib/data';
 import { somarDias } from '../../lib/presenca';
 import { mensagemDeErro } from '../../lib/erros';
@@ -37,8 +37,11 @@ export default function FeriasEquipe({ seletor, funcionarios, editavel }: {
   const [erro, setErro] = useState<string | null>(null);
   const [aberto, setAberto] = useState<Funcionario | null>(null);
 
-  const pessoas = useMemo(() => funcionarios.filter((f) => f.status === 'Ativo' && f.dataAdmissao)
+  // Só quem está classificado como CLT recebe o cálculo; os demais aparecem à parte, com o motivo.
+  const ativos = useMemo(() => funcionarios.filter((f) => f.status === 'Ativo')
     .sort((a, b) => a.nome.localeCompare(b.nome)), [funcionarios]);
+  const pessoas = useMemo(() => ativos.filter((f) => f.dataAdmissao && controleDeFerias(f.tipoVinculo) === 'clt'), [ativos]);
+  const foraDoControle = useMemo(() => ativos.filter((f) => controleDeFerias(f.tipoVinculo) !== 'clt'), [ativos]);
   const desde = useMemo(() => pessoas.map((p) => p.dataAdmissao).sort()[0] ?? hoje, [pessoas, hoje]);
 
   const recarregar = useCallback(async () => {
@@ -73,7 +76,7 @@ export default function FeriasEquipe({ seletor, funcionarios, editavel }: {
         <Kpi rotulo="Férias vencidas" valor={String(contar('Vencida'))} detalhe="Concessivo passou com saldo: pagamento em dobro (CLT art. 137)" />
         <Kpi rotulo="Vencendo" valor={String(contar('Vencendo'))} detalhe={`Concessivo acaba em até ${AVISO_DIAS} dias`} />
       </FaixaKpis>
-      <Secao titulo="Férias" descricao="Período aquisitivo de 12 meses desde a admissão; as férias têm de ser gozadas nos 12 meses seguintes. Faltas sem atestado da chamada (desde 28/10/2026) reduzem o direito.">
+      <Secao titulo="Férias" descricao="Período aquisitivo de 12 meses desde a admissão; as férias têm de ser gozadas nos 12 meses seguintes. Faltas sem atestado da chamada (desde 28/10/2026) reduzem o direito; essa classificação das faltas ainda precisa ser validada com o responsável trabalhista.">
         <TableWrap>
           <thead>
             <tr>
@@ -104,8 +107,32 @@ export default function FeriasEquipe({ seletor, funcionarios, editavel }: {
             })}
           </tbody>
         </TableWrap>
-        {!pessoas.length && <Typography type="body-sm" color="muted">Nenhum colaborador ativo com data de admissão.</Typography>}
+        {!pessoas.length && (
+          <Typography type="body-sm" color="muted">
+            {foraDoControle.length > 0
+              ? 'Nenhum colaborador classificado como CLT com data de admissão. Classifique o vínculo na ficha da pessoa.'
+              : 'Nenhum colaborador ativo com data de admissão.'}
+          </Typography>
+        )}
       </Secao>
+
+      {foraDoControle.length > 0 && (
+        <Secao
+          titulo={`Sem controle de férias · ${foraDoControle.length}`}
+          descricao="O cálculo acima é o da CLT e só vale para vínculo CLT classificado. Quem está sem classificação não é presumido CLT; os demais vínculos têm regras próprias, ainda não validadas com o responsável trabalhista."
+        >
+          <ul className="divide-y divide-slate-100 border border-slate-200 rounded-xl">
+            {foraDoControle.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                <span className="flex-1 min-w-0 truncate text-sm text-slate-800">{p.nome}</span>
+                <Chip tom={controleDeFerias(p.tipoVinculo) === 'nao-classificado' ? 'atencao' : 'neutro'}>
+                  {controleDeFerias(p.tipoVinculo) === 'nao-classificado' ? 'Vínculo não classificado' : p.tipoVinculo}
+                </Chip>
+              </li>
+            ))}
+          </ul>
+        </Secao>
+      )}
 
       {aberto && (
         <ModalFerias

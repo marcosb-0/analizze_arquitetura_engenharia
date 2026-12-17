@@ -866,6 +866,8 @@ export interface Funcionario {
    * repouso, feriado e dias de chuva duas vezes — cerca de 25% a mais.
    */
   regimeEncargos?: RegimeEncargos;
+  /** Ausente é lido como 'Não informado'. Nunca presumir CLT. */
+  tipoVinculo?: TipoVinculo;
   /**
    * O que a empresa paga além do salário. Sempre presente como objeto (mesmo
    * padrão de `dadosPagamento`); cada valor ausente é "não recebe" e soma
@@ -882,6 +884,30 @@ export interface Beneficios {
 }
 
 export type RegimeEncargos = 'Horista' | 'Mensalista';
+
+/**
+ * Natureza do vínculo (20261217192827). Independe de `RegimeEncargos`: mensalista e
+ * horista são formas de calcular encargo, não tipos de vínculo. 'Não informado' é o
+ * estado dos cadastros antigos e NUNCA deve ser lido como CLT.
+ */
+export const TIPOS_VINCULO = ['Não informado', 'CLT', 'PJ', 'Autônomo', 'Terceirizado', 'Estagiário', 'Aprendiz', 'Temporário', 'Outro'] as const;
+export type TipoVinculo = (typeof TIPOS_VINCULO)[number];
+
+/** Alocação de uma pessoa numa obra: período + percentual de dedicação. Não é acesso ao app. */
+export interface AlocacaoObra {
+  id: string;
+  funcionarioId: string;
+  projetoId: string;
+  funcaoNaObra: string;
+  /** 0 < % <= 100. */
+  percentual: number;
+  /** `YYYY-MM-DD`. */
+  dataInicio: string;
+  /** Vazio = sem data de término prevista. */
+  dataFim?: string;
+  situacao: 'Ativa' | 'Encerrada';
+  observacao?: string;
+}
 /**
  * A letra do grupo. A–D são a estrutura SINAPI; E–Z são grupos próprios da
  * empresa (`encargos_grupos`), que somam direto no total. Virou `string`

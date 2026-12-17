@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Users } from 'lucide-react';
-import { CentroCusto, Funcionario, FuncionarioDocumento, Projeto, EtapaCronograma, InsumoCatalogo, EmpresaConfig, RubricaEncargo } from '../types';
+import { AlocacaoObra, CentroCusto, Funcionario, FuncionarioDocumento, Projeto, EtapaCronograma, InsumoCatalogo, EmpresaConfig, RubricaEncargo } from '../types';
 import { catalogoService } from '../services/catalogoService';
 import { custoColaborador, parametrosDaEmpresa } from '../lib/custoHora';
 import { formatBRL } from '../lib/preco';
@@ -32,6 +32,10 @@ interface EquipeTabProps {
   cronograma: EtapaCronograma[];
   loading: boolean;
   funcionarioDocumentos: FuncionarioDocumento[];
+  /** Todas as alocações; a ficha filtra a da pessoa. */
+  alocacoes: AlocacaoObra[];
+  /** Ausente = só leitura (financeiro). */
+  onSalvarAlocacao?: (a: AlocacaoObra | Omit<AlocacaoObra, 'id'>) => Promise<boolean>;
   onAddFuncionario: (func: Funcionario) => Promise<Funcionario | null>;
   onUpdateFuncionario: (func: Funcionario) => Promise<Funcionario | null>;
   onUpdateStatusFuncionario: (id: string, status: Funcionario['status']) => Promise<boolean>;
@@ -54,6 +58,8 @@ function EquipeTab({
   cronograma,
   loading,
   funcionarioDocumentos,
+  alocacoes,
+  onSalvarAlocacao,
   onAddFuncionario,
   onUpdateFuncionario,
   onUpdateStatusFuncionario,
@@ -246,6 +252,9 @@ function EquipeTab({
             funcionario={selectedFunc}
             frentes={frentesPorPessoa.get(selectedFunc.id) ?? []}
             documentos={documentosPorPessoa.get(selectedFunc.id) ?? []}
+            alocacoes={alocacoes}
+            projetos={projetos}
+            onSalvarAlocacao={onSalvarAlocacao}
             centrosCusto={centrosCusto}
             parametros={parametros}
             obrasResponsavel={projetos.filter((p) => p.responsavelInternoId === selectedFunc.id).length}

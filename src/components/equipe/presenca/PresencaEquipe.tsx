@@ -76,6 +76,20 @@ export default function PresencaEquipe({ seletor, funcionarios, editavel }: Prop
     corrigindo ? diaEdicao <= hoje : periodoValido
   );
   const idsAtivos = useMemo(() => new Set(ativos.map((p) => p.id)), [ativos]);
+  /**
+   * A correção de um dia lista os ativos e, além deles, quem já foi desligado mas TEM lançamento
+   * naquele dia: a gestão consulta o histórico dessas pessoas no relatório e precisa poder
+   * corrigi-lo. Desligado sem lançamento não entra — nunca vira "falta" nem "todos vieram".
+   * O campo não passa por aqui (ChamadaCampo usa só `fn_funcionarios_chamada`, ativos).
+   */
+  const pessoasDoDia = useMemo<PessoaChamada[]>(() => {
+    if (!corrigindo) return ativos;
+    const comLancamento = new Set([...lancamentos.values()].map((l) => l.funcionarioId));
+    const desligados = funcionarios
+      .filter((f) => f.status !== 'Ativo' && comLancamento.has(f.id))
+      .map((f) => ({ id: f.id, nome: `${f.nome} (desligado)`, cargo: f.cargo }));
+    return [...ativos, ...desligados].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  }, [corrigindo, ativos, funcionarios, lancamentos]);
 
   const presencas = useMemo(() => [...lancamentos.values()], [lancamentos]);
 
@@ -165,7 +179,7 @@ export default function PresencaEquipe({ seletor, funcionarios, editavel }: Prop
                 foco={foco}
                 dia={diaEdicao}
                 hoje={hoje}
-                pessoas={ativos}
+                pessoas={pessoasDoDia}
                 lancamentos={lancamentos}
                 onMarcar={marcar}
                 onDesmarcar={desmarcar}
@@ -305,7 +319,7 @@ export default function PresencaEquipe({ seletor, funcionarios, editavel }: Prop
                             {s && <span className={`inline-block min-w-6 rounded-lg px-0.5 text-xs font-semibold ${s.cor}`}>{s.letra}</span>}
                             {p && <span className="sr-only">{descreverPresenca(p, true)}</span>}
                             {/* Fora do Tab: são dias × pessoas; o teclado corrige pelo cabeçalho do dia. */}
-                            {editavel && idsAtivos.has(pessoa.id) && (
+                            {editavel && (idsAtivos.has(pessoa.id) || !!p) && (
                               <button type="button" tabIndex={-1} onClick={() => abrirDia(d, pessoa.id)} className={`absolute inset-0 ${ALVO.sm} hover:bg-blue-500/10`} aria-label={`Corrigir ${pessoa.nome}, ${dataPorExtenso(d)}`} />
                             )}
                           </Td>

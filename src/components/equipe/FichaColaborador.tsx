@@ -14,7 +14,8 @@ import {
   UserX,
   X,
 } from 'lucide-react';
-import { CentroCusto, EtapaCronograma, Funcionario, FuncionarioDocumento } from '../../types';
+import { AlocacaoObra, CentroCusto, EtapaCronograma, Funcionario, FuncionarioDocumento, Projeto } from '../../types';
+import AlocacaoDaPessoa from './alocacao/AlocacaoDaPessoa';
 import { custoColaborador, type OrigemEncargos, type ParametrosCusto } from '../../lib/custoHora';
 import { formatBRL } from '../../lib/preco';
 import { formatarDataBR } from '../../lib/data';
@@ -76,6 +77,10 @@ interface Props {
   funcionario: Funcionario;
   frentes: Frente[];
   documentos: FuncionarioDocumento[];
+  alocacoes: AlocacaoObra[];
+  projetos: Projeto[];
+  /** Ausente = só leitura (financeiro). */
+  onSalvarAlocacao?: (a: AlocacaoObra | Omit<AlocacaoObra, 'id'>) => Promise<boolean>;
   centrosCusto: CentroCusto[];
   parametros: ParametrosCusto | null;
   /** Obras em que a pessoa é o responsável interno — pesa no aviso de desligar. */
@@ -106,6 +111,9 @@ export default function FichaColaborador({
   funcionario: f,
   frentes,
   documentos,
+  alocacoes,
+  projetos,
+  onSalvarAlocacao,
   centrosCusto,
   parametros,
   obrasResponsavel,
@@ -119,7 +127,7 @@ export default function FichaColaborador({
 }: Props) {
   const { toast, confirm } = useFeedback();
   const salario = useValidacao<'salario'>();
-  const [aba, setAba] = useState<'obras' | 'documentos'>('obras');
+  const [aba, setAba] = useState<'obras' | 'alocacao' | 'documentos'>('obras');
   const [mudandoStatus, setMudandoStatus] = useState(false);
   const [editandoSalario, setEditandoSalario] = useState(false);
   const [salvandoSalario, setSalvandoSalario] = useState(false);
@@ -214,6 +222,7 @@ export default function FichaColaborador({
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
               {!ativo && <StatusBadge type="funcionario" status="Inativo" size="sm" />}
               <span className="font-semibold text-slate-800">{f.cargo}</span>
+              <span>· {f.tipoVinculo && f.tipoVinculo !== 'Não informado' ? f.tipoVinculo : 'vínculo não informado'}</span>
               {f.dataAdmissao && <span>· desde {formatarDataBR(f.dataAdmissao)}</span>}
               {f.catalogoMaoDeObraId && <span>· mão de obra direta</span>}
             </div>
@@ -421,15 +430,16 @@ export default function FichaColaborador({
       {/* Frentes de obra e documentos: listas que crescem, em abas. */}
       <Card semPadding>
         <div className="px-5 pt-4">
-          <Titulo papel="bloco" como="h3">Obras e documentos</Titulo>
+          <Titulo papel="bloco" como="h3">Obras, alocação e documentos</Titulo>
           <Abas
             className="mt-2"
-            rotulo="Obras e documentos do colaborador"
+            rotulo="Obras, alocação e documentos do colaborador"
             prefixo={`ficha-${f.id}`}
             ativa={aba}
             onTrocar={setAba}
             abas={[
               { id: 'obras', rotulo: 'Frentes de obra', contagem: frentes.length },
+              { id: 'alocacao', rotulo: 'Alocação', contagem: alocacoes.filter((x) => x.funcionarioId === f.id && x.situacao === 'Ativa').length },
               { id: 'documentos', rotulo: 'Documentos', contagem: documentos.length },
             ]}
           />
@@ -464,6 +474,12 @@ export default function FichaColaborador({
                 ))}
               </ul>
             )}
+          </PainelAba>
+        )}
+
+        {aba === 'alocacao' && (
+          <PainelAba prefixo={`ficha-${f.id}`} ativa={aba} className="px-5 py-4">
+            <AlocacaoDaPessoa funcionario={f} alocacoes={alocacoes} projetos={projetos} onSalvar={onSalvarAlocacao} />
           </PainelAba>
         )}
 
