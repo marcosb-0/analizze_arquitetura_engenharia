@@ -6,6 +6,7 @@ import {
   LinhaComposicaoExpandida, AgregadosComposicao, LinhaHH, GrupoCatalogo,
 } from '../types';
 import { normalizaBusca } from '../lib/preco';
+import { padronizarDescricao } from '../lib/catalogo/descricao';
 import { LIMIAR_PARECIDO, palavras, similaridade } from '../lib/catalogo/parecidos';
 import { lerResumo, type ResumoCatalogo, type ResumoCatalogoJson } from '../lib/catalogo/resumo';
 
@@ -393,7 +394,7 @@ export const catalogoService = {
       .from('catalogo_insumos')
       .insert({
         id: item.id,
-        descricao: item.descricao,
+        descricao: padronizarDescricao(item.descricao),
         unidade: item.unidade,
         preco_referencia: item.precoReferencia,
         categoria: item.categoria,
@@ -422,7 +423,7 @@ export const catalogoService = {
     const { data, error } = await supabase
       .from('catalogo_insumos')
       .update({
-        descricao: item.descricao,
+        descricao: padronizarDescricao(item.descricao),
         unidade: item.unidade,
         preco_referencia: item.precoReferencia,
         categoria: item.categoria,
