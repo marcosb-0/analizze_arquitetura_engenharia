@@ -6,6 +6,7 @@ import {
   LinhaComposicaoExpandida, AgregadosComposicao, LinhaHH, GrupoCatalogo,
 } from '../types';
 import { normalizaBusca } from '../lib/preco';
+import { LIMIAR_PARECIDO, palavras, similaridade } from '../lib/catalogo/parecidos';
 import { lerResumo, type ResumoCatalogo, type ResumoCatalogoJson } from '../lib/catalogo/resumo';
 
 /**
@@ -508,7 +509,46 @@ export const catalogoService = {
       .select()
       .single();
     if (error) throw error;
+    // Quem cotou o item fornece o item: o vínculo nasce junto, sem segundo passo.
+    // Falha aqui não derruba a cotação (já gravada); o vínculo é só índice.
+    await this.vincularFornecedor(insumoId, quote.fornecedorId).catch(() => undefined);
     return cotacaoFromRow(data);
+  },
+
+  /** Fornecedores declarados para um insumo (com ou sem cotação). */
+  async fornecedoresDoInsumo(insumoId: string): Promise<string[]> {
+    const { data, error } = await supabase
+      .from('catalogo_fornecedores_alternativos').select('fornecedor_id').eq('catalogo_id', insumoId);
+    if (error) throw error;
+    return (data ?? []).map((r) => r.fornecedor_id);
+  },
+
+  /** Insumos que um fornecedor declara fornecer (com ou sem cotação). */
+  async insumosDoFornecedor(fornecedorId: string): Promise<{ id: string; descricao: string; unidade: string }[]> {
+    const { data, error } = await supabase
+      .from('catalogo_fornecedores_alternativos').select('catalogo_id').eq('fornecedor_id', fornecedorId);
+    if (error) throw error;
+    const ids = (data ?? []).map((r) => r.catalogo_id);
+    if (ids.length === 0) return [];
+    const { data: itens, error: e2 } = await supabase
+      .from('catalogo_insumos').select('id, descricao, unidade').in('id', ids).order('descricao');
+    if (e2) throw e2;
+    return itens ?? [];
+  },
+
+  async vincularFornecedor(insumoId: string, fornecedorId: string): Promise<void> {
+    const { error } = await supabase
+      .from('catalogo_fornecedores_alternativos')
+      .upsert({ catalogo_id: insumoId, fornecedor_id: fornecedorId }, { onConflict: 'catalogo_id,fornecedor_id', ignoreDuplicates: true });
+    if (error) throw error;
+  },
+
+  async desvincularFornecedor(insumoId: string, fornecedorId: string): Promise<void> {
+    const { data, error } = await supabase
+      .from('catalogo_fornecedores_alternativos').delete()
+      .eq('catalogo_id', insumoId).eq('fornecedor_id', fornecedorId).select('catalogo_id');
+    if (error) throw error;
+    garantirEscrita(data, semPermissao('desvincular fornecedores'));
   },
 
   /**
@@ -707,10 +747,34 @@ export const catalogoService = {
 
     const { data, error } = await query;
     if (error) throw error;
-    const parecidos = (data ?? []).map((i) => fromRow(i));
+    const contidos = (data ?? []).map((i) => fromRow(i));
 
     const alvo = normalizado;
-    const colide = parecidos.find((i) => chave(i.descricao) === alvo && i.unidade === unidade) ?? null;
+    const colide = contidos.find((i) => chave(i.descricao) === alvo && i.unidade === unidade) ?? null;
+
+    // Segunda rede, por palavras: o `ilike` só acha quem CONTÉM o texto digitado,
+    // e "Cimento CP II" não está contido em "Cimento CPII 50kg".
+    const termos = palavras(descricao).filter((p) => p.length >= 3).slice(0, 4);
+    let porPalavras: InsumoCatalogo[] = [];
+    if (termos.length > 0) {
+      let q2 = supabase
+        .from('v_catalogo_insumos')
+        .select('*')
+        .or(termos.map((t) => `busca.ilike.*${t}*`).join(','))
+        .limit(60);
+      if (excluirId) q2 = q2.neq('id', excluirId);
+      const { data: d2, error: e2 } = await q2;
+      if (e2) throw e2;
+      porPalavras = (d2 ?? []).map((i) => fromRow(i));
+    }
+    const vistos = new Set(contidos.map((i) => i.id));
+    const extras = porPalavras
+      .filter((i) => !vistos.has(i.id))
+      .map((i) => ({ i, nota: similaridade(descricao, i.descricao) }))
+      .filter((x) => x.nota >= LIMIAR_PARECIDO)
+      .sort((a, b) => b.nota - a.nota)
+      .map((x) => x.i);
+    const parecidos = [...contidos, ...extras].slice(0, 5);
 
     return { parecidos, colide };
   },

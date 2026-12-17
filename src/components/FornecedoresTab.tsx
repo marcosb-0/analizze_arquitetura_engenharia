@@ -29,6 +29,7 @@ import { useFeedback } from './FeedbackContext';
 import { useAuth } from '../contexts/AuthContext';
 import EstadoDaLista from './EstadoDaLista';
 import SemSelecao from './SemSelecao';
+import InsumosDoFornecedor from './catalogo/InsumosDoFornecedor';
 import { Avatar, CabecalhoPagina, FOCO, Button, COLUNA_ANCORADA, CONTROLE_ALTURA, Card, CardHeader, Chip, FileiraPilulas, LINHA_SELECIONADA, CarregarMais, Field, IconButton, Input, Modal, PaginaAba, Pilula, Select, SeletorOrdenacao, Textarea, type TomChip, Checkbox, Titulo, Typography } from './ui';
 import { useValidacao } from '../hooks/useValidacao';
 import { naoEhNumero, naoEhPositivo, naoEscolhido, vazio } from '../lib/validacao';
@@ -687,9 +688,10 @@ function FornecedoresTab({
               {/* O que fornece */}
               <Card>
                 <CardHeader className="mb-3" title="O que fornece" />
+                <div className="mb-3"><InsumosDoFornecedor key={forn.id} fornecedorId={forn.id} /></div>
                 {forn.fornece.length === 0 && insumosVinculados.length === 0 ? (
                   <Typography type="body-sm" color="muted">
-                    Nada informado ainda. Edite o fornecedor e adicione itens como "areia", "brita" ou "locação de andaimes" para encontrá-lo pela busca.
+                    Nada informado ainda. Vincule insumos do catálogo ou edite o fornecedor e adicione tags como "areia" ou "locação de andaimes" para encontrá-lo pela busca.
                   </Typography>
                 ) : (
                   <div className="space-y-3">

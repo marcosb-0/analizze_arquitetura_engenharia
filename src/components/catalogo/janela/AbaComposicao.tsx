@@ -13,7 +13,7 @@ import { chavesComFilhos, somarFolhas } from '../../../lib/composicao';
 import { EstadoComposicao } from '../../../services/catalogoService';
 import { useFeedback } from '../../FeedbackContext';
 import Spinner from '../../Spinner';
-import { Button, Field, Input, Typography } from '../../ui';
+import { Aviso, Button, Field, Input, Typography } from '../../ui';
 import { useValidacao } from '../../../hooks/useValidacao';
 import { lerDecimal } from '../../../lib/validacao';
 import ArvoreComposicao, { AvisoArredondamento } from '../ArvoreComposicao';
@@ -113,6 +113,9 @@ export default function AbaComposicao({
     const n = lerDecimal(quantidadeTexto);
     return Number.isFinite(n) && n > 0 ? n : 1;
   }, [quantidadeTexto]);
+
+  const folhas = arvore.filter((l) => l.ehFolha);
+  const semPrecoFirme = folhas.filter((l) => l.precoNivel !== 1).length;
 
   const aplicar = useCallback((estado: EstadoComposicao & { hh?: LinhaHH[] }) => {
     setArvore(estado.arvore);
@@ -384,6 +387,12 @@ export default function AbaComposicao({
         )
       ) : (
         <div className="min-w-0 space-y-2">
+          {semPrecoFirme > 0 && (
+            <Aviso tom="atencao">
+              {semPrecoFirme} de {folhas.length} componentes sem cotação vigente — o custo usa preço praticado,
+              estimado ou de referência. Abra o insumo na aba Preço para cotar.
+            </Aviso>
+          )}
           <ArvoreComposicao
             linhas={arvore}
             unidadeTopo={alvo.unidade}

@@ -3,6 +3,7 @@ import { CotacaoFornecedor, Fornecedor, InsumoCatalogo, PontoHistoricoPreco } fr
 import { Aviso, Button, Card, Titulo, Typography } from '../../ui';
 import GraficoHistorico from '../GraficoHistorico';
 import MapaCotacoes from '../MapaCotacoes';
+import FornecedoresDoInsumo from '../FornecedoresDoInsumo';
 import OrigemFolha from './OrigemFolha';
 
 /**
@@ -75,6 +76,12 @@ export default function AbaPreco({
         />
         </Card>
       </div>
+
+      {!ehComposicao && (
+        <Card>
+          <FornecedoresDoInsumo insumoId={insumo.id} fornecedores={fornecedores} cotacoes={cotacoes} />
+        </Card>
+      )}
 
       {onTransformarEmComposicao && (
         <Card className="flex flex-wrap items-center justify-between gap-3">
