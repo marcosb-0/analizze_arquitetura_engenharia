@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabaseClient';
 import { garantirEscrita, semPermissao } from './escrita';
+import { buscarTudo } from './paginacao';
 import {
   InsumoCatalogo,
   NovoInsumoCatalogo, CotacaoFornecedor, PontoHistoricoPreco, ComponenteComposicao,
@@ -535,6 +536,21 @@ export const catalogoService = {
       .from('catalogo_insumos').select('id, descricao, unidade').in('id', ids).order('descricao');
     if (e2) throw e2;
     return itens ?? [];
+  },
+
+  /**
+   * Todas as cotações ativas (a mais recente de cada fornecedor por insumo) com
+   * o nome do insumo — a base do comparativo entre fornecedores.
+   */
+  async cotacoesParaComparativo(): Promise<{ insumos: { id: string; descricao: string; unidade: string }[]; cotacoes: (CotacaoFornecedor & { insumoId: string })[] }> {
+    const [linhas, insumos] = await Promise.all([
+      buscarTudo((de, ate) =>
+        supabase.from('v_cotacoes_atuais').select('*').eq('ativa', true)
+          .order('catalogo_id').order('fornecedor_id').range(de, ate)),
+      buscarTudo((de, ate) =>
+        supabase.from('catalogo_insumos').select('id, descricao, unidade').order('id').range(de, ate)),
+    ]);
+    return { insumos, cotacoes: linhas.map((c) => ({ ...cotacaoFromRow(c), insumoId: c.catalogo_id })) };
   },
 
   /** Cotação ativa mais recente de um fornecedor, por insumo. */

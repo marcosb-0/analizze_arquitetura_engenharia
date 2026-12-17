@@ -31,7 +31,8 @@ import { useAuth } from '../contexts/AuthContext';
 import EstadoDaLista from './EstadoDaLista';
 import SemSelecao from './SemSelecao';
 import InsumosDoFornecedor from './catalogo/InsumosDoFornecedor';
-import { Avatar, CabecalhoPagina, FOCO, Button, COLUNA_ANCORADA, CONTROLE_ALTURA, Card, CardHeader, Chip, FileiraPilulas, LINHA_SELECIONADA, CarregarMais, Field, IconButton, Input, Modal, PaginaAba, Pilula, Select, SeletorOrdenacao, Textarea, type TomChip, Checkbox, Titulo, Typography } from './ui';
+import ComparativoCotacoes from './catalogo/ComparativoCotacoes';
+import { Avatar, CabecalhoPagina, FOCO, Button, COLUNA_ANCORADA, CONTROLE_ALTURA, Card, CardHeader, Chip, FileiraPilulas, LINHA_SELECIONADA, CarregarMais, Field, IconButton, Input, Modal, PaginaAba, Abas, Pilula, Select, SeletorOrdenacao, Textarea, type TomChip, Checkbox, Titulo, Typography } from './ui';
 import { useValidacao } from '../hooks/useValidacao';
 import { naoEhNumero, naoEhPositivo, naoEscolhido, vazio } from '../lib/validacao';
 import { useListaOrdenada, compararTexto, type OpcaoOrdenacao } from '../hooks/useListaOrdenada';
@@ -113,6 +114,7 @@ function FornecedoresTab({
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Modals
+  const [vista, setVista] = useState<'agenda' | 'comparativo'>('agenda');
   const [showAddModal, setShowAddModal] = useState(false);
   // Non-null = the modal is editing this fornecedor instead of creating a new one.
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -407,6 +409,16 @@ function FornecedoresTab({
           </Button>
         }
       />
+      <Abas
+        className="col-span-full"
+        abas={[{ id: 'agenda', rotulo: 'Agenda' }, { id: 'comparativo', rotulo: 'Comparar preços' }]}
+        ativa={vista}
+        onTrocar={setVista}
+        rotulo="Seções de fornecedores"
+        prefixo="fornecedores"
+      />
+      {vista === 'comparativo' && <ComparativoCotacoes fornecedores={fornecedores} />}
+      {vista === 'agenda' && (<>
       {/* Left list block */}
       <Card semPadding id="fornecedores-list-col" className={`lg:col-span-1 flex flex-col overflow-hidden ${COLUNA_ANCORADA}`}>
 
@@ -835,6 +847,7 @@ function FornecedoresTab({
           </div>
         )}
       </div>
+      </>)}
 
       {/* Add/Edit Fornecedor Modal Overlay */}
       <Modal
