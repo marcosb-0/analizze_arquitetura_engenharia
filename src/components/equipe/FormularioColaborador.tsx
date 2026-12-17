@@ -9,8 +9,8 @@ import { onlyDigits, maskCpf, maskTelefone, isValidCpf } from '../../utils/forma
 import { mensagemDeErro } from '../../lib/erros';
 import { useFeedback } from '../FeedbackContext';
 import { useValidacao } from '../../hooks/useValidacao';
-import { Checagem, vazio } from '../../lib/validacao';
-import { Aviso, Button, Field, Input, ModalForm, Select, Textarea, Checkbox, GrupoRadio, Radio, Titulo, Typography } from '../ui';
+import { Checagem, coletarErros, vazio } from '../../lib/validacao';
+import { Abas, Aviso, Button, Field, Input, ModalForm, PainelAba, Select, Textarea, Checkbox, GrupoRadio, Radio, Titulo, Typography } from '../ui';
 import { parseDinheiro, parseOpcional } from './regras';
 import { hojeISO } from '../../lib/data';
 
@@ -29,6 +29,25 @@ const PLACEHOLDER_PIX: Record<TipoChavePix | '', string> = {
 
 /** Campos da ficha que a validação nomeia, na ordem em que aparecem na tela. */
 type CampoFicha = 'nome' | 'cargo' | 'vinculo' | 'cpf' | 'maoDeObra' | 'salario' | 'encargos' | 'jornada' | 'vt' | 'va' | 'saude' | 'outros';
+
+type AbaFicha = 'identificacao' | 'vinculo' | 'remuneracao' | 'pagamento' | 'observacoes';
+
+const ABAS_FICHA: { id: AbaFicha; rotulo: string }[] = [
+  { id: 'identificacao', rotulo: 'Identificação' },
+  { id: 'vinculo', rotulo: 'Vínculo' },
+  { id: 'remuneracao', rotulo: 'Remuneração' },
+  { id: 'pagamento', rotulo: 'Pagamento' },
+  { id: 'observacoes', rotulo: 'Observações' },
+];
+
+/** Em que aba mora cada campo que a validação nomeia — para abrir a aba certa quando o envio falha. */
+const CAMPOS_DA_ABA: Record<AbaFicha, CampoFicha[]> = {
+  identificacao: ['nome', 'cpf'],
+  vinculo: ['cargo', 'vinculo', 'maoDeObra'],
+  remuneracao: ['salario', 'encargos', 'jornada', 'vt', 'va', 'saude', 'outros'],
+  pagamento: [],
+  observacoes: [],
+};
 
 /**
  * Os quatro benefícios numa lista só, com o nome do campo junto do rótulo: a
@@ -59,11 +78,11 @@ const texto = (n: number | null | undefined, dinheiro = false) =>
  * fieldset com borda superior assenta EM CIMA da borda, e o divisor é o que
  * separa os blocos numa janela desta altura.
  */
-function Bloco({ id, titulo, descricao, children }: { id: string; titulo: string; descricao?: string; children: React.ReactNode }) {
+function Bloco({ id, titulo, descricao, tituloOculto = false, children }: { id: string; titulo: string; descricao?: string; /** A aba já diz o nome: o título fica só para o leitor de tela. */ tituloOculto?: boolean; children: React.ReactNode }) {
   return (
     <div role="group" aria-labelledby={id} className="space-y-3 border-t border-slate-200 pt-5 first:border-t-0 first:pt-0">
       <div>
-        <Titulo papel="bloco" como="h3" id={id}>{titulo}</Titulo>
+        <Titulo papel="bloco" como="h3" id={id} className={tituloOculto ? 'sr-only' : undefined}>{titulo}</Titulo>
         {descricao && <Typography type="body-xs" color="muted" className="mt-0.5 leading-relaxed">{descricao}</Typography>}
       </div>
       {children}
@@ -113,6 +132,7 @@ export default function FormularioColaborador({
 }: Props) {
   const { toast } = useFeedback();
   const { erros, validar, limparErro, areaRef } = useValidacao<CampoFicha>();
+  const [aba, setAba] = useState<AbaFicha>('identificacao');
 
   const [nome, setNome] = useState(f?.nome ?? '');
   const [cargo, setCargo] = useState(f?.cargo ?? '');
@@ -224,8 +244,7 @@ export default function FormularioColaborador({
     const jornadaNum = parseOpcional(jornada);
     const valores = BENEFICIOS.map(({ campo }) => parseDinheiro(beneficios[campo]));
 
-    if (
-      !validar([
+    const checagens: Checagem<CampoFicha>[] = [
         { campo: 'nome', invalido: vazio(nome), erro: 'Informe o nome completo.' },
         { campo: 'cargo', invalido: vazio(cargo), erro: 'Informe a função ou cargo.' },
         // Cadastro novo precisa classificar. Ficha antiga pode seguir 'Não informado' até alguém
@@ -265,8 +284,15 @@ export default function FormularioColaborador({
           invalido: valores[i] === null || (valores[i] !== undefined && (valores[i] as number) < 0),
           erro: 'Valor mensal em reais, ou em branco.',
         })),
-      ])
-    ) return;
+    ];
+    if (!validar(checagens)) {
+      // O campo inválido pode estar numa aba fechada (painéis ocultos não recebem foco): abre a aba
+      // do primeiro erro, na ordem das abas, e o foco do `useValidacao` acha o campo já visível.
+      const comErro = coletarErros(checagens);
+      const primeira = ABAS_FICHA.find((a) => CAMPOS_DA_ABA[a.id].some((c) => comErro[c] !== undefined));
+      if (primeira) setAba(primeira.id);
+      return;
+    }
 
     setSalvando(true);
 
@@ -346,7 +372,16 @@ export default function FormularioColaborador({
         </>
       }
     >
-      <Bloco id="ficha-bloco-identificacao" titulo="Identificação">
+      <Abas
+        rotulo="Seções do cadastro do colaborador"
+        prefixo="ficha-form"
+        ativa={aba}
+        onTrocar={setAba}
+        abas={ABAS_FICHA}
+      />
+
+      <PainelAba prefixo="ficha-form" ativa="identificacao" className={aba === 'identificacao' ? 'space-y-5' : 'hidden'}>
+      <Bloco id="ficha-bloco-identificacao" titulo="Identificação" tituloOculto>
         <Field id="add-func-nome" label="Nome completo" erro={erros.nome} required>
           {(props) => (
             <Input
@@ -360,35 +395,6 @@ export default function FormularioColaborador({
           )}
         </Field>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field id="add-func-cargo" label="Função / cargo" erro={erros.cargo} required>
-            {(props) => (
-              <Input
-                {...props}
-                disabled={salvando}
-                list="func-cargo-options"
-                placeholder="Ex.: Pedreiro"
-                value={cargo}
-                onChange={(e) => { setCargo(e.target.value); limparErro('cargo'); }}
-              />
-            )}
-          </Field>
-          <Field
-            id="add-func-vinculo"
-            label="Tipo de vínculo"
-            erro={erros.vinculo}
-            required={!f}
-            hint={vinculo === 'Não informado' ? 'Sem classificar, a pessoa fica fora do controle de férias.' : 'Define se o controle de férias da CLT se aplica.'}
-          >
-            {(props) => (
-              <Select {...props} disabled={salvando} value={vinculo} onChange={(e) => { setVinculo(e.target.value as TipoVinculo); limparErro('vinculo'); }}>
-                {TIPOS_VINCULO.filter((t) => t !== 'Não informado' || f).map((t) => <option key={t} value={t}>{t}</option>)}
-                {!f && <option value="Não informado">Selecione…</option>}
-              </Select>
-            )}
-          </Field>
-          <datalist id="func-cargo-options">
-            {cargosConhecidos.map((c) => <option key={c} value={c} />)}
-          </datalist>
           <Field id="add-func-cpf" label="CPF" erro={erros.cpf} required>
             {(props) => (
               <Input
@@ -431,6 +437,42 @@ export default function FormularioColaborador({
               <Input {...props} type="date" disabled={salvando} value={admissao} onChange={(e) => setAdmissao(e.target.value)} />
             )}
           </Field>
+        </div>
+      </Bloco>
+      </PainelAba>
+
+      <PainelAba prefixo="ficha-form" ativa="vinculo" className={aba === 'vinculo' ? 'space-y-5' : 'hidden'}>
+      <Bloco id="ficha-bloco-vinculo" titulo="Vínculo e função" tituloOculto>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field id="add-func-cargo" label="Função / cargo" erro={erros.cargo} required>
+            {(props) => (
+              <Input
+                {...props}
+                disabled={salvando}
+                list="func-cargo-options"
+                placeholder="Ex.: Pedreiro"
+                value={cargo}
+                onChange={(e) => { setCargo(e.target.value); limparErro('cargo'); }}
+              />
+            )}
+          </Field>
+          <Field
+            id="add-func-vinculo"
+            label="Tipo de vínculo"
+            erro={erros.vinculo}
+            required={!f}
+            hint={vinculo === 'Não informado' ? 'Sem classificar, a pessoa fica fora do controle de férias.' : 'Define se o controle de férias da CLT se aplica.'}
+          >
+            {(props) => (
+              <Select {...props} disabled={salvando} value={vinculo} onChange={(e) => { setVinculo(e.target.value as TipoVinculo); limparErro('vinculo'); }}>
+                {TIPOS_VINCULO.filter((t) => t !== 'Não informado' || f).map((t) => <option key={t} value={t}>{t}</option>)}
+                {!f && <option value="Não informado">Selecione…</option>}
+              </Select>
+            )}
+          </Field>
+          <datalist id="func-cargo-options">
+            {cargosConhecidos.map((c) => <option key={c} value={c} />)}
+          </datalist>
         </div>
       </Bloco>
 
@@ -498,13 +540,16 @@ export default function FormularioColaborador({
           </div>
         )}
       </Bloco>
+      </PainelAba>
 
+      <PainelAba prefixo="ficha-form" ativa="remuneracao" className={aba === 'remuneracao' ? 'space-y-5' : 'hidden'}>
       {/* Custo além do salário. Vive na ficha porque varia por pessoa — meio
           período, PJ, quem recebe vale e quem não recebe. O padrão da empresa
           fica em Configurações › Mão de obra; aqui só se escreve o que difere. */}
       <Bloco
         id="ficha-bloco-custo"
         titulo="Remuneração e custo"
+        tituloOculto
         descricao="Em branco, encargos e jornada herdam o padrão da empresa."
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -652,11 +697,13 @@ export default function FormularioColaborador({
           </Aviso>
         )}
       </Bloco>
+      </PainelAba>
 
+      <PainelAba prefixo="ficha-form" ativa="pagamento" className={aba === 'pagamento' ? 'space-y-5' : 'hidden'}>
       {/* Dados de pagamento. Ficam na ficha, e não na folha, porque são cadastro
           do colaborador: a folha só os consome na hora de transferir. Tudo
           opcional — quem é pago em espécie não fica travado no cadastro. */}
-      <Bloco id="ficha-bloco-pagamento" titulo="Dados para pagamento" descricao="Opcional. A folha usa na hora de transferir.">
+      <Bloco id="ficha-bloco-pagamento" titulo="Dados para pagamento" tituloOculto descricao="Opcional. A folha usa na hora de transferir.">
         <div className="grid grid-cols-3 gap-3">
           <Field id="add-func-pix-tipo" label="Tipo da chave">
             {(props) => (
@@ -697,8 +744,10 @@ export default function FormularioColaborador({
           </Field>
         </div>
       </Bloco>
+      </PainelAba>
 
-      <Bloco id="ficha-bloco-obs" titulo="Observações">
+      <PainelAba prefixo="ficha-form" ativa="observacoes" className={aba === 'observacoes' ? 'space-y-5' : 'hidden'}>
+      <Bloco id="ficha-bloco-obs" titulo="Observações" tituloOculto>
         <Field id="add-func-obs" label="Observações e capacitações" labelOculto>
           {(props) => (
             <Textarea
@@ -715,6 +764,7 @@ export default function FormularioColaborador({
           Documentos (ASO, NR, contrato) são anexados na ficha depois de salvar, com a validade para o aviso de vencimento.
         </Typography>
       </Bloco>
+      </PainelAba>
     </ModalForm>
   );
 }
