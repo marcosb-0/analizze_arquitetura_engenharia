@@ -1,5 +1,6 @@
 const UNIDADES = new Set(['kg', 'mm', 'cm', 'ml', 'mpa', 'm2', 'm3', 'l']);
-const ROMANO = /^(i{1,3}|iv|v|vi{1,3}|ix|x)$/i;
+// Sem o "X" sozinho: em "9 X 19" ele é "vezes", não dez.
+const ROMANO = /^(i{1,3}|iv|v|vi{1,3}|ix)$/i;
 const SEM_VOGAL = /^[^aeiou]+$/i;
 
 /**
@@ -20,7 +21,7 @@ export function padronizarDescricao(texto: string): string {
         .map((p) => {
           const letras = p.replace(/[^a-zA-Z]/g, '');
           const sigla = letras.length >= 2 && SEM_VOGAL.test(letras) && !UNIDADES.has(letras.toLowerCase());
-          return sigla || ROMANO.test(p) ? p : p.toLowerCase();
+          return sigla || ROMANO.test(letras) ? p : p.toLowerCase();
         })
         .join(' ')
     : limpo;
