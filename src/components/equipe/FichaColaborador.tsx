@@ -18,7 +18,9 @@ import { AlocacaoObra, CentroCusto, EtapaCronograma, Funcionario, FuncionarioDoc
 import AlocacaoDaPessoa from './alocacao/AlocacaoDaPessoa';
 import { custoColaborador, type OrigemEncargos, type ParametrosCusto } from '../../lib/custoHora';
 import { formatBRL } from '../../lib/preco';
-import { formatarDataBR } from '../../lib/data';
+import { formatarDataBR, hojeISO } from '../../lib/data';
+import { situacaoTemporal } from '../../lib/alocacao';
+import HistoricoColaborador from './HistoricoColaborador';
 import { situacaoValidade, rotuloValidade, resumirDocumentos } from '../../lib/validadeDocumento';
 import type { SituacaoValidade } from '../../types';
 import { useFeedback } from '../FeedbackContext';
@@ -127,7 +129,7 @@ export default function FichaColaborador({
 }: Props) {
   const { toast, confirm } = useFeedback();
   const salario = useValidacao<'salario'>();
-  const [aba, setAba] = useState<'obras' | 'alocacao' | 'documentos'>('obras');
+  const [aba, setAba] = useState<'resumo' | 'alocacao' | 'remuneracao' | 'documentos' | 'historico'>('resumo');
   const [mudandoStatus, setMudandoStatus] = useState(false);
   const [editandoSalario, setEditandoSalario] = useState(false);
   const [salvandoSalario, setSalvandoSalario] = useState(false);
@@ -139,6 +141,10 @@ export default function FichaColaborador({
   const arquivoRef = useRef<HTMLInputElement>(null);
 
   const custo = custoColaborador(f, parametros);
+  const hoje = hojeISO();
+  const minhasAlocacoes = alocacoes.filter((a) => a.funcionarioId === f.id);
+  const atuais = minhasAlocacoes.filter((a) => situacaoTemporal(a, hoje) === 'Atual');
+  const pctHoje = atuais.reduce((soma, a) => soma + a.percentual, 0);
   const resumoDocs = resumirDocumentos(documentos);
   const ativo = f.status === 'Ativo';
   const sobrecarregado = frentes.length > LIMITE_FRENTES;
@@ -245,8 +251,25 @@ export default function FichaColaborador({
         </div>
       </Card>
 
+
+      <Abas
+        rotulo="Seções da ficha do colaborador"
+        prefixo={`ficha-${f.id}`}
+        ativa={aba}
+        onTrocar={setAba}
+        abas={[
+          { id: 'resumo', rotulo: 'Resumo' },
+          { id: 'alocacao', rotulo: 'Alocação', contagem: atuais.length || undefined },
+          { id: 'remuneracao', rotulo: 'Remuneração' },
+          { id: 'documentos', rotulo: 'Documentos', contagem: documentos.length },
+          { id: 'historico', rotulo: 'Histórico' },
+        ]}
+      />
+
+      {aba === 'resumo' && (
+        <PainelAba prefixo={`ficha-${f.id}`} ativa={aba} className="space-y-4">
       {/* O que se pergunta primeiro: quanto custa. */}
-      <FaixaKpis colunas={2} className="rounded-superficie bg-superficie border border-slate-200 p-5">
+      <FaixaKpis colunas={4} className="rounded-superficie bg-superficie border border-slate-200 p-5">
         <Kpi
           rotulo="Custo por hora"
           valor={custo ? formatBRL(custo.custoHora) : '—'}
@@ -256,6 +279,16 @@ export default function FichaColaborador({
           rotulo="Custo mensal"
           valor={custo ? formatBRL(custo.custoMensal) : f.salarioBase != null ? formatBRL(f.salarioBase) : '—'}
           detalhe={custo ? `salário ${formatBRL(f.salarioBase ?? 0)} + encargos e benefícios` : f.salarioBase != null ? 'só o salário' : undefined}
+        />
+        <Kpi
+          rotulo="Alocado hoje"
+          valor={atuais.length ? `${pctHoje}%` : '—'}
+          detalhe={atuais.length ? (pctHoje > 100 ? 'acima de 100%' : 'em obras em vigor') : 'sem alocação registrada'}
+        />
+        <Kpi
+          rotulo="Obras vinculadas"
+          valor={atuais.length ? String(new Set(atuais.map((a) => a.projetoId)).size) : '—'}
+          detalhe={atuais.length ? 'com alocação em vigor' : 'sem alocação registrada'}
         />
       </FaixaKpis>
 
@@ -268,8 +301,88 @@ export default function FichaColaborador({
         </Aviso>
       )}
 
-      {/* Dados da ficha em cartões — saíram das abas: são curtos e se leem juntos. */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader className="mb-3" title="Contato e registro" />
+          <dl className="divide-y divide-slate-100">
+            <Par rotulo="Telefone">
+              {f.telefone ? (
+                <a href={`tel:${f.telefone.replace(/\D/g, '')}`} className="font-semibold text-blue-600 hover:underline">{f.telefone}</a>
+              ) : <span className="text-slate-500">Não informado</span>}
+            </Par>
+            <Par rotulo="E-mail">
+              {f.email ? (
+                <a href={`mailto:${f.email}`} className="inline-flex max-w-full items-center gap-1 font-semibold text-blue-600 hover:underline">
+                  <Mail size={12} className="shrink-0" aria-hidden />
+                  <span className="truncate">{f.email}</span>
+                </a>
+              ) : <span className="text-slate-500">Não informado</span>}
+            </Par>
+            <Par rotulo="CPF"><span className="font-mono font-semibold">{f.cpf}</span></Par>
+            <Par rotulo="Vínculo">{f.tipoVinculo && f.tipoVinculo !== 'Não informado' ? f.tipoVinculo : <span className="text-slate-500">Não informado</span>}</Par>
+            <Par rotulo="Centro">{lotacao ?? <span className="text-slate-500">Definido ao lançar a folha</span>}</Par>
+            <Par rotulo="Admissão">{f.dataAdmissao ? formatarDataBR(f.dataAdmissao) : <span className="text-slate-500">Não informada</span>}</Par>
+          </dl>
+        </Card>
+
+        <Card>
+          <CardHeader className="mb-3" title="Observações" />
+          {f.observacoes ? (
+            <Typography type="body-sm" className="max-w-prose whitespace-pre-line leading-relaxed">{f.observacoes}</Typography>
+          ) : (
+            <Typography type="body-sm" color="muted">
+              Nada anotado.{' '}
+              <button type="button" onClick={onEditar} className="font-semibold text-blue-600 hover:underline">
+                Adicionar observação <ArrowRight size={12} className="inline" aria-hidden />
+              </button>
+            </Typography>
+          )}
+        </Card>
+          </div>
+        </PainelAba>
+      )}
+
+      {aba === 'alocacao' && (
+        <PainelAba prefixo={`ficha-${f.id}`} ativa={aba} className="space-y-4">
+          <Card>
+            <CardHeader className="mb-3" title="Alocação em obras" />
+            <AlocacaoDaPessoa funcionario={f} alocacoes={alocacoes} projetos={projetos} onSalvar={onSalvarAlocacao} />
+          </Card>
+          <Card>
+            <CardHeader className="mb-3" title="Responsável por etapas" />
+            <Typography type="body-xs" color="muted" className="mb-3">Etapas em aberto no cronograma em que esta pessoa é a responsável.</Typography>
+            {sobrecarregado && (
+              <Aviso tom="negativo" icone={<AlertTriangle size={14} />} className="mb-3">
+                Acima de {LIMITE_FRENTES} frentes ao mesmo tempo — redistribua antes de assumir outra.
+              </Aviso>
+            )}
+            {frentes.length === 0 ? (
+              <Typography type="body-sm" color="muted">Nenhuma etapa em aberto sob a responsabilidade desta pessoa.</Typography>
+            ) : (
+              <ul className="-mb-1 divide-y divide-slate-100">
+                {frentes.map((w, i) => (
+                  <li key={i} className="grid grid-cols-1 items-center gap-x-6 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(160px,220px)]">
+                    <div className="min-w-0">
+                      <Typography type="body-sm" weight="semibold" className="truncate">{w.etapaNome}</Typography>
+                      <Typography type="body-xs" color="muted" className="mt-0.5 flex items-center gap-2">
+                        <span className="truncate">{w.projetoNome}</span>
+                        <StatusBadge type="etapa" status={w.status} size="sm" />
+                      </Typography>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Trena percentual={w.progresso} altura={8} rotulo={`Avanço de ${w.etapaNome}`} className="flex-1" />
+                      <span className="w-10 text-right font-mono text-sm font-semibold text-slate-800">{Math.round(w.progresso)}%</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </PainelAba>
+      )}
+
+      {aba === 'remuneracao' && (
+        <PainelAba prefixo={`ficha-${f.id}`} ativa={aba} className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
         <Card>
           <CardHeader
             className="mb-3"
@@ -360,27 +473,6 @@ export default function FichaColaborador({
           </Typography>
         </Card>
 
-        <Card>
-          <CardHeader className="mb-3" title="Contato e registro" />
-          <dl className="divide-y divide-slate-100">
-            <Par rotulo="Telefone">
-              {f.telefone ? (
-                <a href={`tel:${f.telefone.replace(/\D/g, '')}`} className="font-semibold text-blue-600 hover:underline">{f.telefone}</a>
-              ) : <span className="text-slate-500">Não informado</span>}
-            </Par>
-            <Par rotulo="E-mail">
-              {f.email ? (
-                <a href={`mailto:${f.email}`} className="inline-flex max-w-full items-center gap-1 font-semibold text-blue-600 hover:underline">
-                  <Mail size={12} className="shrink-0" aria-hidden />
-                  <span className="truncate">{f.email}</span>
-                </a>
-              ) : <span className="text-slate-500">Não informado</span>}
-            </Par>
-            <Par rotulo="CPF"><span className="font-mono font-semibold">{f.cpf}</span></Par>
-            <Par rotulo="Admissão">{f.dataAdmissao ? formatarDataBR(f.dataAdmissao) : <span className="text-slate-500">Não informada</span>}</Par>
-          </dl>
-        </Card>
-
         {/* Para onde o dinheiro vai — a informação que quem paga procura junto
             com o salário. */}
         <Card>
@@ -412,79 +504,12 @@ export default function FichaColaborador({
           )}
         </Card>
 
-        <Card>
-          <CardHeader className="mb-3" title="Observações" />
-          {f.observacoes ? (
-            <Typography type="body-sm" className="max-w-prose whitespace-pre-line leading-relaxed">{f.observacoes}</Typography>
-          ) : (
-            <Typography type="body-sm" color="muted">
-              Nada anotado.{' '}
-              <button type="button" onClick={onEditar} className="font-semibold text-blue-600 hover:underline">
-                Adicionar observação <ArrowRight size={12} className="inline" aria-hidden />
-              </button>
-            </Typography>
-          )}
-        </Card>
-      </div>
+        </PainelAba>
+      )}
 
-      {/* Frentes de obra e documentos: listas que crescem, em abas. */}
-      <Card semPadding>
-        <div className="px-5 pt-4">
-          <Titulo papel="bloco" como="h3">Obras, alocação e documentos</Titulo>
-          <Abas
-            className="mt-2"
-            rotulo="Obras, alocação e documentos do colaborador"
-            prefixo={`ficha-${f.id}`}
-            ativa={aba}
-            onTrocar={setAba}
-            abas={[
-              { id: 'obras', rotulo: 'Frentes de obra', contagem: frentes.length },
-              { id: 'alocacao', rotulo: 'Alocação', contagem: alocacoes.filter((x) => x.funcionarioId === f.id && x.situacao === 'Ativa').length },
-              { id: 'documentos', rotulo: 'Documentos', contagem: documentos.length },
-            ]}
-          />
-        </div>
-
-        {aba === 'obras' && (
-          <PainelAba prefixo={`ficha-${f.id}`} ativa={aba} className="px-5 py-4">
-            <Typography type="body-xs" color="muted" className="mb-3">Etapas em aberto no cronograma em que esta pessoa é a responsável.</Typography>
-            {sobrecarregado && (
-              <Aviso tom="negativo" icone={<AlertTriangle size={14} />} className="mb-3">
-                Acima de {LIMITE_FRENTES} frentes ao mesmo tempo — redistribua antes de assumir outra.
-              </Aviso>
-            )}
-            {frentes.length === 0 ? (
-              <Typography type="body-sm" color="muted">Nenhuma etapa em aberto sob a responsabilidade desta pessoa.</Typography>
-            ) : (
-              <ul className="-mb-1 divide-y divide-slate-100">
-                {frentes.map((w, i) => (
-                  <li key={i} className="grid grid-cols-1 items-center gap-x-6 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(160px,220px)]">
-                    <div className="min-w-0">
-                      <Typography type="body-sm" weight="semibold" className="truncate">{w.etapaNome}</Typography>
-                      <Typography type="body-xs" color="muted" className="mt-0.5 flex items-center gap-2">
-                        <span className="truncate">{w.projetoNome}</span>
-                        <StatusBadge type="etapa" status={w.status} size="sm" />
-                      </Typography>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Trena percentual={w.progresso} altura={8} rotulo={`Avanço de ${w.etapaNome}`} className="flex-1" />
-                      <span className="w-10 text-right font-mono text-sm font-semibold text-slate-800">{Math.round(w.progresso)}%</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </PainelAba>
-        )}
-
-        {aba === 'alocacao' && (
-          <PainelAba prefixo={`ficha-${f.id}`} ativa={aba} className="px-5 py-4">
-            <AlocacaoDaPessoa funcionario={f} alocacoes={alocacoes} projetos={projetos} onSalvar={onSalvarAlocacao} />
-          </PainelAba>
-        )}
-
-        {aba === 'documentos' && (
-          <PainelAba prefixo={`ficha-${f.id}`} ativa={aba} className="px-5 py-4">
+      {aba === 'documentos' && (
+        <PainelAba prefixo={`ficha-${f.id}`} ativa={aba}>
+          <Card>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <Typography type="body-xs" color="muted" className="max-w-prose">ASO, NR e contrato, em imagem ou PDF. A validade dispara o aviso 30 dias antes.</Typography>
               <div className="flex items-center gap-2">
@@ -581,9 +606,17 @@ export default function FichaColaborador({
             })}
           </ul>
         )}
-          </PainelAba>
-        )}
-      </Card>
+          </Card>
+        </PainelAba>
+      )}
+
+      {aba === 'historico' && (
+        <PainelAba prefixo={`ficha-${f.id}`} ativa={aba}>
+          <Card>
+            <HistoricoColaborador funcionario={f} alocacoes={minhasAlocacoes} projetos={projetos} />
+          </Card>
+        </PainelAba>
+      )}
     </article>
   );
 }

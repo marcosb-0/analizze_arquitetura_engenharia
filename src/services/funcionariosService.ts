@@ -14,6 +14,7 @@ function fromRow(row: {
   encargos_percentual: number | null; jornada_mensal_horas: number | null;
   regime_encargos: RegimeEncargos;
   tipo_vinculo: TipoVinculo;
+  created_at: string; updated_at: string;
   vale_transporte_mensal: number | null; vale_alimentacao_mensal: number | null;
   plano_saude_mensal: number | null; outros_beneficios_mensal: number | null;
 }): Funcionario {
@@ -49,6 +50,8 @@ function fromRow(row: {
     // `not null default 'Mensalista'` no banco, então aqui nunca é ausente.
     regimeEncargos: row.regime_encargos,
     tipoVinculo: row.tipo_vinculo,
+    criadoEm: row.created_at,
+    atualizadoEm: row.updated_at,
     beneficios: {
       valeTransporte: row.vale_transporte_mensal ?? undefined,
       valeAlimentacao: row.vale_alimentacao_mensal ?? undefined,

@@ -868,6 +868,9 @@ export interface Funcionario {
   regimeEncargos?: RegimeEncargos;
   /** Ausente é lido como 'Não informado'. Nunca presumir CLT. */
   tipoVinculo?: TipoVinculo;
+  /** Carimbos do banco (ISO). Só leitura: são a única origem gravada do histórico cadastral. */
+  criadoEm?: string;
+  atualizadoEm?: string;
   /**
    * O que a empresa paga além do salário. Sempre presente como objeto (mesmo
    * padrão de `dadosPagamento`); cada valor ausente é "não recebe" e soma
