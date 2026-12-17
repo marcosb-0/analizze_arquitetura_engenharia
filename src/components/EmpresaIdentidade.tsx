@@ -60,6 +60,12 @@ export default function EmpresaIdentidade({
     setResponsavelTecnico(empresa.responsavelTecnico);
   }, [empresa]);
 
+  const alterado = !!empresa && (
+    razaoSocial !== empresa.razaoSocial || cnpj !== empresa.cnpj || crea !== empresa.crea ||
+    endereco !== empresa.endereco || telefone !== empresa.telefone || email !== empresa.email ||
+    site !== empresa.site || responsavelTecnico !== empresa.responsavelTecnico
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
@@ -249,10 +255,12 @@ export default function EmpresaIdentidade({
           </Typography>
         </div>
       </Secao>
-      <div className="flex justify-end">
+      {/* Grudada no rodapé da área: o Salvar ficava no fim da página, fora de vista com o formulário aberto. */}
+      <div className="sticky bottom-2 z-10 flex items-center justify-end gap-3 rounded-xl border border-slate-200 bg-superficie px-4 py-3">
+        {alterado && <Typography type="body-xs" color="muted">Alterações não salvas</Typography>}
         <Button
           type="submit"
-          disabled={salvando}
+          disabled={salvando || !alterado}
         >
           {salvando ? <><Spinner size={14} /><span>Salvando...</span></> : <><Save size={14} /><span>Salvar identidade da empresa</span></>}
         </Button>

@@ -61,7 +61,7 @@ function Configuracoes() {
     { id: 'empresa', rotulo: 'Empresa', icone: <Building2 size={14} /> },
     { id: 'custos', rotulo: 'Mão de obra', icone: <Calculator size={14} /> },
     { id: 'preco', rotulo: 'Preço', icone: <Percent size={14} /> },
-    { id: 'estrutura', rotulo: 'Estrutura', icone: <FolderTree size={14} /> },
+    { id: 'estrutura', rotulo: 'Grupos de serviço', icone: <FolderTree size={14} /> },
     { id: 'modelos', rotulo: 'Modelos', icone: <BookOpen size={14} />, contagem: modelos.length },
     // Acessos é só do admin, como a policy de `profiles`.
     ...(role === 'admin' ? [{ id: 'acessos' as const, rotulo: 'Acessos', icone: <ShieldCheck size={14} /> }] : []),

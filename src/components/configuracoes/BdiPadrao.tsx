@@ -3,7 +3,7 @@ import type { EmpresaConfig } from '../../types';
 import { erroComposicaoBdi } from '../../lib/bdi';
 import { useFeedback } from '../FeedbackContext';
 import { CamadasBdi, composicaoDe, rascunhoDe } from '../propostas/CamadasBdi';
-import { Button, Secao } from '../ui';
+import { Aviso, Button, Secao } from '../ui';
 
 /**
  * Configurações › Preço: o BDI padrão da empresa. A proposta nova nasce com uma
@@ -36,6 +36,12 @@ export default function BdiPadrao({ empresa, onSave }: {
       titulo="BDI padrão"
       descricao="Camadas do BDI pela fórmula do TCU. A proposta nova nasce com elas e pode ajustá-las. A administração local não entra aqui: ela é item do orçamento."
     >
+      {!empresa?.bdiPadrao && (
+        <Aviso tom="atencao" className="mb-4">
+          Ainda não há BDI padrão salvo: a proposta nova nasce com BDI 0% e cada uma precisa ser ajustada à mão.
+          Salvar aqui vale só para as próximas propostas; as que já existem não mudam.
+        </Aviso>
+      )}
       <form
         className="space-y-4"
         onSubmit={(e) => { e.preventDefault(); if (!invalido) void gravar(composicao); }}

@@ -68,7 +68,9 @@ function AcessosTab({
   const aguardando = filtered.filter((a) => !a.active && !a.aprovadoEm);
   const ordenados = [
     ...aguardando,
-    ...filtered.filter((a) => a.active || a.aprovadoEm),
+    // Ativas antes das revogadas: quem já saiu não deve ocupar o lugar de quem entra.
+    ...filtered.filter((a) => a.active),
+    ...filtered.filter((a) => !a.active && a.aprovadoEm),
   ];
 
   const withPending = async (id: string, action: () => void | Promise<void>) => {
