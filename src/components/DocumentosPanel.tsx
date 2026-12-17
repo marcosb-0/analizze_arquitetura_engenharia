@@ -32,7 +32,7 @@ import { rotuloValidade, situacaoValidade, resumirDocumentos } from '../lib/vali
 import { useFeedback } from './FeedbackContext';
 import EstadoDaLista from './EstadoDaLista';
 import Spinner from './Spinner';
-import { Alternador, CabecalhoPagina, Aviso, Button, COLUNA_ANCORADA, Card, Chip, Drawer, Field, FileiraPilulas, GRADE_CARTOES, IconButton, Input, MENU_ITEM, Modal, PaginaAba, Pilula, Secao, Select, type TomChip, Td, Th, Titulo, Typography } from './ui';
+import { Alternador, CabecalhoPagina, Aviso, Button, COLUNA_ANCORADA, Card, Chip, Drawer, Field, FileiraPilulas, FOCO, GRADE_CARTOES, IconButton, Input, MENU_ITEM, Modal, PaginaAba, Pilula, Secao, Select, type TomChip, Td, Th, Titulo, Typography } from './ui';
 import { useValidacao } from '../hooks/useValidacao';
 import { naoEscolhido, vazio } from '../lib/validacao';
 import { formatarDataBR } from '../lib/data';
@@ -815,9 +815,15 @@ function DocumentosPanel({
                   <Td className="pl-4 font-semibold">
                     <div className="flex items-center gap-3 min-w-[200px]">
                       <div className="p-1.5 bg-slate-50 rounded-lg group-hover:bg-blue-50 transition">{iconeDe(doc)}</div>
-                      <span className="truncate group-hover:text-blue-600" title={doc.nome}>
+                      {/* O clique na linha é conveniência de mouse; o botão é o que o teclado e o leitor de tela alcançam. */}
+                      <button
+                        type="button"
+                        onClick={() => setDocAberto(doc)}
+                        className={`min-w-0 truncate rounded-lg text-left font-semibold group-hover:text-blue-600 ${FOCO}`}
+                        title={doc.nome}
+                      >
                         {doc.nome}
-                      </span>
+                      </button>
                     </div>
                   </Td>
                   <Td className="font-semibold text-slate-500">{doc.tipo}</Td>
