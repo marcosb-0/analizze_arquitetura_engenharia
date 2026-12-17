@@ -64,6 +64,7 @@ interface FornecedoresTabProps {
   /** A compra vira lançamento no razão, então carrega a dimensão obrigatória dele. */
   centrosCusto: CentroCusto[];
   onAddCotacao: (insumoId: string, quote: CotacaoFornecedor) => Promise<CotacaoFornecedor | null>;
+  onDesativarCotacao: (insumoId: string, cotacaoId: string) => Promise<void>;
   onAddFornecedor: (forn: Fornecedor) => Promise<Fornecedor | null>;
   onUpdateFornecedor: (forn: Fornecedor) => Promise<Fornecedor | null>;
   onSetAtivoFornecedor: (id: string, ativo: boolean) => void;
@@ -78,6 +79,7 @@ function FornecedoresTab({
   contas,
   centrosCusto,
   onAddCotacao,
+  onDesativarCotacao,
   onAddFornecedor,
   onUpdateFornecedor,
   onSetAtivoFornecedor,
@@ -670,7 +672,7 @@ function FornecedoresTab({
                     {forn.fornece.map((tag, i) => <Chip key={i} tom="neutro">{tag}</Chip>)}
                   </div>
                 )}
-                <InsumosDoFornecedor key={forn.id} fornecedorId={forn.id} onAddCotacao={onAddCotacao} />
+                <InsumosDoFornecedor key={forn.id} fornecedorId={forn.id} onAddCotacao={onAddCotacao} onDesativarCotacao={onDesativarCotacao} />
               </Card>
             )}
 

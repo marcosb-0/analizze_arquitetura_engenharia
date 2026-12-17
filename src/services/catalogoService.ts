@@ -542,7 +542,7 @@ export const catalogoService = {
    * Todas as cotações ativas (a mais recente de cada fornecedor por insumo) com
    * o nome do insumo — a base do comparativo entre fornecedores.
    */
-  async cotacoesParaComparativo(): Promise<{ insumos: { id: string; descricao: string; unidade: string }[]; cotacoes: (CotacaoFornecedor & { insumoId: string })[] }> {
+  async cotacoesParaComparativo(): Promise<{ insumos: { id: string; descricao: string; unidade: string; grupo_id: string | null }[]; cotacoes: (CotacaoFornecedor & { insumoId: string })[] }> {
     const linhas = await buscarTudo((de, ate) =>
       supabase.from('v_cotacoes_atuais').select('*').eq('ativa', true)
         .order('catalogo_id').order('fornecedor_id').range(de, ate));
@@ -552,7 +552,7 @@ export const catalogoService = {
     const blocos: string[][] = [];
     for (let i = 0; i < ids.length; i += 100) blocos.push(ids.slice(i, i + 100)); // `in` vai na URL: 100 uuids cabem folgado
     const partes = await Promise.all(blocos.map(async (bloco) => {
-      const { data, error } = await supabase.from('catalogo_insumos').select('id, descricao, unidade').in('id', bloco);
+      const { data, error } = await supabase.from('catalogo_insumos').select('id, descricao, unidade, grupo_id').in('id', bloco);
       if (error) throw error;
       return data ?? [];
     }));
@@ -567,6 +567,17 @@ export const catalogoService = {
         .order('data_cotacao', { ascending: false }).order('created_at', { ascending: false }).order('id').range(de, ate));
     const m = new Map<string, CotacaoFornecedor[]>();
     for (const c of linhas) m.set(c.catalogo_id, [...(m.get(c.catalogo_id) ?? []), cotacaoFromRow(c)]);
+    return m;
+  },
+
+  /** Cotações ativas (a atual de cada fornecedor) de vários insumos, para comparar o preço de um fornecedor com os demais. */
+  async cotacoesDosInsumos(insumoIds: string[]): Promise<Map<string, CotacaoFornecedor[]>> {
+    const m = new Map<string, CotacaoFornecedor[]>();
+    for (let i = 0; i < insumoIds.length; i += 100) {
+      const { data, error } = await supabase.from('v_cotacoes_atuais').select('*').eq('ativa', true).in('catalogo_id', insumoIds.slice(i, i + 100));
+      if (error) throw error;
+      for (const c of data ?? []) m.set(c.catalogo_id, [...(m.get(c.catalogo_id) ?? []), cotacaoFromRow(c)]);
+    }
     return m;
   },
 

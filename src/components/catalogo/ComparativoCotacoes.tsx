@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Star } from 'lucide-react';
+import { Download, Search, Star } from 'lucide-react';
 import { CotacaoFornecedor, Fornecedor } from '../../types';
 import { catalogoService } from '../../services/catalogoService';
-import { cotacaoVencida, formatBRL, normalizaBusca } from '../../lib/preco';
-import { menorPrecoVigente, variacaoPercentual } from '../../lib/catalogo/comparativo';
+import { cotacaoVencida, formatBRL, idadeCotacao, normalizaBusca } from '../../lib/preco';
+import { csvComparativo, menorPrecoVigente, variacaoPercentual } from '../../lib/catalogo/comparativo';
 import { mensagemDeErro } from '../../lib/erros';
+import { hojeISO } from '../../lib/data';
 import { useFeedback } from '../FeedbackContext';
 import Spinner from '../Spinner';
-import { Card, FOCO, Input, TableWrap, Td, Th, Typography } from '../ui';
+import { Button, Card, FOCO, Input, TableWrap, Td, Th, Typography } from '../ui';
+import SelectGrupo from './SelectGrupo';
 
 /**
  * Insumos nas linhas, fornecedores nas colunas: o mesmo item lado a lado.
@@ -25,6 +27,7 @@ export default function ComparativoCotacoes({ fornecedores, onAbrirFornecedor }:
   const { toast } = useFeedback();
   const [dados, setDados] = useState<Awaited<ReturnType<typeof catalogoService.cotacoesParaComparativo>> | null>(null);
   const [busca, setBusca] = useState('');
+  const [grupoId, setGrupoId] = useState<string | undefined>();
 
   useEffect(() => {
     let vivo = true;
@@ -47,7 +50,7 @@ export default function ComparativoCotacoes({ fornecedores, onAbrirFornecedor }:
     return {
       colunas: fornecedores.filter((f) => idsForn.has(f.id)).sort((a, b) => a.empresa.localeCompare(b.empresa, 'pt-BR')),
       linhas: dados.insumos
-        .filter((i) => porInsumo.has(i.id) && (!termo || normalizaBusca(i.descricao).includes(termo)))
+        .filter((i) => porInsumo.has(i.id) && (!termo || normalizaBusca(i.descricao).includes(termo)) && (!grupoId || i.grupo_id === grupoId))
         .sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR'))
         .map((i) => {
           const cotacoes = porInsumo.get(i.id)!;
@@ -57,7 +60,28 @@ export default function ComparativoCotacoes({ fornecedores, onAbrirFornecedor }:
           return { insumo: i, cotacoes, menor: concorrentes >= 2 ? menorPrecoVigente(lista) : null };
         }),
     };
-  }, [dados, fornecedores, busca]);
+  }, [dados, fornecedores, busca, grupoId]);
+
+  // Exporta o que está na tela (filtros incluídos), só com preço vigente: vencida não é preço para negociar.
+  const exportar = () => {
+    const csv = csvComparativo(
+      colunas.map((f) => f.empresa),
+      linhas.map(({ insumo, cotacoes }) => ({
+        insumo: insumo.descricao,
+        unidade: insumo.unidade,
+        precos: colunas.map((f) => {
+          const c = cotacoes.get(f.id);
+          return c && !cotacaoVencida(c) ? c.precoUnitario : null;
+        }),
+      })),
+    );
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `comparativo-de-precos-${hojeISO()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   if (!dados) return <div className="flex justify-center py-16"><Spinner size={20} /></div>;
 
@@ -70,7 +94,13 @@ export default function ComparativoCotacoes({ fornecedores, onAbrirFornecedor }:
       style={{ maxWidth: `${Math.max(40, 18 + colunas.length * 10)}rem` }}
     >
       <div className="space-y-2 p-4">
-        <Input className="max-w-sm" type="text" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar insumo…" aria-label="Buscar insumo no comparativo" icone={<Search size={14} aria-hidden="true" />} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Input className="max-w-sm" type="text" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar insumo…" aria-label="Buscar insumo no comparativo" icone={<Search size={14} aria-hidden="true" />} />
+          <SelectGrupo value={grupoId} onChange={setGrupoId} largura="automatica" />
+          <Button variante="secundario" tamanho="sm" onClick={exportar} disabled={linhas.length === 0} className="ml-auto" title="Baixa em CSV o que está na tela, só com preços vigentes">
+            <Download size={14} /><span>Exportar CSV</span>
+          </Button>
+        </div>
         <Typography type="body-xs" color="muted">
           Menor preço vigente em verde · cotação vencida em cinza e fora da comparação · "—" = não cotou.
         </Typography>
@@ -115,7 +145,7 @@ export default function ComparativoCotacoes({ fornecedores, onAbrirFornecedor }:
                           {formatBRL(c.precoUnitario)}
                         </span>
                         {dif !== null && <span className="text-xs font-normal text-slate-500">+{dif.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</span>}
-                        {vencida && <span className="text-xs font-normal">vencida</span>}
+                        <span className="text-xs font-normal text-slate-500">{vencida ? 'vencida · ' : ''}há {idadeCotacao(c)} d</span>
                       </button>
                     </Td>
                   );

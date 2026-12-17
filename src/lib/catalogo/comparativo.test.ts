@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { menorPrecoVigente, saltoSuspeito, variacaoPercentual } from './comparativo';
+import { csvComparativo, menorPrecoVigente, saltoSuspeito, variacaoPercentual } from './comparativo';
 
 const cot = (preco: number, data: string, validadeDias = 30, ativa = true) =>
   ({ fornecedorId: 'f', precoUnitario: preco, dataCotacao: data, validadeDias, ativa });
@@ -23,5 +23,12 @@ describe('saltoSuspeito e variação', () => {
   });
   it('calcula a variação sobre a base', () => {
     expect(variacaoPercentual(108, 100)).toBeCloseTo(8);
+  });
+});
+
+describe('csvComparativo', () => {
+  it('usa ; e vírgula decimal, deixa vazio quem não cotou e protege aspas e ;', () => {
+    const csv = csvComparativo(['Calcifer', 'Loja; Sul'], [{ insumo: 'Areia "fina"', unidade: 'm³', precos: [160, null] }]);
+    expect(csv).toBe('Insumo;Unidade;Calcifer;"Loja; Sul"\r\n"Areia ""fina""";m³;160,00;');
   });
 });

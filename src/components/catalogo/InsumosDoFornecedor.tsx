@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Link2, Pencil, Search, X } from 'lucide-react';
 import { CotacaoFornecedor } from '../../types';
-import { cotacaoVencida, formatBRL } from '../../lib/preco';
+import { cotacaoVencida, formatBRL, idadeCotacao } from '../../lib/preco';
 import { formatarDataBR } from '../../lib/data';
 import { hojeISO } from '../../lib/data';
 import { lerDecimal } from '../../lib/validacao';
 import { catalogoService } from '../../services/catalogoService';
 import { mensagemDeErro } from '../../lib/erros';
-import { saltoSuspeito } from '../../lib/catalogo/comparativo';
+import { menorPrecoVigente, saltoSuspeito, variacaoPercentual } from '../../lib/catalogo/comparativo';
 import { useFeedback } from '../FeedbackContext';
 import { normalizaBusca } from '../../lib/preco';
 import { Button, Chip, IconButton, Input, Typography } from '../ui';
@@ -19,10 +19,11 @@ const SEM_EXCLUSAO = '00000000-0000-0000-0000-000000000000';
 interface Props {
   fornecedorId: string;
   onAddCotacao: (insumoId: string, quote: CotacaoFornecedor) => Promise<CotacaoFornecedor | null>;
+  onDesativarCotacao: (insumoId: string, cotacaoId: string) => Promise<void>;
 }
 
 /** Insumos do catálogo que este fornecedor declara fornecer — o lado inverso de FornecedoresDoInsumo. */
-export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Props) {
+export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao, onDesativarCotacao }: Props) {
   const { toast, confirm } = useFeedback();
   const [itens, setItens] = useState<{ id: string; descricao: string; unidade: string }[]>([]);
   const [buscando, setBuscando] = useState(false);
@@ -32,6 +33,8 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
   const [editando, setEditando] = useState<string | null>(null);
   const [preco, setPreco] = useState('');
   const [salvando, setSalvando] = useState(false);
+  // Cotações dos OUTROS fornecedores para os mesmos insumos: é com elas que o preço daqui é situado.
+  const [outros, setOutros] = useState<Map<string, CotacaoFornecedor[]>>(new Map());
   const [lote, setLote] = useState(false);
   const [precosLote, setPrecosLote] = useState<Record<string, string>>({});
 
@@ -45,6 +48,45 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
       .catch((e) => toast.error('Falha ao carregar as cotações do fornecedor.', mensagemDeErro(e)));
     return () => { vivo = false; };
   }, [fornecedorId, toast]);
+
+  const idsItens = itens.map((i) => i.id).join(',');
+  useEffect(() => {
+    if (!idsItens) return;
+    let vivo = true;
+    catalogoService.cotacoesDosInsumos(idsItens.split(','))
+      .then((m) => {
+        if (!vivo) return;
+        const sem = new Map<string, CotacaoFornecedor[]>();
+        m.forEach((lista, id) => sem.set(id, lista.filter((c) => c.fornecedorId !== fornecedorId)));
+        setOutros(sem);
+      })
+      .catch(() => { /* só o contexto de comparação some; o preço em si segue na tela */ });
+    return () => { vivo = false; };
+  }, [idsItens, fornecedorId]);
+
+  /** Onde o preço atual deste fornecedor fica entre os vigentes de todos. */
+  const posicao = (insumoId: string): { menor: boolean; acima?: number } | null => {
+    const atual = cotacoes.get(insumoId)?.[0];
+    if (!atual || cotacaoVencida(atual)) return null;
+    const menorOutros = menorPrecoVigente(outros.get(insumoId) ?? []);
+    if (menorOutros === null) return null;
+    return atual.precoUnitario <= menorOutros ? { menor: true } : { menor: false, acima: variacaoPercentual(atual.precoUnitario, menorOutros) };
+  };
+
+  const desativarAtual = (insumoId: string) => {
+    const atual = cotacoes.get(insumoId)?.[0];
+    if (!atual?.id) return;
+    confirm({
+      title: 'Desativar cotação',
+      message: `A cotação de ${formatBRL(atual.precoUnitario)} deixa de valer e some desta lista; o registro continua no banco. Se houver uma cotação anterior deste fornecedor, ela volta a ser a atual. Confirmar?`,
+      confirmLabel: 'Desativar',
+      onConfirm: async () => {
+        await onDesativarCotacao(insumoId, atual.id!);
+        // Relê em vez de supor: se a desativação falhou, a tela continua mostrando a verdade.
+        setCotacoes(await catalogoService.cotacoesDoFornecedor(fornecedorId));
+      },
+    });
+  };
 
   const vincular = async (insumoId: string) => {
     try {
@@ -192,7 +234,15 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
                   {cotacoes.has(i.id) ? (
                     <>
                       <span className="font-mono text-slate-900">{formatBRL(cotacoes.get(i.id)![0].precoUnitario)}</span>
+                      <span className="text-xs text-slate-500">há {idadeCotacao(cotacoes.get(i.id)![0])} d</span>
                       {cotacaoVencida(cotacoes.get(i.id)![0]) && <Chip tom="atencao">Vencida</Chip>}
+                      {(() => {
+                        const pos = posicao(i.id);
+                        if (!pos) return null;
+                        return pos.menor
+                          ? <Chip tom="positivo">Menor preço</Chip>
+                          : <span className="font-mono text-xs text-slate-500">+{pos.acima!.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% sobre o menor</span>;
+                      })()}
                     </>
                   ) : (
                     <Chip tom="atencao">Sem preço</Chip>
@@ -209,15 +259,19 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
                       mono
                       largura="dinheiro"
                     />
-                  ) : (
+                  ) : cotacoes.has(i.id) ? (
                     <IconButton
-                      rotulo={cotacoes.has(i.id) ? 'Atualizar preço' : 'Informar preço'}
+                      rotulo="Atualizar preço"
                       tamanho="sm"
                       tom="acao"
                       onClick={() => { setEditando(i.id); setPreco(''); }}
                     >
                       <Pencil size={12} />
                     </IconButton>
+                  ) : (
+                    <Button variante="secundario" tamanho="sm" onClick={() => { setEditando(i.id); setPreco(''); }}>
+                      <Pencil size={12} /><span>Informar preço</span>
+                    </Button>
                   )}
                   {/* Com cotação ativa o vínculo não sai: removê-lo deixaria o preço no
                       comparativo sem o insumo na ficha do fornecedor. */}
@@ -228,7 +282,7 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
                   )}
                 </span>
               </div>
-              {(cotacoes.get(i.id)?.length ?? 0) > 1 && (() => {
+              {(cotacoes.get(i.id)?.length ?? 0) > 0 && (() => {
                 const lista = cotacoes.get(i.id)!;
                 const precos = lista.map((x) => x.precoUnitario);
                 const aberto = abertos.has(i.id);
@@ -241,7 +295,7 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
                       className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900"
                     >
                       {aberto ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
-                      Histórico · {lista.length} cotações · de {formatBRL(Math.min(...precos))} a {formatBRL(Math.max(...precos))}
+                      Histórico · {lista.length} cotaç{lista.length === 1 ? 'ão' : 'ões'}{lista.length > 1 && <> · de {formatBRL(Math.min(...precos))} a {formatBRL(Math.max(...precos))}</>}
                     </button>
                     {aberto && (
                       <ul className="mt-1 divide-y divide-slate-100 rounded-lg border border-slate-100 bg-slate-50">
@@ -256,6 +310,9 @@ export default function InsumosDoFornecedor({ fornecedorId, onAddCotacao }: Prop
                                   <span className="font-mono text-slate-500">{delta > 0 ? '+' : '−'}{Math.abs(delta).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</span>
                                 )}
                                 <span className="font-mono font-semibold text-slate-900">{formatBRL(h.precoUnitario)}</span>
+                                {k === 0 && (
+                                  <Button variante="fantasma" tamanho="sm" onClick={() => desativarAtual(i.id)}>Desativar</Button>
+                                )}
                               </span>
                             </li>
                           );

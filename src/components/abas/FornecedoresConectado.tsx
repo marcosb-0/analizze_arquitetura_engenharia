@@ -20,7 +20,7 @@ export default function FornecedoresConectado() {
     handleTogglePago,
   } = useFornecedoresDados();
   const { contas } = useFinanceiroDados();
-  const { handleAddCotacao } = useCatalogoDados();
+  const { handleAddCotacao, handleDesativarCotacao } = useCatalogoDados();
   const { centrosCusto } = useCentrosCustoDados();
 
   return (
@@ -30,6 +30,7 @@ export default function FornecedoresConectado() {
       contas={contas}
       centrosCusto={centrosCusto}
       onAddCotacao={handleAddCotacao}
+      onDesativarCotacao={handleDesativarCotacao}
       onAddFornecedor={handleAddFornecedor}
       onUpdateFornecedor={handleUpdateFornecedor}
       onSetAtivoFornecedor={handleSetAtivoFornecedor}
