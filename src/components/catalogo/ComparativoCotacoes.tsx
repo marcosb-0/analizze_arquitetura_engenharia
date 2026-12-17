@@ -62,7 +62,13 @@ export default function ComparativoCotacoes({ fornecedores, onAbrirFornecedor }:
   if (!dados) return <div className="flex justify-center py-16"><Spinner size={20} /></div>;
 
   return (
-    <Card semPadding className="col-span-full max-w-5xl overflow-hidden">
+    <Card
+      semPadding
+      className="col-span-full max-w-full overflow-hidden"
+      // A tabela só cresce com os fornecedores: coluna do insumo (18rem) + 10rem por fornecedor.
+      // Sem isso, com 1 ou 2 fornecedores o preço ficava a 1000px do nome.
+      style={{ maxWidth: `${Math.max(40, 18 + colunas.length * 10)}rem` }}
+    >
       <div className="space-y-2 p-4">
         <Input className="max-w-sm" type="text" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar insumo…" aria-label="Buscar insumo no comparativo" icone={<Search size={14} aria-hidden="true" />} />
         <Typography type="body-xs" color="muted">

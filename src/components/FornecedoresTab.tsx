@@ -663,7 +663,7 @@ function FornecedoresTab({
 
             <PainelAba prefixo="ficha-fornecedor" ativa={abaFicha} className="space-y-4">
             {abaFicha === 'insumos' && (
-              <Card>
+              <Card className="max-w-4xl">
                 <CardHeader className="mb-3" title="Insumos e preços" />
                 {forn.fornece.length > 0 && (
                   <div className="mb-3 flex flex-wrap gap-1.5">
@@ -727,6 +727,9 @@ function FornecedoresTab({
                 </dl>
               </Card>
 
+              {/* Observações e documentos empilham numa coluna só: soltos na grade, o
+                  Documentos caía sob o Contato e deixava um buraco ao lado. */}
+              <div className="space-y-4">
               <Card>
                 <CardHeader className="mb-3" title="Observações" />
                 <Typography type="body-sm" color={forn.observacoes ? 'default' : 'muted'} className={`leading-relaxed max-w-prose ${forn.observacoes ? 'whitespace-pre-wrap' : ''}`}>
@@ -749,6 +752,7 @@ function FornecedoresTab({
                   </ul>
                 )}
               </Card>
+              </div>
             </div>
 
             {/* Pedidos e pagamentos — só para quem lê o financeiro. */}
